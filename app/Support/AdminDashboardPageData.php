@@ -73,6 +73,11 @@ class AdminDashboardPageData
                 ['plant' => 'Tonasa 3', 'schedule' => '07 / 2026', 'days' => 280, 'status' => 'Menunggu'],
                 ['plant' => 'Tonasa 4', 'schedule' => '05 - 06 / 2026', 'days' => 280, 'status' => 'Menunggu'],
             ],
+            'notes' => [
+                ['id' => 1, 'date' => '2026-10-27', 'text' => 'Jadwal overhaul Finish Mill 3 dimajukan ke Februari 2027 dari rencana awal bulan Juni 2027'],
+                ['id' => 2, 'date' => '2026-10-27', 'text' => 'Penggantian shell kiln Tonasa 4 tetap dilaksanakan, hari overhaul di revisi dari rencana 18 hari menjadi 28 hari'],
+                ['id' => 3, 'date' => '2026-11-03', 'text' => 'Durasi/hari overhaul telah disetujui.'],
+            ],
             'news' => [
                 [
                     'type' => 'jadwal',

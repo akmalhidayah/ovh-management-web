@@ -139,7 +139,7 @@
         <section class="adash-card adash-info">
             <div class="adash-info-head">
                 <h2 class="adash-card-title">Informasi</h2>
-                <button type="button" class="adash-info-btn" title="Fitur kelola informasi segera hadir">
+                <button type="button" class="adash-info-btn" data-bs-toggle="modal" data-bs-target="#adashNotesModal">
                     <i class="bi bi-pencil" aria-hidden="true"></i>
                     <span>Kelola Informasi</span>
                     <i class="bi bi-chevron-right" aria-hidden="true"></i>
@@ -160,5 +160,88 @@
                 @endforeach
             </ul>
         </section>
+    </div>
+
+    {{-- Modal Kelola Informasi / Catatan (frontend saja, data belum tersimpan ke server) --}}
+    <div class="modal fade adash-notes-modal" id="adashNotesModal" tabindex="-1" aria-labelledby="adashNotesModalTitle" aria-hidden="true"
+        data-adash-notes='@json($notes)'>
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content">
+                <div class="adash-notes-header">
+                    <span class="adash-notes-header-icon" aria-hidden="true"><i class="bi bi-chat-square-text"></i></span>
+                    <div class="adash-notes-header-copy">
+                        <h2 id="adashNotesModalTitle">Kelola Informasi / Catatan</h2>
+                        <p>Tambahkan informasi atau catatan penting</p>
+                    </div>
+                    <button type="button" class="adash-notes-close" data-bs-dismiss="modal" aria-label="Tutup"><i class="bi bi-x-lg"></i></button>
+                </div>
+
+                <div class="adash-notes-body">
+                    {{-- Form --}}
+                    <form class="adash-notes-form" data-adash-notes-form novalidate>
+                        <button type="button" class="adash-notes-add" data-adash-notes-new>
+                            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                            <span>Tambahkan Catatan</span>
+                        </button>
+
+                        <p class="adash-notes-mode" data-adash-notes-mode hidden>Mengubah catatan</p>
+
+                        <label class="adash-notes-label" for="adashNoteDate">Tanggal <span>*</span></label>
+                        <input type="date" id="adashNoteDate" class="adash-notes-input" name="date" required data-adash-notes-date>
+
+                        <label class="adash-notes-label" for="adashNoteText">Catatan <span>*</span></label>
+                        <textarea id="adashNoteText" class="adash-notes-input adash-notes-textarea" name="text" maxlength="500" required
+                            placeholder="Tulis informasi atau catatan penting..." data-adash-notes-text></textarea>
+                        <div class="adash-notes-counter"><span data-adash-notes-count>0</span> / 500 karakter</div>
+                        <div class="adash-notes-error" data-adash-notes-error role="alert" hidden></div>
+
+                        <div class="adash-notes-actions">
+                            <button type="reset" class="adash-notes-btn adash-notes-btn--outline">Atur Ulang</button>
+                            <button type="submit" class="adash-notes-btn adash-notes-btn--navy">
+                                <i class="bi bi-check2" aria-hidden="true"></i>
+                                <span>Simpan</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    {{-- Daftar --}}
+                    <section class="adash-notes-panel">
+                        <div class="adash-notes-toolbar">
+                            <label class="adash-notes-search">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <input type="search" placeholder="Cari informasi atau catatan..." aria-label="Cari informasi atau catatan" data-adash-notes-search>
+                            </label>
+                            <button type="button" class="adash-notes-btn adash-notes-btn--red" data-adash-notes-pdf>
+                                <i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i>
+                                <span>Unduh PDF</span>
+                            </button>
+                            <button type="button" class="adash-notes-btn adash-notes-btn--outline" data-adash-notes-print>
+                                <i class="bi bi-printer" aria-hidden="true"></i>
+                                <span>Cetak</span>
+                            </button>
+                        </div>
+
+                        <div class="adash-notes-table-wrap">
+                            <table class="adash-notes-table">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" class="is-no">No</th>
+                                        <th scope="col" class="is-date">Tanggal</th>
+                                        <th scope="col">Informasi/Catatan</th>
+                                        <th scope="col" class="is-action">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-adash-notes-rows></tbody>
+                            </table>
+                        </div>
+
+                        <div class="adash-notes-footer">
+                            <span data-adash-notes-summary>Menampilkan 0 catatan</span>
+                            <nav class="adash-notes-pager" aria-label="Halaman catatan" data-adash-notes-pager></nav>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
     </div>
 </div>

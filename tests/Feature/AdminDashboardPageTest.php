@@ -25,6 +25,10 @@ class AdminDashboardPageTest extends TestCase
             ->assertSee('Progres Kesiapan')
             ->assertSee('Overhaul Berikutnya')
             ->assertSee('Kelola Informasi')
+            ->assertSee('Kelola Informasi / Catatan')
+            ->assertSee('id="adashNotesModal"', false)
+            ->assertSee('data-adash-notes=', false)
+            ->assertSee('Unduh PDF')
             ->assertSee('data-adash-chart', false)
             ->assertSee('assets/js/admin-dashboard.js', false);
     }
