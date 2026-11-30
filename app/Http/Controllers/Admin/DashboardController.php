@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\MasterDataRecord;
 use App\Support\AdminDashboardPageData;
 use App\Support\AdminInspectionSubmissionPageData;
+use App\Support\RencanaOverhaulPageData;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -48,7 +49,7 @@ class DashboardController extends Controller
 
     public function kalenderOverhaul(): View
     {
-        return view('admin.kalender-overhaul');
+        return view('admin.kalender-overhaul', ['planningData' => RencanaOverhaulPageData::make()]);
     }
 
     public function schedule(): View
@@ -115,5 +116,4 @@ class DashboardController extends Controller
             'currentYear' => (string) now()->year,
         ]);
     }
-
 }

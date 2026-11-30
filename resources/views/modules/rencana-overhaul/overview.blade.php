@@ -1,0 +1,21 @@
+<div class="rop-bottom">
+    <section class="rop-program">
+        <div class="rop-section-head">
+            <h3>Program Kerja</h3>
+            <button type="button" class="rop-btn rop-btn--teal" data-rop-editor="programs"><i class="bi bi-pencil" aria-hidden="true"></i> Kelola Program Kerja <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <div class="rop-program-filters">
+            <label>Pabrik <select data-rop-program-plant></select></label>
+            <div role="group" aria-label="Filter area program kerja" data-rop-program-areas></div>
+        </div>
+        <ol class="rop-program-list" data-rop-program-list></ol>
+    </section>
+
+    <section class="rop-notes">
+        <div class="rop-section-head">
+            <h3>Catatan Penting</h3>
+            <button type="button" class="rop-btn rop-btn--teal" data-rop-editor="notes"><i class="bi bi-pencil" aria-hidden="true"></i> Kelola Informasi <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ol class="rop-notes-list" data-rop-notes-list></ol>
+    </section>
+</div>
