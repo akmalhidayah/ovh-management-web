@@ -4,15 +4,16 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\MasterDataRecord;
+use App\Support\AdminDashboardPageData;
 use App\Support\AdminInspectionSubmissionPageData;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function dashboard(): View
+    public function dashboard(Request $request): View
     {
-        return view('admin.dashboard');
+        return view('admin.dashboard', AdminDashboardPageData::make($request));
     }
 
     public function overview(): View

@@ -1,70 +1,56 @@
+{{-- Dashboard admin. Data disiapkan oleh App\Support\AdminDashboardPageData (masih dummy). --}}
 @php
-    // Data dummy tampilan (frontend saja). Ganti dengan data dari controller saat backend siap.
-    $plants = ['Tonasa 2', 'Tonasa 3', 'Tonasa 4', 'Tonasa 5', 'Power Plant'];
-    $years = [2026, 2025, 2024];
-    $budgets = [
-        ['title' => 'Barang', 'percent' => '2%', 'rows' => [['Anggaran Disetujui', '27 M'], ['Realisasi PO', '10 M'], ['Realisasi GI', '2 M']]],
-        ['title' => 'Jasa', 'percent' => '90%', 'rows' => [['Anggaran Disetujui', '25 M'], ['Realisasi PO', '24 M'], ['Selesai', '23 M']]],
-        ['title' => 'Capex', 'percent' => '45%', 'rows' => [['Anggaran Disetujui', '106 M'], ['Realisasi PO', '104 M'], ['Realisasi GI', '43 M']]],
-    ];
-    $procurement = [
-        ['Tonasa 2', '30%', '30%', '30%'], ['Tonasa 3', '30%', '30%', '30%'], ['Tonasa 4', '30%', '30%', '30%'],
-        ['Tonasa 5', '30%', '30%', '30%'], ['Power Plant', '30%', '30%', '30%'],
-    ];
-    $readiness = [
-        ['Tonasa 2', '30%', '30%', '30%'], ['Tonasa 3', '30%', '30%', '30%'], ['Tonasa 4', '30%', '30%', '30%'],
-        ['Tonasa 5', '30%', '30%', '30%'], ['Power Plant', '30%', '30%', '30%'],
-    ];
-    $upcoming = [
-        ['Tonasa 5', '03-04/2026', '-280'], ['Tonasa 4', '05-06/2026', '-280'],
-        ['Tonasa 3', '07/2026', '-280'], ['Power Plant', '05-06/2026', '-280'],
-    ];
-    $news = [
-        ['29/10/2026', 'Jadwal overhaul diubah sesuai dengan hasil rapat direktorat'],
-        ['20/10/2026', 'Jadwal dan hari overhaul telah disetujui oleh management'],
-        ['20/10/2026', 'Rencana Anggaran Overhaul 2027 perlu dilakukan revisi dan persetujuan kembali sesuai dengan rencana biaya pemeliharaan yang terlah disetujui'],
-    ];
+    $gaugeCircumference = 2 * M_PI * 42;
+    $nearestPercent = $nearest['totalDays'] > 0 ? min(100, max(0, ($nearest['days'] / $nearest['totalDays']) * 100)) : 0;
+    $assetVersion = fn (string $path) => file_exists(public_path($path)) ? filemtime(public_path($path)) : time();
 @endphp
 
 @push('styles')
-    <link href="{{ asset('assets/css/admin-dashboard.css') }}?v={{ file_exists(public_path('assets/css/admin-dashboard.css')) ? filemtime(public_path('assets/css/admin-dashboard.css')) : time() }}" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{{ asset('assets/css/admin-dashboard.css') }}?v={{ $assetVersion('assets/css/admin-dashboard.css') }}" rel="stylesheet">
+@endpush
+
+@push('scripts')
+    <script src="{{ asset('assets/js/admin-dashboard.js') }}?v={{ $assetVersion('assets/js/admin-dashboard.js') }}"></script>
 @endpush
 
 <div class="adash">
+    {{-- Hero --}}
     <section class="adash-hero" style="--adash-hero-image: url('{{ asset('assets/images/illustrations/bg-login.jpg') }}')">
-        <h1>Selamat Datang</h1>
+        <div class="adash-hero-copy">
+            <span class="adash-hero-eyebrow">Selamat Datang</span>
+            <h1>{{ auth()->user()?->name ?? 'Admin Overhaul' }}</h1>
+            <p>Dashboard - Overhaul PT Semen Tonasa</p>
+        </div>
     </section>
 
-    <form class="adash-filter" onsubmit="return false">
-        <div class="adash-filter-fields">
-            <label class="adash-field">
-                <span>Plant</span>
-                <select aria-label="Plant">
-                    @foreach ($plants as $plant)
-                        <option @selected($plant === 'Tonasa 5')>{{ $plant }}</option>
-                    @endforeach
-                </select>
-            </label>
-            <label class="adash-field">
-                <span>Tahun</span>
-                <select aria-label="Tahun">
-                    @foreach ($years as $year)
-                        <option>{{ $year }}</option>
-                    @endforeach
-                </select>
-            </label>
-        </div>
+    {{-- Filter --}}
+    <form class="adash-filter" method="GET" action="{{ route('admin.dashboard') }}" data-adash-filter>
+        <label class="adash-field">
+            <span>Tahun</span>
+            <select name="year" aria-label="Tahun" data-adash-year>
+                @foreach ($years as $year)
+                    <option value="{{ $year }}" @selected($year === $selectedYear)>{{ $year }}</option>
+                @endforeach
+            </select>
+        </label>
         <div class="adash-filter-actions">
-            <button type="button" class="adash-refresh" aria-label="Muat ulang"><i class="bi bi-arrow-repeat"></i></button>
-            <button type="button" class="adash-btn">Perbarui</button>
+            <span class="adash-updated">Data diperbarui {{ $updatedAt }}</span>
+            <button type="submit" class="adash-btn">
+                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                <span>Segarkan</span>
+            </button>
         </div>
     </form>
 
-    <h2 class="adash-section-title">ANGGARAN</h2>
+    {{-- Kartu anggaran --}}
     <div class="adash-budgets">
         @foreach ($budgets as $budget)
-            <article class="adash-budget">
-                <h3>{{ strtoupper($budget['title']) }}</h3>
+            @php $percent = min(100, max(0, (int) $budget['percent'])); @endphp
+            <article class="adash-budget adash-budget--{{ $budget['key'] }}">
+                <h2 class="adash-budget-title">{{ strtoupper($budget['title']) }}</h2>
                 <div class="adash-budget-body">
                     <dl class="adash-budget-rows">
                         @foreach ($budget['rows'] as [$label, $value])
@@ -74,70 +60,103 @@
                             </div>
                         @endforeach
                     </dl>
-                    <div class="adash-budget-percent">{{ $budget['percent'] }}</div>
+                    <div class="adash-gauge" role="img" aria-label="Realisasi {{ $budget['title'] }} {{ $percent }}%">
+                        <svg viewBox="0 0 100 100" aria-hidden="true">
+                            <circle class="adash-gauge-track" cx="50" cy="50" r="42"></circle>
+                            <circle class="adash-gauge-bar" cx="50" cy="50" r="42"
+                                stroke-dasharray="{{ round($gaugeCircumference, 2) }}"
+                                stroke-dashoffset="{{ round($gaugeCircumference * (1 - $percent / 100), 2) }}"></circle>
+                        </svg>
+                        <div class="adash-gauge-label">
+                            <strong>{{ $percent }}%</strong>
+                            <span>Realisasi</span>
+                        </div>
+                    </div>
                 </div>
             </article>
         @endforeach
     </div>
 
-    <div class="adash-grid">
-        <section class="adash-card adash-nearest">
-            <h3 class="adash-card-title">STATUS OVERHAUL TERDEKAT</h3>
-            <p class="adash-nearest-name">OVERHAUL TONASA 2</p>
-            <div class="adash-countdown">
-                <span class="adash-countdown-label">Hitungan Mundur</span>
-                <span class="adash-countdown-value"><strong>180</strong> Hari</span>
+    {{-- Status terdekat + grafik --}}
+    <div class="adash-row">
+        <section class="adash-nearest">
+            <h2 class="adash-nearest-title">Status Overhaul Terdekat</h2>
+            <p class="adash-nearest-name">{{ strtoupper($nearest['name']) }}</p>
+            <div class="adash-nearest-body">
+                <div class="adash-countdown" role="img" aria-label="{{ $nearest['days'] }} hari menuju overhaul">
+                    <svg viewBox="0 0 100 100" aria-hidden="true">
+                        <circle class="adash-gauge-track" cx="50" cy="50" r="42"></circle>
+                        <circle class="adash-gauge-bar" cx="50" cy="50" r="42"
+                            stroke-dasharray="{{ round($gaugeCircumference, 2) }}"
+                            stroke-dashoffset="{{ round($gaugeCircumference * (1 - $nearestPercent / 100), 2) }}"></circle>
+                    </svg>
+                    <div class="adash-gauge-label">
+                        <strong>{{ $nearest['days'] }}</strong>
+                        <span>Hari</span>
+                    </div>
+                </div>
+                <div class="adash-nearest-copy">
+                    <p>Hitung mundur menuju jadwal overhaul</p>
+                    <span class="adash-pill adash-pill--teal">{{ $nearest['status'] }}</span>
+                </div>
             </div>
         </section>
 
-        <section class="adash-card">
-            <h3 class="adash-card-title adash-card-title--sm">PROGRES PENGADAAN</h3>
-            <div class="adash-table-wrap">
-                <table class="adash-table">
-                    <thead><tr><th scope="col">Pabrik</th><th scope="col">Barang</th><th scope="col">Jasa</th><th scope="col">Capex</th></tr></thead>
-                    <tbody>
-                        @foreach ($procurement as [$plant, $barang, $jasa, $capex])
-                            <tr><th scope="row">{{ $plant }}</th><td>{{ $barang }}</td><td>{{ $jasa }}</td><td class="is-warn">{{ $capex }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
+        <section class="adash-chart-card adash-chart-card--procurement">
+            <h2 class="adash-chart-title">Progres Pengadaan</h2>
+            <div class="adash-chart-canvas">
+                <canvas data-adash-chart='@json($charts['procurement'])' aria-label="Grafik progres pengadaan per pabrik" role="img"></canvas>
             </div>
         </section>
 
-        <section class="adash-card">
-            <h3 class="adash-card-title adash-card-title--sm">KESIAPAN</h3>
-            <div class="adash-table-wrap">
-                <table class="adash-table">
-                    <thead><tr><th scope="col">Pabrik</th><th scope="col">Barang</th><th scope="col">Jasa</th><th scope="col">Capex</th></tr></thead>
-                    <tbody>
-                        @foreach ($readiness as [$plant, $barang, $jasa, $capex])
-                            <tr><th scope="row">{{ $plant }}</th><td>{{ $barang }}</td><td>{{ $jasa }}</td><td class="is-warn">{{ $capex }}</td></tr>
-                        @endforeach
-                    </tbody>
-                </table>
+        <section class="adash-chart-card adash-chart-card--readiness">
+            <h2 class="adash-chart-title">Progres Kesiapan</h2>
+            <div class="adash-chart-canvas">
+                <canvas data-adash-chart='@json($charts['readiness'])' aria-label="Grafik progres kesiapan per pabrik" role="img"></canvas>
             </div>
         </section>
+    </div>
 
+    {{-- Overhaul berikutnya + informasi --}}
+    <div class="adash-row adash-row--bottom">
         <section class="adash-card adash-next">
-            <h3 class="adash-card-title adash-card-title--sm">OVERHAUL BERIKUTNYA</h3>
-            <div class="adash-next-head"><span>Pabrik</span><span>Jadwal</span><span>Hari</span><span>Status</span></div>
-            <ul class="adash-next-list">
-                @foreach ($upcoming as [$plant, $schedule, $days])
-                    <li>
-                        <strong>{{ $plant }}</strong>
-                        <span>{{ $schedule }}</span>
-                        <span class="is-warn">{{ $days }}</span>
-                        <span class="adash-pill">Menunggu</span>
+            <h2 class="adash-card-title">Overhaul Berikutnya</h2>
+            <ol class="adash-timeline">
+                @foreach ($upcoming as $item)
+                    <li class="adash-timeline-item {{ $loop->first ? 'is-active' : '' }}">
+                        <span class="adash-timeline-dot" aria-hidden="true"></span>
+                        <div class="adash-next-card">
+                            <strong>{{ strtoupper($item['plant']) }}</strong>
+                            <span class="adash-next-date">{{ $item['schedule'] }}</span>
+                            <small>~{{ $item['days'] }} Hari lagi</small>
+                            <span class="adash-pill {{ $loop->first ? 'adash-pill--teal' : '' }}">{{ $item['status'] }}</span>
+                        </div>
                     </li>
                 @endforeach
-            </ul>
+            </ol>
         </section>
 
-        <section class="adash-info">
-            <h3>INFORMASI</h3>
-            <ul>
-                @foreach ($news as [$date, $text])
-                    <li><time>{{ $date }}</time><p>{{ $text }}</p></li>
+        <section class="adash-card adash-info">
+            <div class="adash-info-head">
+                <h2 class="adash-card-title">Informasi</h2>
+                <button type="button" class="adash-info-btn" title="Fitur kelola informasi segera hadir">
+                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                    <span>Kelola Informasi</span>
+                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+            <ul class="adash-info-list">
+                @foreach ($news as $item)
+                    <li class="adash-info-item adash-info-item--{{ $item['type'] }}">
+                        <span class="adash-info-icon" aria-hidden="true"><i class="bi {{ $item['icon'] }}"></i></span>
+                        <div class="adash-info-body">
+                            <div class="adash-info-meta">
+                                <strong>{{ $item['title'] }}</strong>
+                                <time>{{ $item['date'] }}</time>
+                            </div>
+                            <p>{{ $item['text'] }}</p>
+                        </div>
+                    </li>
                 @endforeach
             </ul>
         </section>
