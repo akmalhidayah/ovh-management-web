@@ -8,26 +8,28 @@
 @endphp
 
 <header class="ovh-topbar">
-    <div class="d-flex align-items-center gap-2 min-w-0">
-        <button class="btn btn-light icon-btn" type="button" data-sidebar-toggle aria-label="Toggle sidebar">
-            <i class="bi bi-list"></i>
+    <div class="topbar-context">
+        <button class="btn topbar-toggle" type="button" data-sidebar-toggle aria-controls="ovhSidebar" aria-label="Atur sidebar">
+            <i class="bi bi-list" aria-hidden="true"></i>
         </button>
-        <div class="topbar-title min-w-0">
-            <span class="text-truncate d-block">@yield('page_title', 'Dashboard')</span>
-            <small class="text-muted d-none d-sm-block">Overhaul PT. Semen Tonasa</small>
+        <div class="topbar-title">
+            <div class="topbar-heading text-truncate">
+                @hasSection('breadcrumb_parent')
+                    <span class="topbar-parent">@yield('breadcrumb_parent') <i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+                @endif
+                @yield('page_title', 'Dashboard')
+            </div>
+            <small class="topbar-subtitle text-truncate">Overhaul PT Semen Tonasa</small>
         </div>
     </div>
 
-    <div class="d-flex align-items-center gap-2">
-        <div class="topbar-logos d-none d-sm-flex">
-            <img src="{{ asset('assets/images/logo/logo-sig.png') }}" alt="SIG" class="company-logo">
-            <img src="{{ asset('assets/images/logo/logo-st2.png') }}" alt="Semen Tonasa" class="company-logo">
-        </div>
+    <div class="topbar-actions">
         <div class="dropdown">
-            <button class="btn btn-light icon-btn topbar-notification-btn position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifikasi">
-                <i class="bi bi-bell"></i>
+            <button class="btn topbar-notification-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                aria-label="{{ $notificationCount > 0 ? 'Notifikasi, '.$notificationCount.' baru' : 'Notifikasi' }}">
+                <i class="bi bi-bell" aria-hidden="true"></i>
                 @if ($notificationCount > 0)
-                    <span class="topbar-notification-badge">{{ $notificationCount > 99 ? '99+' : $notificationCount }}</span>
+                    <span class="topbar-notification-badge" aria-hidden="true"></span>
                 @endif
             </button>
             <div class="dropdown-menu dropdown-menu-end topbar-notification-menu">
@@ -63,10 +65,13 @@
             </div>
         </div>
         <div class="dropdown">
-            <button class="btn btn-light user-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="avatar">{{ strtoupper(substr($currentUser->name ?? 'U', 0, 1)) }}</span>
-                <span class="d-none d-md-inline text-truncate">{{ $currentUser->name }}</span>
-                <i class="bi bi-chevron-down small"></i>
+            <button class="btn topbar-account-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                aria-label="Menu akun {{ $currentUser->name }}">
+                <i class="bi bi-person-circle" aria-hidden="true"></i>
+                <span class="topbar-account-copy">
+                    <strong class="text-truncate">{{ $currentUser->name }}</strong>
+                    <small>{{ $currentUser->isAdminApproval() ? 'Approval' : 'OVH Manager' }}</small>
+                </span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
                 <li><span class="dropdown-item-text small text-muted">{{ $currentUser->email }}</span></li>
