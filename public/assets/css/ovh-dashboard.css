@@ -71,7 +71,6 @@ body { background: var(--ovh-bg); color: var(--ovh-text); }
     gap: .85rem;
     min-height: var(--ovh-topbar-height);
     padding: .7rem clamp(.8rem, 1.4vw, 1.5rem);
-    border-top: .5rem solid var(--topbar-ink);
     border-bottom: 1px solid var(--ovh-border);
     background: #fff;
     color: var(--topbar-ink);
@@ -771,7 +770,7 @@ body { background: var(--ovh-bg); color: var(--ovh-text); }
     body.sidebar-open .sidebar-backdrop { display: block; }
     .ovh-main { margin-left: 0; }
     .ovh-content { padding: 1rem; }
-    .ovh-topbar { padding-block: .45rem; border-top-width: .28rem; }
+    .ovh-topbar { padding-block: .45rem; }
     .topbar-toggle { width: 2.85rem; height: 2.85rem; font-size: 1.4rem; }
     .topbar-notification-btn { width: 2.65rem; height: 2.65rem; font-size: 1.65rem; }
     .topbar-notification-badge { inset: .34rem .42rem auto auto; width: .72rem; height: .72rem; }
