@@ -25,9 +25,6 @@
             @include('partials.topbar')
 
             <main class="ovh-content">
-                @unless (View::hasSection('hide_breadcrumb'))
-                    @include('partials.breadcrumb')
-                @endunless
                 @yield('content')
             </main>
 
