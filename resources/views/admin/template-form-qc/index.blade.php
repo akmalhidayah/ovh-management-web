@@ -6,185 +6,101 @@
 @section('content')
     @php
         $statusLabels = ['draft' => 'Perlu Review', 'active' => 'Siap Digunakan', 'inactive' => 'Nonaktif'];
-        $statusClasses = ['draft' => 'text-bg-warning', 'active' => 'text-bg-success', 'inactive' => 'text-bg-secondary'];
         $tabs = [
-            'all' => 'Semua',
-            'active' => 'Siap Digunakan',
-            'draft' => 'Perlu Review',
-            'inactive' => 'Nonaktif',
+            'all' => ['label' => 'Semua', 'count' => $summary['total'] ?? 0],
+            'active' => ['label' => 'Siap Digunakan', 'count' => $summary['active'] ?? 0],
+            'draft' => ['label' => 'Perlu Review', 'count' => $summary['draft'] ?? 0],
+            'inactive' => ['label' => 'Nonaktif', 'count' => $summary['inactive'] ?? 0],
         ];
         $currentStatus = request('status', 'all');
     @endphp
 
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
+    <div class="aqc">
+        @include('admin.partials.qc-theme.head')
 
-    <div class="page-header">
-        <div>
-            <h1>Template Form QC</h1>
-            <p>Kelola template form QC yang akan digunakan user QC untuk membuat laporan inspeksi.</p>
-        </div>
-        <div class="page-actions">
-            <a href="{{ route('admin.template-form-qc.create') }}" class="btn btn-primary">
-                <i class="bi bi-plus-lg me-1"></i>Buat Template Manual
+        @if (session('success'))
+            <div class="alert alert-success alert-dismissible fade show aqc-alert mb-0" role="alert">
+                {{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            </div>
+        @endif
+
+        <x-aqc-title title="Template Form QC">
+            <a href="{{ route('admin.template-form-qc.create') }}" class="aqc-btn aqc-btn--teal">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span>Buat Template Manual</span>
             </a>
-        </div>
-    </div>
+        </x-aqc-title>
 
-    <div class="row g-3 mb-3">
-        <div class="col-12 col-md-6 col-xl-3">
-            <div class="stat-card">
-                <div class="stat-icon text-bg-success"><i class="bi bi-check2-circle"></i></div>
-                <div>
-                    <div class="stat-title">Template Siap Digunakan</div>
-                    <div class="stat-value">{{ $summary['active'] }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-md-6 col-xl-3">
-            <div class="stat-card">
-                <div class="stat-icon text-bg-warning"><i class="bi bi-pencil-square"></i></div>
-                <div>
-                    <div class="stat-title">Draft Perlu Review</div>
-                    <div class="stat-value">{{ $summary['draft'] }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-md-6 col-xl-3">
-            <div class="stat-card">
-                <div class="stat-icon text-bg-secondary"><i class="bi bi-pause-circle"></i></div>
-                <div>
-                    <div class="stat-title">Template Nonaktif</div>
-                    <div class="stat-value">{{ $summary['inactive'] }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-md-6 col-xl-3">
-            <div class="stat-card">
-                <div class="stat-icon text-bg-primary"><i class="bi bi-files"></i></div>
-                <div>
-                    <div class="stat-title">Total Template</div>
-                    <div class="stat-value">{{ $summary['total'] }}</div>
-                </div>
-            </div>
-        </div>
-    </div>
+        @include('admin.partials.qc-theme.template-stats', ['summary' => $summary])
 
-    <div class="content-card">
-        <div class="template-toolbar">
-            <div class="template-tabs">
-                @foreach ($tabs as $value => $label)
-                    <a href="{{ route('admin.template-form-qc.index', array_filter(['status' => $value === 'all' ? null : $value, 'search' => request('search')])) }}"
-                       class="template-tab {{ $currentStatus === $value ? 'active' : '' }}">
-                        {{ $label }}
-                    </a>
-                @endforeach
+        <section class="aqc-card aqc-table-card">
+            <div class="aqc-template-toolbar">
+                <nav class="aqc-chips" aria-label="Filter status template">
+                    @foreach ($tabs as $value => $tab)
+                        <a href="{{ route('admin.template-form-qc.index', array_filter(['status' => $value === 'all' ? null : $value, 'search' => request('search')])) }}"
+                           class="aqc-chip {{ $currentStatus === $value ? 'is-active' : '' }}" @if ($currentStatus === $value) aria-current="page" @endif>
+                            <span>{{ $tab['label'] }}</span>
+                            <span class="aqc-chip-count">{{ $tab['count'] }}</span>
+                        </a>
+                    @endforeach
+                </nav>
+                <form method="GET" class="aqc-search aqc-template-search">
+                    @if ($currentStatus !== 'all')
+                        <input type="hidden" name="status" value="{{ $currentStatus }}">
+                    @endif
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search" name="search" value="{{ request('search') }}" class="aqc-input" placeholder="Cari kode, nama template, atau kategori" aria-label="Cari template">
+                </form>
             </div>
-            <form method="GET" class="template-search">
-                @if ($currentStatus !== 'all')
-                    <input type="hidden" name="status" value="{{ $currentStatus }}">
-                @endif
-                <i class="bi bi-search"></i>
-                <input type="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Cari kode, nama template, atau kategori">
-            </form>
-        </div>
 
-        <div class="table-responsive template-table-wrap">
-            <table class="table align-middle template-table">
-                <thead>
-                    <tr>
-                        <th>Nama Template</th>
-                        <th>Kategori</th>
-                        <th>Status</th>
-                        <th>Terakhir Diubah</th>
-                        <th class="text-end">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($templates as $template)
+            <div class="aqc-table-wrap">
+                <table class="aqc-table aqc-template-table">
+                    <thead>
                         <tr>
-                            <td>
-                                <div class="fw-semibold">{{ $template->name }}</div>
-                                <div class="template-meta">
-                                    <span>{{ $template->code ?: 'Tanpa kode' }}</span>
-                                    <span>{{ $template->template_type ? \App\Support\QcTemplates\FixedQcTemplate::templateTypeLabel($template->template_type) : $template->blocks_count.' bagian' }}</span>
-                                    <span>{{ $template->fields_count }} item</span>
-                                    <span>Versi {{ $template->version }}</span>
-                                    <span>{{ $template->template_type ? 'Form Terarah' : ($template->layout_mode === 'excel_grid' ? 'Excel Grid' : 'Block Based') }}</span>
-                                </div>
-                                @if ($template->status === 'draft')
-                                    <div class="template-row-note">Perlu direview sebelum digunakan.</div>
-                                @endif
-                            </td>
-                            <td>{{ $template->category ?: '-' }}</td>
-                            <td><span class="badge {{ $statusClasses[$template->status] ?? 'text-bg-secondary' }}">{{ $statusLabels[$template->status] ?? $template->status }}</span></td>
-                            <td>
-                                <div>{{ $template->updated_at?->format('d M Y') }}</div>
-                                <small class="text-muted">{{ $template->updated_at?->format('H:i') }}</small>
-                            </td>
-                            <td>
-                                <div class="template-actions">
-                                    <a href="{{ route('admin.template-form-qc.preview', $template) }}" class="btn btn-sm btn-outline-primary">Preview</a>
-                                    <a href="{{ route('admin.template-form-qc.edit', $template) }}" class="btn btn-sm {{ $template->status === 'draft' ? 'btn-primary' : 'btn-outline-secondary' }}">
-                                        {{ $template->status === 'draft' ? 'Review & Rapikan' : 'Review/Edit' }}
-                                    </a>
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm btn-light border dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                            Lainnya
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end">
-                                            <li><a class="dropdown-item" href="{{ route('admin.template-form-qc.show', $template) }}">Detail</a></li>
-                                            <li>
-                                                <form action="{{ route('admin.template-form-qc.duplicate', $template) }}" method="POST">
-                                                    @csrf
-                                                    <button type="submit" class="dropdown-item">Duplicate</button>
-                                                </form>
-                                            </li>
-                                            @if ($template->status === 'active')
-                                                <li>
-                                                    <form action="{{ route('admin.template-form-qc.toggle-status', $template) }}" method="POST">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <button type="submit" class="dropdown-item">Nonaktifkan</button>
-                                                    </form>
-                                                </li>
-                                            @else
-                                                <li>
-                                                    <form action="{{ route('admin.template-form-qc.publish', $template) }}" method="POST">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <button type="submit" class="dropdown-item">Publish / Aktifkan</button>
-                                                    </form>
-                                                </li>
-                                            @endif
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li>
-                                                <form action="{{ route('admin.template-form-qc.destroy', $template) }}" method="POST" onsubmit="return confirm('Hapus template ini?')">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="dropdown-item text-danger">Hapus</button>
-                                                </form>
-                                            </li>
-                                        </ul>
+                            <th scope="col">Nama Template</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Terakhir Diubah</th>
+                            <th scope="col" class="is-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($templates as $template)
+                            <tr>
+                                <td>
+                                    <div class="aqc-template-name">{{ $template->name }}</div>
+                                    <div class="aqc-template-meta">
+                                        <span class="aqc-template-code {{ $template->code ? '' : 'is-empty' }}">{{ $template->code ?: 'Tanpa kode' }}</span>
+                                        <span class="sep">{{ $template->template_type ? \App\Support\QcTemplates\FixedQcTemplate::templateTypeLabel($template->template_type) : $template->blocks_count.' bagian' }}</span>
+                                        <span class="sep">{{ $template->fields_count }} item</span>
+                                        <span class="sep">Versi {{ $template->version }}</span>
+                                        <span class="sep">{{ $template->template_type ? 'Form Terarah' : ($template->layout_mode === 'excel_grid' ? 'Excel Grid' : 'Block Based') }}</span>
                                     </div>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="text-center text-muted py-4">Belum ada template Form QC.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                                    @if ($template->status === 'draft')
+                                        <div class="aqc-template-note">Perlu direview sebelum digunakan.</div>
+                                    @endif
+                                </td>
+                                <td class="aqc-category">{{ $template->category ?: '-' }}</td>
+                                <td><span class="aqc-status-pill is-{{ $template->status }}">{{ $statusLabels[$template->status] ?? $template->status }}</span></td>
+                                <td>
+                                    <div class="aqc-date">{{ $template->updated_at?->format('d M Y') }}</div>
+                                    <div class="aqc-time">{{ $template->updated_at?->format('H:i') }}</div>
+                                </td>
+                                <td>
+                                    @include('admin.partials.qc-theme.template-actions', ['template' => $template, 'routePrefix' => 'admin.template-form-qc'])
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="is-empty">Belum ada template Form QC.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
 
-        <div class="mt-3">
-            {{ $templates->links() }}
-        </div>
+            @include('admin.partials.qc-theme.pagination', ['paginator' => $templates])
+        </section>
     </div>
 @endsection
