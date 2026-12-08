@@ -15,11 +15,23 @@ return new class extends Migration
     {
         DB::transaction(function (): void {
             if (Schema::hasTable('overhaul_schedule_revisions')) {
-                DB::table('overhaul_schedule_revisions')
+                $dummyRevisionIds = DB::table('overhaul_schedule_revisions')
                     ->whereNull('created_by')
                     ->whereNull('updated_by')
                     ->where('lock_version', 0)
-                    ->delete();
+                    ->pluck('id');
+
+                if ($dummyRevisionIds->isNotEmpty()) {
+                    if (Schema::hasTable('overhaul_schedule_items')) {
+                        DB::table('overhaul_schedule_items')
+                            ->whereIn('revision_id', $dummyRevisionIds)
+                            ->delete();
+                    }
+
+                    DB::table('overhaul_schedule_revisions')
+                        ->whereIn('id', $dummyRevisionIds)
+                        ->delete();
+                }
             }
 
             if (Schema::hasTable('overhaul_notes')) {

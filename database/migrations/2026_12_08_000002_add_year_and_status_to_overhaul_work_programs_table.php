@@ -14,7 +14,8 @@ return new class extends Migration
         Schema::table('overhaul_work_programs', function (Blueprint $table) {
             $table->unsignedSmallInteger('year')->nullable()->after('id');
             $table->string('status', 20)->default('menunggu')->after('description');
-            $table->foreignId('confirmed_by')->nullable()->after('status')->constrained('users')->nullOnDelete();
+            // Referensi logis ke tabel `users` (MyISAM di produksi), tanpa FK fisik agar tidak terkena errno 150.
+            $table->unsignedBigInteger('confirmed_by')->nullable()->after('status')->index('overhaul_work_programs_confirmed_by_index');
             $table->timestamp('confirmed_at')->nullable()->after('confirmed_by');
 
             $table->index(['year', 'status'], 'overhaul_work_programs_year_status_index');
@@ -25,8 +26,8 @@ return new class extends Migration
     {
         Schema::table('overhaul_work_programs', function (Blueprint $table) {
             $table->dropIndex('overhaul_work_programs_year_status_index');
-            $table->dropConstrainedForeignId('confirmed_by');
-            $table->dropColumn(['year', 'status', 'confirmed_at']);
+            $table->dropIndex('overhaul_work_programs_confirmed_by_index');
+            $table->dropColumn(['year', 'status', 'confirmed_by', 'confirmed_at']);
         });
     }
 };
