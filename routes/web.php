@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CommissioningSubmissionController as AdminCommiss
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\OrganizationSectionController;
 use App\Http\Controllers\Admin\QcSubmissionController as AdminQcSubmissionController;
+use App\Http\Controllers\Admin\RencanaOverhaulExportController;
 use App\Http\Controllers\Admin\TemplateFormCommissioningController;
 use App\Http\Controllers\Admin\TemplateFormQcController;
 use App\Http\Controllers\Admin\UserPanelController;
@@ -146,6 +147,9 @@ Route::middleware(['auth', 'usertype:admin', 'adminmenu'])->prefix('admin')->nam
     Route::get('/procurement/action-log', [AdminDashboardController::class, 'procurementActionLog'])->name('procurement.action-log');
     Route::get('/procurement/minutes-of-meeting', [AdminDashboardController::class, 'procurementMinutesOfMeeting'])->name('procurement.minutes-of-meeting');
     Route::get('/kalender-overhaul', [AdminDashboardController::class, 'kalenderOverhaul'])->name('kalender-overhaul');
+    Route::post('/kalender-overhaul/export/excel', [RencanaOverhaulExportController::class, 'excel'])
+        ->middleware('throttle:30,1')
+        ->name('kalender-overhaul.export.excel');
     Route::get('/schedule', [AdminDashboardController::class, 'schedule'])->name('schedule');
     Route::get('/commissioning', [AdminDashboardController::class, 'commissioning'])->name('commissioning');
     Route::get('/commissioning/submissions/{submission}/pdf', [CommissioningFormController::class, 'pdf'])->name('commissioning.submissions.pdf')->missing($missingAdminCommissioningSubmission);

@@ -27,6 +27,7 @@ class AdminRencanaOverhaulFrontendTest extends TestCase
                 'data-rop-tab="kalender"',
             ], false)
             ->assertSee('data-rop-account="'.$admin->id.'"', false)
+            ->assertSee('data-rop-excel-url="'.route('admin.kalender-overhaul.export.excel').'"', false)
             ->assertSee('data-rop-schedule', false)
             ->assertSee('data-rop-records', false)
             ->assertSee('Update Gantt Chart')

@@ -6,7 +6,7 @@
     <link href="{{ asset('assets/css/rencana-overhaul.css') }}?v={{ filemtime(public_path('assets/css/rencana-overhaul.css')) }}" rel="stylesheet">
 @endpush
 
-<div class="rop" data-rop data-rop-account="{{ auth()->id() }}">
+<div class="rop" data-rop data-rop-account="{{ auth()->id() }}" data-rop-excel-url="{{ route('admin.kalender-overhaul.export.excel') }}">
     <script type="application/json" data-rop-data>{!! \Illuminate\Support\Js::encode($planningData) !!}</script>
 
     <div class="rop-tabs" role="tablist" aria-label="Rencana overhaul dan pengadaan">

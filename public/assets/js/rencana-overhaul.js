@@ -874,29 +874,86 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function downloadExcel(name) {
-        const { year, revision } = view();
+    // Excel (.xlsx) dibuat di server agar berupa file Excel asli dengan sheet "Gantt Chart" dan "Data".
+    // Selama jadwal masih disimpan di browser, data yang sedang ditampilkan ikut dikirim.
+    let exportingExcel = false;
+
+    function excelPayload() {
+        const { year, revision, scale } = view();
         const calendar = active === 'kalender';
-        const overhaul = active === 'overhaul' || calendar;
-        const header = [calendar ? 'Tahun' : 'Tahun jadwal', ...(overhaul ? ['Pabrik', 'Area'] : ['Deskripsi', 'PIC']),
-            'Rencana mulai', 'Rencana selesai', 'Hari rencana', 'Aktual mulai', 'Aktual selesai', 'Hari aktual', 'Deviasi hari'];
-        const years = calendar ? Array.from({ length: calendarYears }, (_, index) => firstCalendarYear() + index) : [year];
-        const rows = years.flatMap((periodYear) => scheduleRows(calendar ? 'overhaul' : active, periodYear, revision).map(
-            ({ plant, area, name, pic, plan, actual }) => {
-                const planned = duration(plan);
-                const realized = duration(actual);
-                return [periodYear, ...(overhaul ? [plant, area] : [name, pic]),
-                    plan.start, plan.end, planned, actual.start, actual.end, realized,
-                    realized === null || planned === null ? '' : realized - planned];
-            },
-        ));
-        // SpreadsheetML keeps numbers numeric and user-entered text as strings in Excel.
-        const content = [header, ...rows].map((row) => '<Row>' + row.map((value) =>
-            `<Cell><Data ss:Type="${typeof value === 'number' ? 'Number' : 'String'}">${escape(value)}</Data></Cell>`,
-        ).join('') + '</Row>').join('');
-        download(new Blob(['<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>',
-            '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">',
-            '<Worksheet ss:Name="Jadwal"><Table>', content, '</Table></Worksheet></Workbook>'], { type: 'application/xml;charset=utf-8' }), name + '.xml');
+        const panel = find(`[data-rop-panel="${active}"]`);
+        const period = ({ start, end, days }) => ({ start: start || null, end: end || null, days: days ?? null });
+        const payload = {
+            kind: active,
+            year,
+            revision,
+            scale: calendar ? null : scale,
+            range_label: find('[data-rop-range-label]', panel).textContent.trim(),
+            rows: [],
+        };
+
+        if (calendar) {
+            const first = firstCalendarYear();
+            payload.years = Array.from({ length: calendarYears }, (_, index) => first + index);
+            payload.rows = calendarRows(first, revision).map(({ plant, area, values }) => ({
+                plant,
+                area,
+                values: Object.fromEntries(Object.entries(values).map(([periodYear, row]) => [
+                    periodYear, { plan: period(row.plan ?? range()), actual: period(row.actual ?? range()) },
+                ])),
+            }));
+        } else {
+            payload.slots = makePeriods().map(({ begin, end, label }) => ({ begin, end, label }));
+            payload.rows = scheduleRows(active, year, revision).map(({ plant, area, name, pic, plan, actual }) => ({
+                plant: plant ?? null,
+                area: area ?? null,
+                name: name ?? null,
+                pic: pic ?? null,
+                plan: period(plan ?? range()),
+                actual: period(actual ?? range()),
+            }));
+        }
+
+        return payload;
+    }
+
+    async function downloadExcel(name) {
+        if (exportingExcel) return;
+        exportingExcel = true;
+        announce('Menyiapkan file Excel…');
+
+        try {
+            const response = await fetch(root.dataset.ropExcelUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: JSON.stringify(excelPayload()),
+            });
+
+            if (!response.ok) {
+                const failure = await response.json().catch(() => ({}));
+                const firstError = failure.errors ? Object.values(failure.errors).flat()[0] : null;
+                const message = response.status === 419
+                    ? 'Sesi berakhir. Muat ulang halaman lalu coba lagi.'
+                    : response.status === 403
+                        ? 'Anda tidak memiliki akses untuk mengekspor jadwal ini.'
+                        : firstError || failure.message || 'File Excel belum dapat dibuat.';
+                announce(message);
+                return;
+            }
+
+            download(await response.blob(), name + '.xlsx');
+            announce('File Excel berhasil diunduh.');
+        } catch {
+            announce('File Excel belum dapat dibuat. Periksa koneksi lalu coba lagi.');
+        } finally {
+            exportingExcel = false;
+        }
     }
 
     function printContent(title, table, subtitle = '') {

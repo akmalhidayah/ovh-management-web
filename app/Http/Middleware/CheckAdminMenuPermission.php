@@ -70,7 +70,7 @@ class CheckAdminMenuPermission
             return 'dashboard.overview';
         }
 
-        if ($routeName === 'admin.kalender-overhaul') {
+        if ($routeName === 'admin.kalender-overhaul' || str_starts_with($routeName, 'admin.kalender-overhaul.')) {
             return 'planning.kalender-overhaul';
         }
 
