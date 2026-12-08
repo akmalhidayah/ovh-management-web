@@ -6,8 +6,10 @@
     <link href="{{ asset('assets/css/rencana-overhaul.css') }}?v={{ filemtime(public_path('assets/css/rencana-overhaul.css')) }}" rel="stylesheet">
 @endpush
 
-<div class="rop" data-rop data-rop-account="{{ auth()->id() }}" data-rop-excel-url="{{ route('admin.kalender-overhaul.export.excel') }}">
-    <script type="application/json" data-rop-data>{!! \Illuminate\Support\Js::encode($planningData) !!}</script>
+<div class="rop" data-rop data-rop-api="{{ route('admin.kalender-overhaul') }}" data-rop-excel-url="{{ route('admin.kalender-overhaul.export.excel') }}"
+    data-rop-can-manage="{{ $planningState['canManage'] ? 'true' : 'false' }}">
+    {{-- Js::encode meng-escape karakter HTML sehingga aman di dalam tag script. --}}
+    <script type="application/json" data-rop-data>{!! \Illuminate\Support\Js::encode($planningState) !!}</script>
 
     <div class="rop-tabs" role="tablist" aria-label="Rencana overhaul dan pengadaan">
         @foreach ($tabs as $key => $label)
@@ -30,8 +32,9 @@
                 <option>0</option>
             </select>
         </label>
+        <button type="button" class="rop-btn rop-btn--outline" data-rop-revision-info><i class="bi bi-clock-history" aria-hidden="true"></i> Riwayat Revisi</button>
         <div class="rop-refresh">
-            <span data-rop-timestamp>Data contoh</span>
+            <span data-rop-timestamp>Memuat data</span>
             <button type="button" class="rop-btn rop-btn--navy" data-rop-refresh><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Segarkan</button>
         </div>
     </div>
@@ -47,7 +50,11 @@
                 <section class="rop-notes rop-notes--compact">
                     <div class="rop-section-head">
                         <h3><span class="rop-notes-icon"><i class="bi bi-journals" aria-hidden="true"></i></span> Catatan Penting</h3>
-                        <button type="button" class="rop-btn rop-btn--teal" data-rop-editor="notes"><i class="bi bi-pencil" aria-hidden="true"></i> Kelola Catatan <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                        @if ($planningState['canManage'])
+                            <button type="button" class="rop-btn rop-btn--teal" data-rop-editor="notes"><i class="bi bi-pencil" aria-hidden="true"></i> Kelola Catatan <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                        @else
+                            <button type="button" class="rop-btn rop-btn--teal" data-rop-editor="notes"><i class="bi bi-eye" aria-hidden="true"></i> Lihat Riwayat Catatan <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                        @endif
                     </div>
                 </section>
             @endif

@@ -2,16 +2,26 @@
 
 namespace App\Support;
 
+use App\Models\OverhaulNote;
 use Illuminate\Http\Request;
 
 /**
  * Data tampilan dashboard admin.
  *
- * Saat ini masih dummy (frontend saja). Ganti isi setiap bagian dengan data
- * dari service/model ketika backend anggaran & progres overhaul sudah siap.
+ * Card Informasi memakai Catatan Penting dari modul Rencana Overhaul & Pengadaan.
+ * Bagian lain (anggaran, progres, jadwal terdekat) masih data contoh sampai backend-nya siap.
  */
 class AdminDashboardPageData
 {
+    /**
+     * Sumber card Informasi per tab asal catatan.
+     */
+    private const NOTE_SOURCES = [
+        'overhaul' => ['title' => 'Rencana Overhaul', 'icon' => 'bi-calendar2-week', 'variant' => 'jadwal'],
+        'barang' => ['title' => 'Pengadaan Barang', 'icon' => 'bi-box-seam', 'variant' => 'anggaran'],
+        'jasa' => ['title' => 'Pengadaan Jasa', 'icon' => 'bi-people', 'variant' => 'persetujuan'],
+    ];
+
     /**
      * @return array<string, mixed>
      */
@@ -20,6 +30,8 @@ class AdminDashboardPageData
         $years = self::yearOptions();
         $requestedYear = (int) $request->query('year', $years[0]);
         $selectedYear = in_array($requestedYear, $years, true) ? $requestedYear : $years[0];
+        $information = self::information();
+        $canManageNotes = OverhaulPlanningAccess::canManage($request->user());
 
         $plants = ['Tonasa 2', 'Tonasa 3', 'Tonasa 4', 'Tonasa 5', 'Power Plant'];
 
@@ -73,34 +85,41 @@ class AdminDashboardPageData
                 ['plant' => 'Tonasa 3', 'schedule' => '07 / 2026', 'days' => 280, 'status' => 'Menunggu'],
                 ['plant' => 'Tonasa 4', 'schedule' => '05 - 06 / 2026', 'days' => 280, 'status' => 'Menunggu'],
             ],
-            'notes' => [
-                ['id' => 1, 'date' => '2026-10-27', 'text' => 'Jadwal overhaul Finish Mill 3 dimajukan ke Februari 2027 dari rencana awal bulan Juni 2027'],
-                ['id' => 2, 'date' => '2026-10-27', 'text' => 'Penggantian shell kiln Tonasa 4 tetap dilaksanakan, hari overhaul di revisi dari rencana 18 hari menjadi 28 hari'],
-                ['id' => 3, 'date' => '2026-11-03', 'text' => 'Durasi/hari overhaul telah disetujui.'],
-            ],
-            'news' => [
-                [
-                    'type' => 'jadwal',
-                    'title' => 'Jadwal',
-                    'icon' => 'bi-calendar2-week',
-                    'date' => '29/10/2026',
-                    'text' => 'Jadwal overhaul diubah sesuai dengan hasil rapat direktorat',
-                ],
-                [
-                    'type' => 'persetujuan',
-                    'title' => 'Persetujuan',
-                    'icon' => 'bi-check2-circle',
-                    'date' => '29/10/2026',
-                    'text' => 'Jadwal dan hari overhaul telah disetujui oleh manajemen',
-                ],
-                [
-                    'type' => 'anggaran',
-                    'title' => 'Anggaran',
-                    'icon' => 'bi-cash-coin',
-                    'date' => '29/10/2026',
-                    'text' => 'Rencana anggaran Overhaul 2027 perlu dilakukan revisi dan persetujuan kembali sesuai rencana biaya pemeliharaan yang telah disetujui',
-                ],
-            ],
+            'notes' => $information['notes'],
+            'news' => $information['news'],
+            'noteSources' => self::NOTE_SOURCES,
+            'canManageNotes' => $canManageNotes,
+            'notesApi' => $canManageNotes ? route('admin.kalender-overhaul') : null,
+        ];
+    }
+
+    /**
+     * Sumber card Informasi: Catatan Penting modul Rencana Overhaul & Pengadaan (semua tab).
+     */
+    private static function information(): array
+    {
+        $notes = OverhaulNote::query()
+            ->whereIn('context', array_keys(self::NOTE_SOURCES))
+            ->orderByDesc('note_date')
+            ->orderByDesc('id')
+            ->limit(300)
+            ->get();
+
+        return [
+            'notes' => $notes->map(fn (OverhaulNote $note) => [
+                'id' => (string) $note->id,
+                'context' => $note->context,
+                'date' => $note->note_date?->format('Y-m-d') ?? '',
+                'text' => $note->body,
+            ])->values()->all(),
+            'news' => $notes->take(3)->map(fn (OverhaulNote $note) => [
+                'type' => self::NOTE_SOURCES[$note->context]['variant'],
+                'title' => self::NOTE_SOURCES[$note->context]['title'],
+                'icon' => self::NOTE_SOURCES[$note->context]['icon'],
+                'date' => $note->note_date?->format('d/m/Y') ?? '',
+                'iso' => $note->note_date?->format('Y-m-d') ?? '',
+                'text' => $note->body,
+            ])->values()->all(),
         ];
     }
 

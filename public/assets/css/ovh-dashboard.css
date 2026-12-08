@@ -18,12 +18,20 @@ body { background: var(--ovh-bg); color: var(--ovh-text); }
     background: var(--ovh-sidebar); color: #fff; transform: translateX(0);
     transition: transform .2s ease, width .2s ease; overflow-y: auto; overflow-x: hidden;
 }
-.sidebar-brand { display: flex; align-items: center; gap: .68rem; padding: 1rem; border-bottom: 1px solid rgba(255,255,255,.1); }
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: .68rem;
+    height: var(--ovh-topbar-height);
+    min-height: var(--ovh-topbar-height);
+    padding: .5rem 1rem;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+}
 .brand-logo-group { display: flex; align-items: center; flex: 0 0 auto; }
-.brand-logo { width: 48px; height: 48px; flex: 0 0 auto; object-fit: contain; border-radius: .7rem; background: #fff; padding: .18rem; }
+.brand-logo { width: 44px; height: 44px; flex: 0 0 auto; object-fit: contain; border-radius: .65rem; background: #fff; padding: .18rem; }
 .brand-copy { min-width: 0; }
-.brand-title { font-weight: 700; line-height: 1.2; font-size: .9rem; }
-.brand-subtitle { color: #a9bbd4; font-size: .7rem; letter-spacing: .06em; }
+.brand-title { font-weight: 700; line-height: 1.18; font-size: .88rem; }
+.brand-subtitle { margin-top: .1rem; color: #a9bbd4; font-size: .68rem; line-height: 1.2; letter-spacing: .06em; }
 .sidebar-nav { display: grid; gap: .18rem; padding: .75rem; }
 .sidebar-section-label {
     margin: .72rem .72rem .2rem;
@@ -69,6 +77,7 @@ body { background: var(--ovh-bg); color: var(--ovh-text); }
     align-items: center;
     justify-content: space-between;
     gap: .85rem;
+    height: var(--ovh-topbar-height);
     min-height: var(--ovh-topbar-height);
     padding: .45rem clamp(.8rem, 1.4vw, 1.5rem);
     border-bottom: 1px solid var(--ovh-border);
@@ -764,10 +773,13 @@ body { background: var(--ovh-bg); color: var(--ovh-text); }
 }
 
 @media (max-width: 991.98px) {
-    :root { --ovh-topbar-height: 3.9rem; }
+    :root { --ovh-topbar-height: 4rem; }
     .ovh-sidebar { transform: translateX(-100%); width: min(var(--ovh-sidebar-width), 86vw); }
     body.sidebar-open .ovh-sidebar { transform: translateX(0); }
     body.sidebar-open .sidebar-backdrop { display: block; }
+    .sidebar-brand { padding-block: .35rem; }
+    .brand-logo { width: 40px; height: 40px; }
+    .brand-title { font-size: .84rem; }
     .ovh-main { margin-left: 0; }
     .ovh-content { padding: 1rem; }
     .ovh-topbar { padding-block: .35rem; }

@@ -10,8 +10,10 @@
             @endif
         </div>
         <div class="rop-toolbar" aria-label="Kontrol jadwal {{ $label }}">
-            <button type="button" class="rop-btn rop-btn--outline" data-rop-editor="actual"><i class="bi bi-pencil" aria-hidden="true"></i> Update Gantt Chart</button>
-            <button type="button" class="rop-btn rop-btn--navy" data-rop-editor="plan"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat Jadwal</button>
+            @if ($planningState['canManage'] ?? false)
+                <button type="button" class="rop-btn rop-btn--outline" data-rop-editor="actual"><i class="bi bi-pencil" aria-hidden="true"></i> Update Gantt Chart</button>
+                <button type="button" class="rop-btn rop-btn--navy" data-rop-editor="plan"><i class="bi bi-plus-lg" aria-hidden="true"></i> Buat Jadwal</button>
+            @endif
             <details class="rop-export">
                 <summary class="rop-btn"><i class="bi bi-download" aria-hidden="true"></i> Export <i class="bi bi-chevron-down" aria-hidden="true"></i></summary>
                 <div class="rop-export-menu">

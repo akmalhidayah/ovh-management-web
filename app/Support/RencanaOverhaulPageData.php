@@ -2,6 +2,12 @@
 
 namespace App\Support;
 
+/**
+ * Data contoh awal Rencana Overhaul & Pengadaan.
+ *
+ * Sejak data disimpan di database, kelas ini hanya dipakai OverhaulPlanningSeeder
+ * sebagai isi awal. Halaman membaca data dari OverhaulPlanningService::state().
+ */
 class RencanaOverhaulPageData
 {
     public static function make(): array

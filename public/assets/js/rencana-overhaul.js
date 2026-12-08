@@ -6,8 +6,10 @@
 
     const find = (selector, parent = root) => parent.querySelector(selector);
     const all = (selector, parent = root) => [...parent.querySelectorAll(selector)];
-    const data = JSON.parse(find('[data-rop-data]').textContent);
-    const storageKey = 'ovh:rencana-overhaul:v1:' + root.dataset.ropAccount;
+    // Data awal dari server (OverhaulPlanningService::state); diperbarui lewat API setelah setiap perubahan.
+    let stored = JSON.parse(find('[data-rop-data]').textContent);
+    const apiBase = root.dataset.ropApi;
+    const canManage = () => stored.canManage === true;
     const day = 86400000;
     const shortDate = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
     const monthName = new Intl.DateTimeFormat('id-ID', { month: 'long', timeZone: 'UTC' });
@@ -44,70 +46,68 @@
         kalender: { year: 2026, revision: 0, shift: 0, page: 1, size: 20 },
     };
 
-    const fixtures = {};
-    for (let year = 2026; year <= 2035; year++) {
-        fixtures[keyFor('overhaul', year, 0)] = data.overhaul.map(
-            ([plant, area, start, planDays, actualStart, actualEnd, firstPlan, firstActual, futurePlans], index) => ({
-                id: 'area-' + index,
-                plant,
-                area,
-                plan: year === 2027
-                    ? range(start, shiftDays(start, planDays - 1))
-                    : range('', '', year === 2026 ? firstPlan : futurePlans[year - 2028]),
-                actual: year === 2027 ? range(actualStart, actualEnd) : range('', '', year === 2026 ? firstActual : null),
-            }),
-        );
-    }
-    ['barang', 'jasa'].forEach((kind) => {
-        fixtures[keyFor(kind, 2027, 0)] = data[kind].map(([name, pic, start, end, actualStart, actualEnd], index) => ({
-            id: kind + '-' + index, name, pic, plan: range(start, end), actual: range(actualStart, actualEnd),
-        }));
-    });
-
-    const seedNotes = data.notes.map(([date, text], index) => ({ id: 'note-' + index, date, text }));
-    const seedPrograms = Object.fromEntries(Object.entries(data.programs).map(([area, items]) => [
-        JSON.stringify(['Tonasa 5', area]),
-        items.map((text, index) => ({ id: 'program-' + index, text })),
-    ]));
-
-    function readStorage() {
-        try {
-            return JSON.parse(localStorage.getItem(storageKey));
-        } catch {
-            return null;
-        }
-    }
-
-    let stored = readStorage() || {};
     let active = 'overhaul';
     let programPlant = 'Tonasa 5';
     let programArea = '';
     let feedbackTimer;
+    let busy = false;
     const view = () => tabs[active];
-    const scheduleRows = (kind, year, revision) => {
-        const key = keyFor(kind, year, revision);
-        return stored.schedules?.[key] ?? fixtures[key] ?? [];
-    };
+    const scheduleRows = (kind, year, revision) => stored.schedules?.[keyFor(kind, year, revision)] ?? [];
+    const latestRevision = (kind, year) => stored.latest?.[`${kind}:${year}`] ?? null;
+    const lockFor = (kind, year, revision) => stored.locks?.[keyFor(kind, year, revision)] ?? null;
+    // Tab Kalender selalu memakai revisi terbaru tiap tahun.
+    const calendarRevision = (year) => latestRevision('overhaul', year) ?? 0;
+    // Revisi yang ditampilkan saat tahun dipilih: revisi terbaru tahun tersebut.
+    const defaultRevision = (kind, year) => kind === 'kalender' ? 0 : (latestRevision(kind, year) ?? 0);
+    const normalizeKey = (value) => String(value ?? '').trim().toLocaleLowerCase('id');
+    const programGroup = (plant, area) => JSON.stringify([normalizeKey(plant), normalizeKey(area)]);
     const recordsFor = (kind, group) => kind === 'notes'
-        ? (stored.notes?.[group] ?? (group === 'overhaul' ? seedNotes : []))
-        : (stored.programs?.[group] ?? seedPrograms[group] ?? []);
+        ? (stored.notes?.[group] ?? [])
+        : (stored.programs ?? []).filter((program) => programGroup(program.plant, program.area) === group);
 
-    function persist(bucket, updates) {
-        const latest = readStorage() || {};
-        const snapshot = (state, key) => JSON.stringify(state[bucket]?.[key] ?? null);
-        const changedInAnotherTab = Object.keys(updates).some((key) => snapshot(latest, key) !== snapshot(stored, key));
-        if (changedInAnotherTab) {
-            return 'Data pada tampilan ini berubah di tab lain. Tutup modal dan pilih Segarkan sebelum mengedit kembali.';
-        }
+    function errorMessage(status, body) {
+        if (status === 0) return 'Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.';
+        if (status === 401) return 'Sesi login berakhir. Silakan login kembali.';
+        if (status === 403) return body?.message && body.message !== 'This action is unauthorized.'
+            ? body.message : 'Anda tidak memiliki akses untuk mengubah data ini.';
+        if (status === 404) return 'Data tidak ditemukan atau sudah dihapus. Pilih Segarkan.';
+        if (status === 419) return 'Sesi berakhir. Muat ulang halaman lalu coba lagi.';
+        if (status === 429) return 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.';
+        if (status === 422 && body?.errors) return Object.values(body.errors).flat()[0] || 'Periksa kembali data yang diisi.';
+        return body?.message || 'Terjadi kesalahan pada server. Silakan coba lagi.';
+    }
 
-        const next = { ...latest, [bucket]: { ...latest[bucket], ...updates }, updated: new Date().toISOString() };
+    async function api(method, path, payload) {
         try {
-            localStorage.setItem(storageKey, JSON.stringify(next));
-            stored = next;
-            return '';
+            const response = await fetch(apiBase + path, {
+                method,
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: payload === undefined ? undefined : JSON.stringify(payload),
+            });
+            if (response.status === 204) return { ok: true, status: 204, body: null };
+            const body = await response.json().catch(() => null);
+            return response.ok
+                ? { ok: true, status: response.status, body }
+                : { ok: false, status: response.status, body, message: errorMessage(response.status, body) };
         } catch {
-            return 'Penyimpanan browser tidak tersedia. Perubahan masih ada di modal ini.';
+            return { ok: false, status: 0, body: null, message: errorMessage(0, null) };
         }
+    }
+
+    function applyState(next) {
+        if (next && typeof next === 'object') stored = next;
+    }
+
+    async function loadState() {
+        const result = await api('GET', '/data');
+        if (result.ok) applyState(result.body?.data);
+        return result;
     }
 
     function announce(message) {
@@ -122,11 +122,6 @@
         const prefix = `${kind}:${year}:`;
         const keys = Object.keys(stored.schedules || {}).filter((key) => key.startsWith(prefix));
         return [...new Set([0, selected, ...keys.map((key) => Number(key.slice(prefix.length)))])].sort((a, b) => a - b);
-    }
-
-    function calendarRevisions(year, selected = 0) {
-        return [...new Set(Array.from({ length: calendarYears }, (_, index) => revisions('overhaul', year + index, selected)).flat())]
-            .sort((a, b) => a - b);
     }
 
     const options = (values, selected) => values.map((value) =>
@@ -147,12 +142,13 @@
         return view().year + view().shift * calendarYears;
     }
 
-    function calendarRows(firstYear, revision) {
-        const areas = new Map(data.overhaul.map(([plant, area], index) => [
+    // Baris kalender per pabrik/area untuk rentang 10 tahun, memakai revisi terbaru tiap tahun.
+    function calendarRows(firstYear) {
+        const areas = new Map((stored.areas ?? []).map(([plant, area], index) => [
             JSON.stringify([plant, area]), { id: 'area-' + index, plant, area, values: {} },
         ]));
         for (let year = firstYear; year < firstYear + calendarYears; year++) {
-            scheduleRows('overhaul', year, revision).forEach((row) => {
+            scheduleRows('overhaul', year, calendarRevision(year)).forEach((row) => {
                 const key = JSON.stringify([row.plant, row.area]);
                 if (!areas.has(key)) areas.set(key, { id: row.id, plant: row.plant, area: row.area, values: {} });
                 areas.get(key).values[year] = row;
@@ -258,7 +254,7 @@
         const body = overhaul
             ? entries.map(([, areas], index) => timelineRows([...areas.values()], slots, offset + index + 1)).join('')
             : timelineRows(entries.map((row, index) => ({ ...row, number: offset + index + 1 })), slots);
-        const minWidth = overhaul ? 270 + slots.length * 12 : 260 + slots.length * 9;
+        const minWidth = overhaul ? 270 + slots.length * 12 : 284 + slots.length * 9;
 
         return `<table class="rop-chart ${overhaul ? 'rop-chart--overhaul' : 'rop-chart--procurement'}" style="--rop-chart-min:${minWidth}px">
             <colgroup><col class="rop-col-no"><col class="rop-col-name"><col class="rop-col-area"><col class="rop-col-status"></colgroup>
@@ -321,7 +317,7 @@
         const panel = find(`[data-rop-panel="${active}"]`);
         const calendar = active === 'kalender';
         const grouped = calendar || active === 'overhaul';
-        const rows = calendar ? calendarRows(firstCalendarYear(), state.revision) : scheduleRows(active, state.year, state.revision);
+        const rows = calendar ? calendarRows(firstCalendarYear()) : scheduleRows(active, state.year, state.revision);
         const entries = grouped ? [...plantsWithAreas(rows)] : rows;
         const pageCount = Math.max(1, Math.ceil(entries.length / state.size));
         state.page = Math.max(1, Math.min(state.page, pageCount));
@@ -356,7 +352,7 @@
         const state = view();
         if (state.scale === 'year') {
             state.year += direction;
-            state.revision = 0;
+            state.revision = defaultRevision(active, state.year);
             state.page = 1;
         } else {
             state.shift += direction;
@@ -367,31 +363,51 @@
 
     function renderFilters() {
         const state = view();
+        const calendar = active === 'kalender';
+        const revisionSelect = find('[data-rop-revision]');
         find('[data-rop-year]').value = state.year;
-        const available = active === 'kalender' ? calendarRevisions(firstCalendarYear(), state.revision) : revisions(active, state.year, state.revision);
-        find('[data-rop-revision]').innerHTML = options(available, state.revision);
+        // Kalender selalu menampilkan revisi terbaru tiap tahun, jadi filter revisi dinonaktifkan.
+        revisionSelect.innerHTML = calendar
+            ? '<option value="latest" selected>Terbaru</option>'
+            : options(revisions(active, state.year, state.revision), state.revision);
+        revisionSelect.disabled = calendar;
+        find('[data-rop-revision-info]').hidden = calendar;
         find('[data-rop-timestamp]').textContent = stored.updated
-            ? 'Diperbarui di browser ' + new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(stored.updated))
-            : 'Data contoh';
+            ? 'Data diperbarui ' + new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(stored.updated))
+            : 'Belum ada perubahan';
     }
 
-    const programAreas = Object.keys(data.programs);
+    const programAreas = () => stored.programAreas?.length ? stored.programAreas : ['Kiln', 'Coal Mill', 'Raw Mill', 'Crusher'];
 
     function renderOverview() {
         const notes = recordsFor('notes', 'overhaul');
         find('[data-rop-notes-list]').innerHTML = notes.slice(0, 3).map(({ text }) => `<li>${escape(text)}</li>`).join('')
             || '<li class="rop-list-empty">Belum ada catatan.</li>';
 
-        const extraPlants = Object.entries(stored.schedules || {}).filter(([key]) => key.startsWith('overhaul:'))
-            .flatMap(([, rows]) => rows.map((row) => row.plant));
-        const plants = [...new Set([...data.overhaul.map(([plant]) => plant), ...extraPlants, programPlant])];
+        const seenPlants = new Set();
+        const plants = [
+            ...(stored.areas ?? []).map(([plant]) => plant),
+            ...(stored.programs ?? []).map(({ plant }) => plant),
+        ].filter((plant) => {
+            const key = normalizeKey(plant);
+            if (!key || seenPlants.has(key)) return false;
+            seenPlants.add(key);
+            return true;
+        });
+        const matchedPlant = plants.find((plant) => normalizeKey(plant) === normalizeKey(programPlant));
+        programPlant = matchedPlant ?? plants[0] ?? programPlant;
+        if (!plants.some((plant) => normalizeKey(plant) === normalizeKey(programPlant))) plants.push(programPlant);
+        const areas = programAreas();
+        if (programArea && !areas.some((area) => normalizeKey(area) === normalizeKey(programArea))) programArea = '';
         find('[data-rop-program-plant]').innerHTML = options(plants, programPlant);
-        find('[data-rop-program-areas]').innerHTML = `<span>Area</span>${programAreas.map((area) =>
-            `<button type="button" data-rop-program-area="${escape(area)}" aria-pressed="${area === programArea}">${escape(area)}</button>`).join('')}`;
-        const programs = (programArea ? [programArea] : programAreas).flatMap((area) =>
-            recordsFor('programs', JSON.stringify([programPlant, area])));
+        find('[data-rop-program-areas]').innerHTML = `<span>Area</span>${areas.map((area) =>
+            `<button type="button" data-rop-program-area="${escape(area)}" aria-pressed="${normalizeKey(area) === normalizeKey(programArea)}">${escape(area)}</button>`).join('')}`;
+        const activeYear = tabs.overhaul.year;
+        const programs = (programArea ? [programArea] : areas).flatMap((area) =>
+            recordsFor('programs', programGroup(programPlant, area))
+                .filter((program) => !program.year || Number(program.year) === activeYear));
         find('[data-rop-program-list]').innerHTML = programs.map(({ text }) =>
-            `<li>${escape(text)}</li>`).join('') || '<li class="rop-list-empty">Belum ada program kerja di area ini.</li>';
+            `<li>${escape(text)}</li>`).join('') || `<li class="rop-list-empty">Belum ada program kerja tahun ${activeYear} di area ini.</li>`;
     }
 
     function activateTab(kind) {
@@ -426,12 +442,12 @@
         const { year, revision } = view();
         const calendar = active === 'kalender';
         const first = calendar ? firstCalendarYear() : year;
-        const area = target ?? (calendar ? calendarRows(first, revision)[0] : null);
+        const area = target ?? (calendar ? calendarRows(first)[0] : null);
         editor = {
             kind: calendar ? 'overhaul' : active,
             calendar, mode, year, revision, first,
             plant: area?.plant, area: area?.area, target,
-            changes: new Map(), edit: null,
+            changes: new Map(), edit: null, extraYears: 0,
         };
         find('[data-rop-dialog-title]').textContent = mode === 'plan'
             ? 'Buat Jadwal Baru' : calendar || active !== 'overhaul' ? 'Update Gantt Chart' : 'Update Jadwal';
@@ -448,20 +464,40 @@
         if (target) find('[data-rop-field="start"]', editorTable)?.focus();
     }
 
-    const draftRows = (year = editor.year) => editor.changes.get(year) ?? scheduleRows(editor.kind, year, editor.revision);
+    // Revisi yang disunting: Kalender selalu revisi terbaru tiap tahun, tab lain sesuai pilihan.
+    const editorRevision = (year) => editor.calendar ? calendarRevision(year) : editor.revision;
+    const draftRows = (year = editor.year) => editor.changes.get(year) ?? scheduleRows(editor.kind, year, editorRevision(year));
     const matchingArea = (rows) => rows.find((row) => row.plant === editor.plant && row.area === editor.area);
-    const editorGroup = () => editor.calendar ? plantsWithAreas(calendarRows(editor.first, editor.revision)) : null;
+    const editorGroup = () => editor.calendar ? plantsWithAreas(calendarRows(editor.first)) : null;
+    // Alasan penyimpanan diblokir di sisi klien (server tetap memeriksa ulang). String kosong = boleh simpan.
+    const editorLockReason = () => {
+        if (editor.calendar) return editorGroup().size ? '' : 'Belum ada pabrik dan area untuk disunting.';
+        const latest = latestRevision(editor.kind, editor.year);
+        if (latest !== null && editor.revision < latest) {
+            return `Revisi ${editor.revision} terkunci karena sudah ada revisi ${latest}. Pilih revisi terbaru untuk mengubah.`;
+        }
+        const next = latest === null ? 0 : latest + 1;
+        if (editor.revision > next) return `Nomor revisi berikutnya untuk tahun ${editor.year} adalah ${next}.`;
+        if (editor.mode === 'actual' && latest === null) return 'Buat rencana jadwal tahun ini terlebih dahulu melalui Buat Jadwal.';
+        return '';
+    };
 
     function renderEditorFilters() {
         if (editor.calendar) {
             const group = editorGroup();
+            if (!group.size) {
+                editorFilters.innerHTML = icon('calendar4-week') + '<span>Belum ada pabrik dan area. Tambahkan melalui tab Overhaul terlebih dahulu.</span>';
+                editorFilters.classList.add('is-calendar');
+                return;
+            }
             editorFilters.innerHTML = icon('calendar4-week')
                 + select('plant', 'Pabrik', options([...group.keys()], editor.plant))
                 + select('area', 'Area', options([...group.get(editor.plant).keys()], editor.area))
                 + `<label>P/A<input value="${editor.mode === 'plan' ? 'Plan (P)' : 'Actual (A)'}" readonly></label>`
-                + (editor.mode === 'plan'
-                    ? `<label>Revisi<input type="number" min="0" max="99" step="1" value="${editor.revision}" data-rop-editor-filter="revision"></label>`
-                    : select('revision', 'Revisi', options(calendarRevisions(editor.first, editor.revision), editor.revision)));
+                + '<label>Revisi<input value="Terbaru" readonly></label>'
+                + (editor.extraYears < calendarYears
+                    ? `<button type="button" class="rop-btn rop-btn--outline" data-rop-calendar-add-year>${icon('plus-lg')} Tambah tahun</button>`
+                    : '');
             editorFilters.classList.add('is-calendar');
             return;
         }
@@ -471,6 +507,13 @@
             ? `<label>Revisi<input type="number" min="0" max="99" step="1" value="${editor.revision}" data-rop-editor-filter="revision"></label>`
             : select('revision', 'Revisi', options(revisions(editor.kind, editor.year, editor.revision), editor.revision));
         editorFilters.innerHTML = icon('calendar4-week') + select('year', 'Tahun', options(availableYears, editor.year)) + revision;
+        const next = latestRevision(editor.kind, editor.year) === null ? 0 : latestRevision(editor.kind, editor.year) + 1;
+        const previousYearRevision = latestRevision(editor.kind, editor.year - 1);
+        // PPT: "Memakai data/jadwal tahun sebelumnya sebagai referensi bila perlu".
+        if (editor.mode === 'plan' && editor.revision === next && previousYearRevision !== null) {
+            editorFilters.insertAdjacentHTML('beforeend', `<button type="button" class="rop-btn rop-btn--outline" data-rop-copy-year>
+                ${icon('copy')} Salin dari ${editor.year - 1}</button>`);
+        }
         editorFilters.classList.remove('is-calendar');
         if (overhaul) editorFilters.insertAdjacentHTML('beforeend', '<span data-rop-overhaul-total></span>');
     }
@@ -486,7 +529,7 @@
     }
 
     function renderCalendarEditor() {
-        const rows = Array.from({ length: calendarYears }, (_, index) => editor.first + index).map((year) => {
+        const rows = Array.from({ length: calendarYears + editor.extraYears }, (_, index) => editor.first + index).map((year) => {
             const editing = editor.edit?.id === String(year);
             const period = matchingArea(draftRows(year))?.[editor.mode] ?? range();
             const display = (value, label, field) => `<button type="button" class="rop-btn rop-date-button" data-rop-row-edit="${year}" data-rop-date-focus="${field}"
@@ -568,10 +611,14 @@
         }</p></div>`;
         find('[data-rop-reset]').hidden = !editor.calendar && editor.kind !== 'overhaul';
         const procurement = !editor.calendar && editor.kind !== 'overhaul';
-        find('[data-rop-save]').textContent = procurement && editor.mode === 'plan' ? 'Simpan Jadwal' : 'Simpan';
-        find('[data-rop-editor-hint]').textContent = !procurement ? '' : editor.mode === 'plan'
-            ? `Jadwal akan disimpan sebagai rencana revisi ${editor.revision}.`
-            : 'Ubah tanggal rencana melalui Buat Jadwal.';
+        const save = find('[data-rop-save]');
+        const lockReason = editorLockReason();
+        save.textContent = procurement && editor.mode === 'plan' ? 'Simpan Jadwal' : 'Simpan';
+        save.disabled = lockReason !== '' || busy;
+        find('[data-rop-editor-hint]').textContent = lockReason
+            || (!procurement ? '' : editor.mode === 'plan'
+                ? `Jadwal akan disimpan sebagai rencana revisi ${editor.revision}.`
+                : 'Ubah tanggal rencana melalui Buat Jadwal.');
         updateEditingDays();
     }
 
@@ -660,7 +707,7 @@
     }
 
     function editorPlants(year) {
-        const matching = calendarRows(year, editor.revision).concat(draftRows(year));
+        const matching = calendarRows(year).concat(draftRows(year));
         return plantsWithAreas(matching);
     }
 
@@ -708,24 +755,101 @@
         editor.edit = null;
         editor[name] = value;
         if (name === 'plant') editor.area = editorGroup().get(value).keys().next().value;
-        if (name === 'year') editor.revision = 0;
+        if (name === 'year') editor.revision = latestRevision(editor.kind, value) ?? 0;
         editorMessage.textContent = '';
+        prefillNewRevision();
         renderEditor();
         find(`[data-rop-editor-filter="${name}"]`, editorFilters)?.focus();
     }
 
-    function saveSchedule() {
-        if (!applyEdit()) return;
-        const updates = Object.fromEntries([...editor.changes].map(([year, rows]) => [keyFor(editor.kind, year, editor.revision), rows]));
-        const error = editor.changes.size ? persist('schedules', updates) : '';
-        if (error) {
+    // Revisi baru otomatis menyalin isi revisi terbaru sebagai titik awal.
+    // Salin jadwal tahun sebelumnya (revisi terbaru) dengan tanggal rencana digeser satu tahun.
+    function shiftYear(value, delta) {
+        if (!value) return '';
+        const [year, month, dayOfMonth] = value.split('-').map(Number);
+        const lastDay = new Date(Date.UTC(year + delta, month, 0)).getUTCDate();
+        return date(year + delta, month - 1, Math.min(dayOfMonth, lastDay));
+    }
+
+    function copyPreviousYear() {
+        const source = editor.year - 1;
+        const latest = latestRevision(editor.kind, source);
+        if (latest === null) return;
+        if ((editor.edit || editor.changes.size) && !window.confirm('Ganti isi modal dengan jadwal tahun sebelumnya?')) return;
+        editor.edit = null;
+        editor.changes.set(editor.year, scheduleRows(editor.kind, source, latest).map((row) => ({
+            ...clone(row),
+            id: newId(),
+            plan: row.plan.start ? range(shiftYear(row.plan.start, 1), shiftYear(row.plan.end, 1)) : range('', '', row.plan.days),
+            actual: range(),
+        })));
+        editorMessage.textContent = `Jadwal disalin dari tahun ${source} (revisi ${latest}); tanggal rencana digeser 1 tahun. Periksa lalu simpan.`;
+        rerenderEdit();
+    }
+
+    function prefillNewRevision() {
+        if (editor.calendar || editor.mode !== 'plan') return;
+        const latest = latestRevision(editor.kind, editor.year);
+        if (latest === null || editor.revision !== latest + 1) return;
+        editor.changes.set(editor.year, clone(scheduleRows(editor.kind, editor.year, latest)));
+        editorMessage.textContent = `Revisi ${editor.revision} disalin dari revisi ${latest}. Ubah seperlunya lalu simpan.`;
+    }
+
+    const serializePeriod = ({ start, end, days } = {}) => ({ start: start || null, end: end || null, days: days ?? null });
+
+    async function saveSchedule() {
+        if (busy || !applyEdit()) return;
+        if (editorLockReason()) {
             rerenderEdit();
-            editorMessage.textContent = error;
             return;
         }
+        if (!editor.changes.size) {
+            scheduleDialog.close();
+            return;
+        }
+
+        const payload = {
+            kind: editor.kind,
+            mode: editor.mode,
+            changes: [...editor.changes].map(([year, rows]) => {
+                const revision = editorRevision(year);
+                return {
+                    year,
+                    revision,
+                    lock_version: lockFor(editor.kind, year, revision),
+                    rows: rows.map(({ id, plant, area, name, pic, plan, actual }) => ({
+                        id: id == null ? null : String(id),
+                        plant: plant ?? null,
+                        area: area ?? null,
+                        name: name ?? null,
+                        pic: pic ?? null,
+                        plan: serializePeriod(plan),
+                        actual: serializePeriod(actual),
+                    })),
+                };
+            }),
+        };
+
+        busy = true;
+        const save = find('[data-rop-save]');
+        save.disabled = true;
+        editorMessage.textContent = 'Menyimpan…';
+        const result = await api('POST', '/schedules', payload);
+        busy = false;
+
+        if (!result.ok) {
+            if (result.status === 409) await loadState();
+            rerenderEdit();
+            editorMessage.textContent = result.message;
+            return;
+        }
+
+        applyState(result.body?.data);
         if (!editor.calendar && view().year !== editor.year) view().shift = 0;
-        if (!editor.calendar) view().year = editor.year;
-        view().revision = editor.revision;
+        if (!editor.calendar) {
+            view().year = editor.year;
+            view().revision = editor.revision;
+        }
         view().page = 1;
         renderFilters();
         renderChart();
@@ -736,42 +860,80 @@
             all('[data-rop-calendar-year]').find(({ dataset }) => dataset.ropCalendarYear === year
                 && dataset.ropCalendarPlant === plant && dataset.ropCalendarArea === area && dataset.ropCalendarMode === editor.mode)?.focus();
         }
-        if (editor.changes.size) announce('Jadwal tersimpan di browser ini.');
+        announce(result.body?.message || 'Jadwal tersimpan.');
     }
 
     const recordForm = find('[data-rop-record-form]');
     const recordText = recordForm.elements.namedItem('record');
     const recordDate = recordForm.elements.namedItem('date');
     const recordSearch = find('[data-rop-record-search]');
+    const recordStatus = find('[data-rop-record-status]');
     const recordMessage = find('[data-rop-record-message]');
+    const programFields = find('[data-rop-program-fields]');
+    const programYear = recordForm.elements.namedItem('program_year');
+    const programPlantInput = recordForm.elements.namedItem('program_plant');
+    const programAreaInput = recordForm.elements.namedItem('program_area');
+    const programItems = find('[data-rop-program-items]');
+    const statusLabels = { menunggu: 'Menunggu', dikonfirmasi: 'Dikonfirmasi' };
+    const contextLabels = { overhaul: 'Overhaul', barang: 'Barang', jasa: 'Jasa' };
+    const maxProgramItems = 20;
 
     function recordGroup() {
-        return records.kind === 'notes' ? notesGroup(active) : JSON.stringify([programPlant, records.area]);
+        return records.kind === 'notes' ? notesGroup(active) : 'programs';
     }
+
+    function recordSource() {
+        return records.kind === 'notes' ? recordsFor('notes', recordGroup()) : (stored.programs ?? []);
+    }
+
+    const findRecord = (id) => recordSource().find((record) => record.id === id);
 
     function recordList() {
         const search = recordSearch.value.trim().toLocaleLowerCase('id');
-        return recordsFor(records.kind, recordGroup()).filter(({ date, text }) =>
-            [text, date, formattedDate(date)].some((value) => value?.toLocaleLowerCase('id').includes(search)));
+        const status = records.kind === 'programs' ? recordStatus.value : '';
+        return recordSource().filter((record) => (!status || (record.status || 'menunggu') === status)
+            && [record.text, record.date, formattedDate(record.date), record.plant, record.area, record.year ? String(record.year) : '']
+                .some((value) => (value || '').toLocaleLowerCase('id').includes(search)));
+    }
+
+    function recordActions(record, notes) {
+        if (!canManage()) return '';
+        const confirm = !notes && record.status !== 'dikonfirmasi'
+            ? `<button type="button" class="rop-btn rop-btn--icon rop-btn--confirm" data-rop-record-confirm="${escape(record.id)}" aria-label="Konfirmasi program kerja" title="Konfirmasi">${icon('check2')}</button>`
+            : '';
+        return `<td class="rop-row-actions">${editButton('data-rop-record-edit', record.id, notes ? 'Edit catatan' : 'Edit program kerja')}
+            ${deleteButton('data-rop-record-delete', record.id, notes ? 'Hapus catatan' : 'Hapus program kerja')}${confirm}</td>`;
+    }
+
+    function statusBadge(record) {
+        const status = record.status || 'menunggu';
+        const title = record.confirmedBy ? ` title="${escape('Dikonfirmasi oleh ' + record.confirmedBy)}"` : '';
+        return `<span class="rop-status-badge is-${escape(status)}"${title}>${escape(statusLabels[status] ?? status)}</span>`;
     }
 
     function renderRecords() {
         const list = recordList();
         const notes = records.kind === 'notes';
+        const manage = canManage();
         const pageSize = 6;
         const pageCount = Math.max(1, Math.ceil(list.length / pageSize));
         records.page = Math.max(1, Math.min(records.page, pageCount));
         const offset = (records.page - 1) * pageSize;
         const visible = list.slice(offset, offset + pageSize);
-        const rows = visible.map(({ id, date, text }, index) =>
-            `<tr><td>${offset + index + 1}</td>${notes ? `<td class="rop-record-when">${escape(formattedDate(date))}</td>` : ''}
-            <th scope="row" class="rop-description">${escape(text)}</th><td class="rop-row-actions">
-            ${editButton('data-rop-record-edit', id, notes ? 'Edit catatan' : 'Edit program kerja')}
-            ${deleteButton('data-rop-record-delete', id, notes ? 'Hapus catatan' : 'Hapus program kerja')}</td></tr>`).join('');
-        find('[data-rop-record-table]').innerHTML = `<table class="rop-editor-table rop-record-table"><thead><tr>
-            <th scope="col">No</th>${notes ? '<th scope="col">Tanggal</th>' : ''}
-            <th scope="col">${notes ? 'Informasi/Catatan' : 'Program Kerja'}</th><th scope="col">Aksi</th></tr></thead>
-            <tbody>${rows || emptyRow(notes ? 4 : 3, recordSearch.value.trim() ? 'Tidak ada hasil pencarian.' : 'Belum ada data.')}</tbody></table>`;
+        const rows = visible.map((record, index) => notes
+            ? `<tr><td>${offset + index + 1}</td><td class="rop-record-when">${escape(formattedDate(record.date))}</td>
+                <th scope="row" class="rop-description">${escape(record.text)}</th>${recordActions(record, true)}</tr>`
+            : `<tr><td>${offset + index + 1}</td><td>${escape(record.plant)}</td><td>${escape(record.area)}</td>
+                <th scope="row" class="rop-description">${escape(record.text)}${record.year ? `<small class="rop-record-year">Tahun ${escape(record.year)}</small>` : ''}</th>
+                <td>${statusBadge(record)}</td>${recordActions(record, false)}</tr>`).join('');
+        const head = notes
+            ? '<th scope="col">No</th><th scope="col">Tanggal</th><th scope="col">Informasi/Catatan</th>'
+            : '<th scope="col">No</th><th scope="col">Pabrik</th><th scope="col">Area</th><th scope="col">Program Kerja</th><th scope="col">Status</th>';
+        const columns = (notes ? 3 : 5) + (manage ? 1 : 0);
+        const filtered = recordSearch.value.trim() || (!notes && recordStatus.value);
+        find('[data-rop-record-table]').innerHTML = `<table class="rop-editor-table rop-record-table${notes ? '' : ' rop-record-table--programs'}">
+            <thead><tr>${head}${manage ? '<th scope="col">Aksi</th>' : ''}</tr></thead>
+            <tbody>${rows || emptyRow(columns, filtered ? 'Tidak ada hasil pencarian.' : 'Belum ada data.')}</tbody></table>`;
         find('[data-rop-record-summary]').textContent = pageSummary(list.length, offset, visible.length, notes ? 'catatan' : 'program kerja');
         find('[data-rop-record-pages]').innerHTML = pagination(records.page, pageCount, 'data-rop-record-page', true);
     }
@@ -781,32 +943,66 @@
         recordMessage.hidden = !message;
     }
 
+    const programItemValues = () => all('[data-rop-program-item]', programItems).map((field) => field.value);
+
+    function renderProgramItems(values, focusLast = false) {
+        const editing = records.edit !== null;
+        programItems.innerHTML = values.map((value, index) => `<li><span class="rop-program-item-no">${index + 1}</span>
+            <input type="text" maxlength="500" value="${escape(value)}" aria-label="Pekerjaan ${index + 1}" placeholder="Pekerjaan mayor" data-rop-program-item>
+            ${values.length > 1 ? `<button type="button" class="rop-btn rop-btn--icon rop-btn--delete" data-rop-program-item-remove="${index}" aria-label="Hapus baris ${index + 1}">${icon('x-lg')}</button>` : ''}</li>`).join('');
+        find('[data-rop-program-count]').textContent = `${values.length} pekerjaan`;
+        find('[data-rop-program-item-add]').hidden = editing || values.length >= maxProgramItems;
+        if (focusLast) all('[data-rop-program-item]', programItems).at(-1)?.focus();
+    }
+
     function resetRecord(record = null) {
         records.edit = record?.id ?? null;
-        recordText.value = record?.text ?? '';
-        recordDate.value = record?.date ?? today();
-        recordText.dispatchEvent(new Event('input'));
         recordNotice('');
+
+        if (records.kind === 'notes') {
+            recordText.value = record?.text ?? '';
+            recordDate.value = record?.date ?? today();
+            recordText.dispatchEvent(new Event('input'));
+            return;
+        }
+
+        programYear.value = record?.year ?? tabs.overhaul.year;
+        programPlantInput.value = record?.plant ?? programPlant;
+        programAreaInput.value = record?.area ?? (programArea || programAreas()[0] || '');
+        renderProgramItems([record?.text ?? '']);
     }
 
     function openRecords(kind) {
         const notes = kind === 'notes';
-        records = { kind, page: 1, area: programArea || programAreas[0], edit: null };
-        find('[data-rop-record-title]').textContent = notes ? 'Kelola Informasi / Catatan' : 'Kelola Program Kerja';
-        find('[data-rop-record-description]').textContent = notes ? 'Tambahkan informasi atau catatan penting.' : programPlant;
-        find('[data-rop-record-label]').textContent = notes ? 'Catatan' : 'Program Kerja';
+        const manage = canManage();
+        records = { kind, page: 1, edit: null };
+        find('[data-rop-record-title]').textContent = notes
+            ? (manage ? 'Kelola Informasi / Catatan' : 'Riwayat Informasi / Catatan')
+            : (manage ? 'Kelola Program Kerja' : 'Daftar Program Kerja');
+        find('[data-rop-record-description]').textContent = notes
+            ? `Catatan penting tab ${contextLabels[notesGroup(active)]}.`
+            : 'Rencana kerja mayor setiap pabrik dan area.';
         find('[data-rop-record-new] span').textContent = notes ? 'Tambahkan Catatan' : 'Tambahkan Program Kerja';
-        const dateLabel = find('[data-rop-record-date-label]');
-        dateLabel.hidden = !notes;
+        find('[data-rop-record-date-label]').hidden = !notes;
+        find('[data-rop-record-text-label]').hidden = !notes;
+        find('[data-rop-record-count]').hidden = !notes;
         recordDate.disabled = !notes;
-        find('[data-rop-record-export]').hidden = !notes;
-        find('[data-rop-record-area]')?.remove();
+        recordText.disabled = !notes;
+        programFields.hidden = notes;
+        [programYear, programPlantInput, programAreaInput].forEach((field) => { field.disabled = notes; });
+        find('[data-rop-record-status-wrap]').hidden = notes;
+        find('[data-rop-record-excel]').hidden = !notes;
+        recordStatus.value = '';
+        // Pengguna lihat-saja tetap bisa membuka riwayat, tanpa form dan tombol aksi.
+        recordForm.hidden = !manage;
+        find('[data-rop-record-layout]').classList.toggle('is-readonly', !manage);
         if (!notes) {
-            dateLabel.insertAdjacentHTML('afterend', `<label data-rop-record-area>Area
-                <select name="area">${options(programAreas, records.area)}</select></label>`);
+            const datalist = (values) => values.map((value) => `<option value="${escape(value)}"></option>`).join('');
+            find('[data-rop-plant-options]').innerHTML = datalist(stored.plantOptions ?? []);
+            find('[data-rop-area-options]').innerHTML = datalist(stored.areaOptions ?? programAreas());
         }
         recordSearch.value = '';
-        recordSearch.placeholder = notes ? 'Cari informasi atau catatan...' : 'Cari program kerja...';
+        recordSearch.placeholder = notes ? 'Cari informasi atau catatan...' : 'Cari program kerja, pabrik, atau area...';
         resetRecord();
         renderRecords();
         recordsDialog.showModal();
@@ -818,23 +1014,71 @@
     recordForm.addEventListener('reset', (event) => {
         event.preventDefault();
         resetRecord();
-        recordText.focus();
+        (records.kind === 'notes' ? recordText : programYear).focus();
     });
-    recordForm.addEventListener('submit', (event) => {
-        event.preventDefault();
-        const text = recordText.value.trim();
-        if (!text) {
-            recordNotice('Isi teks sebelum menyimpan.');
-            recordText.focus();
-            return;
+
+    function recordPayload() {
+        const editing = records.edit;
+        if (records.kind === 'notes') {
+            const text = recordText.value.trim();
+            if (!recordDate.value) return { error: 'Isi tanggal catatan.', field: recordDate };
+            if (!text) return { error: 'Isi catatan sebelum menyimpan.', field: recordText };
+            return { payload: { note_date: recordDate.value, body: text, ...(editing ? {} : { context: recordGroup() }) } };
         }
-        const list = recordsFor(records.kind, recordGroup());
-        const row = { id: records.edit ?? newId(), text, ...(records.kind === 'notes' ? { date: recordDate.value } : {}) };
-        const updated = records.edit ? list.map((item) => item.id === records.edit ? row : item) : [row, ...list];
-        const error = persist(records.kind, { [recordGroup()]: updated });
+
+        const year = Number(programYear.value);
+        const plant = programPlantInput.value.trim();
+        const area = programAreaInput.value.trim();
+        const items = programItemValues().map((value) => value.trim()).filter(Boolean);
+        if (!Number.isInteger(year) || year < 2000 || year > 2199) return { error: 'Isi tahun antara 2000 dan 2199.', field: programYear };
+        if (!plant) return { error: 'Isi nama pabrik.', field: programPlantInput };
+        if (!area) return { error: 'Isi nama area.', field: programAreaInput };
+        if (!items.length) return { error: 'Isi minimal satu pekerjaan.', field: find('[data-rop-program-item]', programItems) };
+        return { payload: editing ? { year, plant, area, description: items[0] } : { year, plant, area, descriptions: items } };
+    }
+
+    recordForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy || !canManage()) return;
+        const { payload, error, field } = recordPayload();
         if (error) {
             recordNotice(error);
+            field?.focus();
             return;
+        }
+
+        const notes = records.kind === 'notes';
+        const editing = records.edit;
+        const resource = notes ? '/notes' : '/programs';
+        busy = true;
+        const submit = recordForm.querySelector('[type="submit"]');
+        submit.disabled = true;
+        recordNotice('Menyimpan…');
+        const result = await api(editing ? 'PUT' : 'POST', editing ? `${resource}/${encodeURIComponent(editing)}` : resource, payload);
+        busy = false;
+        submit.disabled = false;
+
+        if (!result.ok) {
+            if (result.status === 404) {
+                await loadState();
+                resetRecord();
+                renderRecords();
+                renderOverview();
+            }
+            recordNotice(result.message);
+            return;
+        }
+
+        applyState(result.body?.data);
+        if (!notes) {
+            programPlant = payload.plant;
+            if (availableYears.includes(payload.year) && tabs.overhaul.year !== payload.year) {
+                tabs.overhaul.year = payload.year;
+                tabs.overhaul.revision = defaultRevision('overhaul', payload.year);
+                tabs.overhaul.shift = 0;
+                tabs.overhaul.page = 1;
+                if (active === 'overhaul') renderChart();
+            }
         }
         recordSearch.value = '';
         records.page = 1;
@@ -842,27 +1086,199 @@
         renderRecords();
         renderOverview();
         renderFilters();
-        recordNotice('Perubahan tersimpan di browser ini.');
+        recordNotice(result.body?.message || 'Perubahan tersimpan.');
     });
     recordSearch.addEventListener('input', () => {
         records.page = 1;
         renderRecords();
     });
 
-    function deleteRecord(id) {
-        if (!window.confirm(records.kind === 'notes' ? 'Hapus catatan ini?' : 'Hapus program kerja ini?')) return;
-        const updated = recordsFor(records.kind, recordGroup()).filter((record) => record.id !== id);
-        const error = persist(records.kind, { [recordGroup()]: updated });
-        if (error) {
-            recordNotice(error);
+    async function deleteRecord(id) {
+        if (busy || !canManage()) return;
+        const notes = records.kind === 'notes';
+        if (!window.confirm(notes ? 'Hapus catatan ini?' : 'Hapus program kerja ini?')) return;
+
+        busy = true;
+        recordNotice('Menghapus…');
+        const result = await api('DELETE', `${notes ? '/notes' : '/programs'}/${encodeURIComponent(id)}`);
+        busy = false;
+
+        if (!result.ok && result.status !== 404) {
+            recordNotice(result.message);
             return;
         }
+
+        // 204 tidak membawa data; muat ulang agar daftar sesuai server (juga saat data sudah dihapus pengguna lain).
+        const reload = await loadState();
         if (records.edit === id) resetRecord();
         renderRecords();
         renderOverview();
         renderFilters();
-        recordNotice('Data dihapus dari browser ini.');
+        recordNotice(!reload.ok ? reload.message : result.ok ? (notes ? 'Catatan dihapus.' : 'Program kerja dihapus.') : result.message);
         find('[data-rop-record-new]').focus();
+    }
+
+    async function confirmRecord(id) {
+        if (busy || !canManage()) return;
+        busy = true;
+        recordNotice('Mengonfirmasi…');
+        const result = await api('PATCH', `/programs/${encodeURIComponent(id)}/confirm`);
+        busy = false;
+
+        if (!result.ok) {
+            if (result.status === 404) {
+                await loadState();
+                renderRecords();
+                renderOverview();
+            }
+            recordNotice(result.message);
+            return;
+        }
+
+        applyState(result.body?.data);
+        renderRecords();
+        renderOverview();
+        renderFilters();
+        recordNotice(result.body?.message || 'Program kerja dikonfirmasi.');
+    }
+
+    // Excel catatan dibuat server dari database (sesuai filter pencarian yang aktif).
+    async function downloadNotesExcel() {
+        if (busy) return;
+        busy = true;
+        recordNotice('Menyiapkan file Excel…');
+        const params = new URLSearchParams({ context: recordGroup() });
+        const search = recordSearch.value.trim().slice(0, 100);
+        if (search) params.set('search', search);
+        try {
+            const response = await fetch(`${apiBase}/notes/export?${params}`, {
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+            if (!response.ok) {
+                recordNotice(errorMessage(response.status, await response.json().catch(() => null)));
+                return;
+            }
+            download(await response.blob(), `catatan-${recordGroup()}.xlsx`);
+            recordNotice('File Excel catatan diunduh.');
+        } catch {
+            recordNotice(errorMessage(0, null));
+        } finally {
+            busy = false;
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Riwayat & perbandingan revisi (PPT: jumlah revisi, tanggal/informasi perubahan, bandingkan revisi)
+    // ---------------------------------------------------------------------
+    const revisionsDialog = find('[data-rop-revisions]');
+    const revisionsView = { kind: 'overhaul', year: 2027, compare: null };
+    const dateTimeFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+    const formatDateTime = (value) => value ? dateTimeFormat.format(new Date(value)) : '—';
+    const kindLabels = { overhaul: 'Overhaul', barang: 'Barang', jasa: 'Jasa' };
+    const diffLabels = { added: 'Ditambah', removed: 'Dihapus', changed: 'Berubah', same: 'Tetap' };
+
+    function revisionNumbers(kind, year) {
+        const prefix = `${kind}:${year}:`;
+        return Object.keys(stored.schedules || {}).filter((key) => key.startsWith(prefix))
+            .map((key) => Number(key.slice(prefix.length))).sort((a, b) => a - b);
+    }
+
+    function openRevisions() {
+        if (active === 'kalender') return;
+        const { year, revision } = view();
+        const list = revisionNumbers(active, year);
+        revisionsView.kind = active;
+        revisionsView.year = year;
+        revisionsView.compare = list.includes(revision) && revision > 0 ? revision : (list.length > 1 ? list.at(-1) : null);
+        renderRevisions();
+        revisionsDialog.showModal();
+    }
+
+    const diffKey = (kind, row) => (kind === 'overhaul' ? `${row.plant}|${row.area}` : (row.name || '')).trim().toLocaleLowerCase('id');
+    const diffLabel = (kind, row) => kind === 'overhaul' ? `${row.plant} – ${row.area}` : row.name;
+    const samePeriod = (a = range(), b = range()) => (a.start || '') === (b.start || '') && (a.end || '') === (b.end || '')
+        && (a.days ?? null) === (b.days ?? null);
+
+    // Baris dicocokkan per pabrik/area (Overhaul) atau deskripsi kegiatan (Barang/Jasa).
+    function compareRevisions(kind, year, current) {
+        const previousRows = scheduleRows(kind, year, current - 1);
+        const currentRows = scheduleRows(kind, year, current);
+        const before = new Map(previousRows.map((row) => [diffKey(kind, row), row]));
+        const after = new Map(currentRows.map((row) => [diffKey(kind, row), row]));
+        const result = currentRows.map((row) => {
+            const old = before.get(diffKey(kind, row));
+            if (!old) return { type: 'added', row };
+            const changed = !samePeriod(old.plan, row.plan) || (kind !== 'overhaul' && (old.pic || '') !== (row.pic || ''));
+            return { type: changed ? 'changed' : 'same', row, old };
+        });
+        previousRows.forEach((row) => {
+            if (!after.has(diffKey(kind, row))) result.push({ type: 'removed', old: row });
+        });
+        return result;
+    }
+
+    function renderRevisions() {
+        const { kind, year, compare } = revisionsView;
+        const list = revisionNumbers(kind, year);
+        const latest = latestRevision(kind, year);
+        find('[data-rop-revisions-description]').textContent = `Jadwal ${kindLabels[kind]} tahun ${year} · ${list.length} revisi`;
+
+        const rows = list.map((number) => {
+            const info = stored.revisionInfo?.[keyFor(kind, year, number)] ?? {};
+            const count = scheduleRows(kind, year, number).length;
+            const status = number === latest
+                ? '<span class="rop-status-badge is-dikonfirmasi">Terbaru</span>'
+                : '<span class="rop-status-badge is-locked">Terkunci</span>';
+            const action = number > 0
+                ? `<button type="button" class="rop-btn" data-rop-compare-revision="${number}" aria-pressed="${number === compare}">Bandingkan</button>`
+                : '<span class="rop-muted">Jadwal awal</span>';
+            return `<tr${number === compare ? ' class="is-editing"' : ''}><th scope="row">Revisi ${number}</th>
+                <td>${escape(formatDateTime(info.createdAt))}<small class="rop-record-year">${escape(info.createdBy || 'Data awal sistem')}</small></td>
+                <td>${escape(formatDateTime(info.updatedAt))}<small class="rop-record-year">${escape(info.updatedBy || info.createdBy || 'Data awal sistem')}</small></td>
+                <td>${count} baris</td><td>${status}</td><td>${action}</td></tr>`;
+        }).join('');
+        find('[data-rop-revisions-list]').innerHTML = `<table class="rop-editor-table rop-revision-table"><thead><tr>
+            <th scope="col">Revisi</th><th scope="col">Dibuat</th><th scope="col">Terakhir Diubah</th><th scope="col">Isi</th>
+            <th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
+            <tbody>${rows || emptyRow(6, 'Belum ada jadwal untuk tahun ini.')}</tbody></table>`;
+
+        const title = find('[data-rop-compare-title]');
+        const summary = find('[data-rop-compare-summary]');
+        const table = find('[data-rop-compare-table]');
+        if (compare === null || compare < 1 || !list.includes(compare) || !list.includes(compare - 1)) {
+            title.textContent = 'Perbandingan Revisi';
+            summary.textContent = list.length > 1
+                ? 'Pilih "Bandingkan" pada salah satu revisi untuk melihat perubahan terhadap revisi sebelumnya.'
+                : 'Perbandingan tersedia setelah jadwal memiliki revisi 1 atau lebih.';
+            table.innerHTML = '';
+            return;
+        }
+
+        const diff = compareRevisions(kind, year, compare);
+        const counts = { added: 0, changed: 0, removed: 0, same: 0 };
+        diff.forEach((item) => { counts[item.type]++; });
+        const days = (period) => {
+            const value = duration(period ?? range());
+            return value === null ? '—' : numbers.format(value);
+        };
+        title.textContent = `Revisi ${compare} dibanding Revisi ${compare - 1}`;
+        summary.innerHTML = ['added', 'changed', 'removed', 'same']
+            .map((type) => `<span class="rop-diff is-${type}">${counts[type]} ${diffLabels[type].toLowerCase()}</span>`).join('');
+        const ordered = [...diff.filter((item) => item.type !== 'same'), ...diff.filter((item) => item.type === 'same')];
+        table.innerHTML = `<table class="rop-editor-table rop-compare-table"><thead><tr>
+            <th scope="col">${kind === 'overhaul' ? 'Pabrik – Area' : 'Kegiatan'}</th>
+            <th scope="col">Rencana Revisi ${compare - 1}</th><th scope="col">Hari</th>
+            <th scope="col">Rencana Revisi ${compare}</th><th scope="col">Hari</th><th scope="col">Perubahan</th></tr></thead>
+            <tbody>${ordered.map((item) => `<tr class="rop-diff-row is-${item.type}">
+                <th scope="row" class="rop-description">${escape(diffLabel(kind, item.row ?? item.old))}</th>
+                <td>${item.old ? escape(formattedRange(item.old.plan)) : '—'}</td><td>${item.old ? days(item.old.plan) : '—'}</td>
+                <td>${item.row ? escape(formattedRange(item.row.plan)) : '—'}</td><td>${item.row ? days(item.row.plan) : '—'}</td>
+                <td><span class="rop-diff is-${item.type}">${diffLabels[item.type]}</span></td></tr>`).join('')
+                || emptyRow(6, 'Tidak ada baris jadwal.')}</tbody></table>`;
     }
 
     function download(blob, name) {
@@ -875,7 +1291,7 @@
     }
 
     // Excel (.xlsx) dibuat di server agar berupa file Excel asli dengan sheet "Gantt Chart" dan "Data".
-    // Selama jadwal masih disimpan di browser, data yang sedang ditampilkan ikut dikirim.
+    // Data yang sedang ditampilkan (termasuk rentang timeline) dikirim agar hasil sama persis dengan layar.
     let exportingExcel = false;
 
     function excelPayload() {
@@ -895,7 +1311,7 @@
         if (calendar) {
             const first = firstCalendarYear();
             payload.years = Array.from({ length: calendarYears }, (_, index) => first + index);
-            payload.rows = calendarRows(first, revision).map(({ plant, area, values }) => ({
+            payload.rows = calendarRows(first).map(({ plant, area, values }) => ({
                 plant,
                 area,
                 values: Object.fromEntries(Object.entries(values).map(([periodYear, row]) => [
@@ -972,12 +1388,19 @@
     }
 
     function printRecords() {
+        const notes = records.kind === 'notes';
         const table = document.createElement('table');
         table.className = 'rop-editor-table';
-        const rows = recordList().map(({ date, text }, index) =>
-            `<tr><td>${index + 1}</td><td>${formattedDate(date)}</td><td class="rop-description">${escape(text)}</td></tr>`).join('');
-        table.innerHTML = '<thead><tr><th>No</th><th>Tanggal</th><th>Catatan</th></tr></thead><tbody>' + rows + '</tbody>';
-        printContent('Catatan Penting – ' + active, table);
+        const rows = recordList().map((record, index) => notes
+            ? `<tr><td>${index + 1}</td><td>${escape(formattedDate(record.date))}</td><td class="rop-description">${escape(record.text)}</td></tr>`
+            : `<tr><td>${index + 1}</td><td>${escape(record.year ?? '-')}</td><td>${escape(record.plant)}</td><td>${escape(record.area)}</td>
+                <td class="rop-description">${escape(record.text)}</td><td>${escape(statusLabels[record.status] ?? 'Menunggu')}</td></tr>`).join('');
+        const head = notes
+            ? '<tr><th>No</th><th>Tanggal</th><th>Catatan</th></tr>'
+            : '<tr><th>No</th><th>Tahun</th><th>Pabrik</th><th>Area</th><th>Program Kerja</th><th>Status</th></tr>';
+        table.innerHTML = `<thead>${head}</thead><tbody>${rows || `<tr><td colspan="${notes ? 3 : 6}">Belum ada data.</td></tr>`}</tbody>`;
+        printContent(notes ? `Catatan Penting – ${contextLabels[notesGroup(active)]}` : 'Program Kerja Overhaul', table,
+            'Rencana Overhaul & Pengadaan PT Semen Tonasa');
     }
 
     async function downloadChartImage(table, title, subtitle, name) {
@@ -1079,11 +1502,7 @@
         if (action.ropTab) {
             activateTab(action.ropTab);
         } else if ('ropRefresh' in action) {
-            stored = readStorage() || {};
-            renderFilters();
-            renderChart();
-            renderOverview();
-            announce('Tampilan jadwal disegarkan.');
+            refresh(button);
         } else if (action.ropRange) {
             movePeriod(Number(action.ropRange));
         } else if (action.ropScale) {
@@ -1095,9 +1514,11 @@
             renderChart();
             find(`[data-rop-panel="${active}"] [aria-current="page"]`)?.focus();
         } else if (action.ropEditor) {
+            // Riwayat catatan & program kerja boleh dibuka pengguna lihat-saja; penyunting jadwal tidak.
             if (['notes', 'programs'].includes(action.ropEditor)) openRecords(action.ropEditor);
-            else openEditor(action.ropEditor);
+            else if (canManage()) openEditor(action.ropEditor);
         } else if (action.ropCalendarYear) {
+            if (!canManage()) return;
             openEditor(action.ropCalendarMode, { year: action.ropCalendarYear, plant: action.ropCalendarPlant, area: action.ropCalendarArea });
         } else if (action.ropExport) {
             const details = button.closest('details');
@@ -1135,12 +1556,34 @@
             (all('[data-rop-row-edit]', editorTable).find((item) => item.dataset.ropRowEdit === id) ?? find('[data-rop-save]')).focus();
         } else if ('ropRecordNew' in action) {
             resetRecord();
-            recordText.focus();
+            (records.kind === 'notes' ? recordText : programYear).focus();
         } else if (action.ropRecordEdit) {
-            resetRecord(recordsFor(records.kind, recordGroup()).find((record) => record.id === action.ropRecordEdit));
-            recordText.focus();
+            if (!canManage()) return;
+            resetRecord(findRecord(action.ropRecordEdit));
+            (records.kind === 'notes' ? recordText : programYear).focus();
         } else if (action.ropRecordDelete) {
             deleteRecord(action.ropRecordDelete);
+        } else if (action.ropRecordConfirm) {
+            confirmRecord(action.ropRecordConfirm);
+        } else if ('ropRecordExcel' in action) {
+            downloadNotesExcel();
+        } else if ('ropProgramItemAdd' in action) {
+            renderProgramItems([...programItemValues(), ''], true);
+        } else if ('ropProgramItemRemove' in action) {
+            const values = programItemValues();
+            values.splice(Number(action.ropProgramItemRemove), 1);
+            renderProgramItems(values.length ? values : [''], true);
+        } else if ('ropCopyYear' in action) {
+            copyPreviousYear();
+        } else if ('ropCalendarAddYear' in action) {
+            editor.extraYears = Math.min(calendarYears, editor.extraYears + 1);
+            rerenderEdit();
+            editorTable.querySelector('tbody tr:last-child [data-rop-row-edit]')?.focus();
+        } else if ('ropRevisionInfo' in action) {
+            openRevisions();
+        } else if (action.ropCompareRevision !== undefined) {
+            revisionsView.compare = Number(action.ropCompareRevision);
+            renderRevisions();
         } else if (action.ropRecordPage) {
             records.page = Number(action.ropRecordPage);
             renderRecords();
@@ -1155,9 +1598,10 @@
         if ('ropYear' in control || 'ropRevision' in control || 'ropPageSize' in control) {
             if ('ropYear' in control) {
                 view().year = Number(target.value);
-                view().revision = 0;
+                view().revision = defaultRevision(active, view().year);
                 view().shift = 0;
             } else if ('ropRevision' in control) {
+                if (active === 'kalender') return;
                 view().revision = Number(target.value);
             } else {
                 view().size = Number(target.value);
@@ -1165,16 +1609,15 @@
             view().page = 1;
             renderFilters();
             renderChart();
+            if ('ropYear' in control && active === 'overhaul') renderOverview();
         } else if ('ropProgramPlant' in control) {
             programPlant = target.value;
             programArea = '';
             renderOverview();
         } else if (control.ropEditorFilter) {
             switchEditorFilter(target);
-        } else if (target.closest('[data-rop-record-area]')) {
-            records.area = target.value;
+        } else if ('ropRecordStatus' in control) {
             records.page = 1;
-            resetRecord();
             renderRecords();
         }
     });
@@ -1214,12 +1657,38 @@
         tabs[next].focus();
     });
 
-    window.addEventListener('storage', (event) => {
-        if (event.key !== storageKey || scheduleDialog.open || recordsDialog.open) return;
-        stored = readStorage() || {};
+    async function refresh(button) {
+        if (busy) return;
+        busy = true;
+        button.disabled = true;
+        const result = await loadState();
+        busy = false;
+        button.disabled = false;
         renderFilters();
         renderChart();
         renderOverview();
+        announce(result.ok ? 'Data jadwal diperbarui dari server.' : result.message);
+    }
+
+    ['overhaul', 'barang', 'jasa'].forEach((kind) => {
+        tabs[kind].revision = defaultRevision(kind, tabs[kind].year);
+    });
+    // Cek berkala: perubahan pengguna lain tampil tanpa memuat ulang halaman (PPT: Segarkan / real-time).
+    const autoRefreshMs = 60000;
+    async function autoRefresh() {
+        if (document.hidden || busy || scheduleDialog.open || recordsDialog.open || revisionsDialog.open) return;
+        const previous = stored.updated;
+        const result = await loadState();
+        if (result.ok && stored.updated !== previous) {
+            renderFilters();
+            renderChart();
+            renderOverview();
+            announce('Data diperbarui otomatis karena ada perubahan terbaru.');
+        }
+    }
+    setInterval(autoRefresh, autoRefreshMs);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) autoRefresh();
     });
 
     activateTab(active);

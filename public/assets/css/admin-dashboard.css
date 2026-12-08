@@ -327,6 +327,15 @@
 .adash-info-meta time { font-size: .62rem; font-weight: 600; color: var(--info-accent); white-space: nowrap; }
 .adash-info-body p { font-size: .6rem; color: var(--adash-muted); margin-top: .1rem; }
 .adash-info-item--anggaran .adash-info-body p { color: #8a6a3c; }
+.adash-info-empty {
+    padding: 1rem .8rem;
+    border: 1px dashed var(--adash-border);
+    border-radius: .45rem;
+    background: #f8fafc;
+    color: var(--adash-muted);
+    font-size: .66rem;
+    text-align: center;
+}
 
 /* Responsif */
 @media (max-width: 1199.98px) {
@@ -524,6 +533,19 @@
 .adash-notes-table tbody tr.is-filler td { color: transparent; }
 .adash-notes-table tbody tr.is-empty td { text-align: center; color: var(--adash-muted); font-weight: 400; }
 .adash-notes-table tbody tr.is-editing { background: #f1faf8; }
+.adash-notes-source {
+    display: inline-block;
+    margin-right: .45rem;
+    padding: .12rem .48rem;
+    border-radius: 999px;
+    background: #e1f1ef;
+    color: var(--adash-teal);
+    font-size: .58rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+.adash-notes-source--persetujuan { background: #e5eaf6; color: var(--adash-navy-2); }
+.adash-notes-source--anggaran { background: #f8ebd6; color: var(--adash-amber); }
 .adash-notes-row-actions { display: inline-flex; gap: .35rem; }
 .adash-notes-icon-btn {
     width: 1.6rem;

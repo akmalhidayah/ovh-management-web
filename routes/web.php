@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CommissioningSubmissionController as AdminCommiss
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Admin\OrganizationSectionController;
 use App\Http\Controllers\Admin\QcSubmissionController as AdminQcSubmissionController;
+use App\Http\Controllers\Admin\RencanaOverhaulController;
 use App\Http\Controllers\Admin\RencanaOverhaulExportController;
 use App\Http\Controllers\Admin\TemplateFormCommissioningController;
 use App\Http\Controllers\Admin\TemplateFormQcController;
@@ -147,9 +148,28 @@ Route::middleware(['auth', 'usertype:admin', 'adminmenu'])->prefix('admin')->nam
     Route::get('/procurement/action-log', [AdminDashboardController::class, 'procurementActionLog'])->name('procurement.action-log');
     Route::get('/procurement/minutes-of-meeting', [AdminDashboardController::class, 'procurementMinutesOfMeeting'])->name('procurement.minutes-of-meeting');
     Route::get('/kalender-overhaul', [AdminDashboardController::class, 'kalenderOverhaul'])->name('kalender-overhaul');
-    Route::post('/kalender-overhaul/export/excel', [RencanaOverhaulExportController::class, 'excel'])
-        ->middleware('throttle:30,1')
-        ->name('kalender-overhaul.export.excel');
+    Route::prefix('kalender-overhaul')->name('kalender-overhaul.')->group(function () {
+        Route::get('/data', [RencanaOverhaulController::class, 'data'])
+            ->middleware('throttle:120,1')
+            ->name('data');
+        Route::post('/export/excel', [RencanaOverhaulExportController::class, 'excel'])
+            ->middleware('throttle:30,1')
+            ->name('export.excel');
+        Route::get('/notes/export', [RencanaOverhaulController::class, 'exportNotes'])
+            ->middleware('throttle:30,1')
+            ->name('notes.export');
+
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::post('/schedules', [RencanaOverhaulController::class, 'saveSchedules'])->name('schedules.save');
+            Route::post('/notes', [RencanaOverhaulController::class, 'storeNote'])->name('notes.store');
+            Route::put('/notes/{note}', [RencanaOverhaulController::class, 'updateNote'])->whereNumber('note')->name('notes.update');
+            Route::delete('/notes/{note}', [RencanaOverhaulController::class, 'destroyNote'])->whereNumber('note')->name('notes.destroy');
+            Route::post('/programs', [RencanaOverhaulController::class, 'storeProgram'])->name('programs.store');
+            Route::put('/programs/{program}', [RencanaOverhaulController::class, 'updateProgram'])->whereNumber('program')->name('programs.update');
+            Route::patch('/programs/{program}/confirm', [RencanaOverhaulController::class, 'confirmProgram'])->whereNumber('program')->name('programs.confirm');
+            Route::delete('/programs/{program}', [RencanaOverhaulController::class, 'destroyProgram'])->whereNumber('program')->name('programs.destroy');
+        });
+    });
     Route::get('/schedule', [AdminDashboardController::class, 'schedule'])->name('schedule');
     Route::get('/commissioning', [AdminDashboardController::class, 'commissioning'])->name('commissioning');
     Route::get('/commissioning/submissions/{submission}/pdf', [CommissioningFormController::class, 'pdf'])->name('commissioning.submissions.pdf')->missing($missingAdminCommissioningSubmission);

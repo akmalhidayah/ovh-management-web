@@ -96,7 +96,7 @@
     }
 
     // ---------------------------------------------------------------------
-    // Modal Kelola Informasi / Catatan (frontend saja, belum tersimpan ke server)
+    // Modal Kelola Informasi / Catatan (tersimpan di server: OverhaulNote)
     // ---------------------------------------------------------------------
     var PAGE_SIZE = 5;
     var MIN_ROWS = 6;
@@ -174,8 +174,135 @@
             notes = [];
         }
 
+        // Catatan tersimpan di server (modul Rencana Overhaul & Pengadaan). Endpoint dijaga hak akses ubah.
+        var apiBase = modal.getAttribute('data-adash-notes-api') || '';
+        var sources = {};
+        try {
+            sources = JSON.parse(modal.getAttribute('data-adash-note-sources') || '{}');
+        } catch (error) {
+            sources = {};
+        }
+        var contextSelect = modal.querySelector('[data-adash-notes-context]');
+        var newsList = document.querySelector('[data-adash-news]');
+        var busy = false;
+
         var state = { query: '', page: 1, editingId: null };
-        var nextId = notes.reduce(function (max, note) { return Math.max(max, Number(note.id) || 0); }, 0) + 1;
+
+        function sourceOf(context) {
+            return sources[context] || { title: context, icon: 'bi-info-circle', variant: 'jadwal' };
+        }
+
+        function flattenNotes(byContext) {
+            var list = [];
+            Object.keys(byContext || {}).forEach(function (context) {
+                (byContext[context] || []).forEach(function (note) {
+                    list.push({ id: String(note.id), context: context, date: note.date, text: note.text });
+                });
+            });
+            return list.sort(function (a, b) {
+                if (a.date === b.date) {
+                    return Number(b.id) - Number(a.id);
+                }
+                return a.date < b.date ? 1 : -1;
+            });
+        }
+
+        function request(method, path, payload) {
+            var token = document.querySelector('meta[name="csrf-token"]');
+            return fetch(apiBase + path, {
+                method: method,
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': token ? token.content : '',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: payload === undefined ? undefined : JSON.stringify(payload)
+            }).then(function (response) {
+                if (response.status === 204) {
+                    return { ok: true, status: 204, body: null };
+                }
+                return response.json().catch(function () { return null; }).then(function (body) {
+                    return { ok: response.ok, status: response.status, body: body };
+                });
+            }).catch(function () {
+                return { ok: false, status: 0, body: null };
+            });
+        }
+
+        function failureMessage(result) {
+            var body = result.body || {};
+            if (result.status === 0) { return 'Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.'; }
+            if (result.status === 401 || result.status === 419) { return 'Sesi berakhir. Muat ulang halaman lalu coba lagi.'; }
+            if (result.status === 403) { return 'Anda tidak memiliki akses untuk mengubah informasi.'; }
+            if (result.status === 404) { return 'Catatan tidak ditemukan atau sudah dihapus.'; }
+            if (result.status === 429) { return 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.'; }
+            if (result.status === 422 && body.errors) {
+                var first = Object.keys(body.errors)[0];
+                return body.errors[first][0];
+            }
+            return body.message || 'Terjadi kesalahan pada server. Silakan coba lagi.';
+        }
+
+        function reload() {
+            return request('GET', '/data').then(function (result) {
+                if (result.ok && result.body && result.body.data) {
+                    notes = flattenNotes(result.body.data.notes);
+                }
+                return result;
+            });
+        }
+
+        function shortDate(iso) {
+            var parts = String(iso || '').split('-');
+            return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : (iso || '');
+        }
+
+        // Card Informasi di dashboard: 3 catatan terbaru dari semua tab.
+        function renderNews() {
+            if (!newsList) {
+                return;
+            }
+            newsList.innerHTML = '';
+            var latest = notes.slice(0, 3);
+            if (!latest.length) {
+                var empty = document.createElement('li');
+                empty.className = 'adash-info-empty';
+                empty.textContent = 'Belum ada informasi.';
+                newsList.appendChild(empty);
+                return;
+            }
+            latest.forEach(function (note) {
+                var source = sourceOf(note.context);
+                var item = document.createElement('li');
+                item.className = 'adash-info-item adash-info-item--' + source.variant;
+                var iconWrap = document.createElement('span');
+                iconWrap.className = 'adash-info-icon';
+                iconWrap.setAttribute('aria-hidden', 'true');
+                var iconEl = document.createElement('i');
+                iconEl.className = 'bi ' + source.icon;
+                iconWrap.appendChild(iconEl);
+                var body = document.createElement('div');
+                body.className = 'adash-info-body';
+                var meta = document.createElement('div');
+                meta.className = 'adash-info-meta';
+                var title = document.createElement('strong');
+                title.textContent = source.title;
+                var time = document.createElement('time');
+                time.textContent = shortDate(note.date);
+                time.setAttribute('datetime', note.date);
+                meta.appendChild(title);
+                meta.appendChild(time);
+                var text = document.createElement('p');
+                text.textContent = note.text;
+                body.appendChild(meta);
+                body.appendChild(text);
+                item.appendChild(iconWrap);
+                item.appendChild(body);
+                newsList.appendChild(item);
+            });
+        }
 
         function filteredNotes() {
             var query = state.query.trim().toLowerCase();
@@ -183,7 +310,9 @@
                 return notes;
             }
             return notes.filter(function (note) {
-                return note.text.toLowerCase().indexOf(query) !== -1 || formatDate(note.date).toLowerCase().indexOf(query) !== -1;
+                return note.text.toLowerCase().indexOf(query) !== -1
+                    || formatDate(note.date).toLowerCase().indexOf(query) !== -1
+                    || sourceOf(note.context).title.toLowerCase().indexOf(query) !== -1;
             });
         }
 
@@ -205,6 +334,9 @@
             state.editingId = null;
             dateInput.value = todayIso();
             textInput.value = '';
+            if (contextSelect) {
+                contextSelect.disabled = false;
+            }
             dateInput.classList.remove('is-invalid');
             textInput.classList.remove('is-invalid');
             if (modeBox) {
@@ -264,7 +396,13 @@
                 }
                 row.appendChild(makeCell('is-no', String(start + index + 1)));
                 row.appendChild(makeCell('is-date', formatDate(note.date)));
-                row.appendChild(makeCell('', note.text));
+                var textCell = makeCell('');
+                var badge = document.createElement('span');
+                badge.className = 'adash-notes-source adash-notes-source--' + sourceOf(note.context).variant;
+                badge.textContent = sourceOf(note.context).title;
+                textCell.appendChild(badge);
+                textCell.appendChild(document.createTextNode(note.text));
+                row.appendChild(textCell);
                 var actionCell = makeCell('is-action');
                 var actions = document.createElement('div');
                 actions.className = 'adash-notes-row-actions';
@@ -332,6 +470,11 @@
             state.editingId = id;
             dateInput.value = note.date;
             textInput.value = note.text;
+            if (contextSelect) {
+                // Kategori (tab asal) tidak berubah saat mengedit.
+                contextSelect.value = note.context;
+                contextSelect.disabled = true;
+            }
             if (modeBox) {
                 modeBox.hidden = false;
             }
@@ -345,8 +488,8 @@
             var list = filteredNotes();
             var rows = list.map(function (note, index) {
                 return '<tr><td class="c">' + (index + 1) + '</td><td class="c">' + escapeHtml(formatDate(note.date)) +
-                    '</td><td>' + escapeHtml(note.text) + '</td></tr>';
-            }).join('') || '<tr><td colspan="3" class="c">Belum ada catatan.</td></tr>';
+                    '</td><td>' + escapeHtml(sourceOf(note.context).title) + '</td><td>' + escapeHtml(note.text) + '</td></tr>';
+            }).join('') || '<tr><td colspan="4" class="c">Belum ada catatan.</td></tr>';
 
             var printWindow = window.open('', '_blank');
             if (!printWindow) {
@@ -362,7 +505,7 @@
                 '.c{text-align:center;white-space:nowrap}th.c{text-align:center}@media print{th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>' +
                 '</head><body><h1>Informasi / Catatan Overhaul PT Semen Tonasa</h1><p>Dicetak ' + escapeHtml(formatDate(todayIso())) +
                 (asPdf ? ' &middot; Pilih "Simpan sebagai PDF" pada dialog cetak' : '') + '</p>' +
-                '<table><thead><tr><th class="c">No</th><th class="c">Tanggal</th><th>Informasi/Catatan</th></tr></thead><tbody>' +
+                '<table><thead><tr><th class="c">No</th><th class="c">Tanggal</th><th>Kategori</th><th>Informasi/Catatan</th></tr></thead><tbody>' +
                 rows + '</tbody></table></body></html>'
             );
             printWindow.document.close();
@@ -401,22 +544,45 @@
             if (invalid) {
                 return;
             }
-
-            if (state.editingId !== null) {
-                notes = notes.map(function (note) {
-                    return note.id === state.editingId ? { id: note.id, date: date, text: text } : note;
-                });
-            } else {
-                notes.push({ id: nextId++, date: date, text: text });
-                state.query = '';
-                if (searchInput) {
-                    searchInput.value = '';
-                }
-                state.page = Math.ceil(notes.length / PAGE_SIZE);
+            if (busy) {
+                return;
             }
 
-            resetForm();
-            render();
+            var editing = state.editingId;
+            var payload = { note_date: date, body: text };
+            if (editing === null) {
+                payload.context = contextSelect ? contextSelect.value : 'overhaul';
+            }
+
+            busy = true;
+            showError('');
+            request(editing === null ? 'POST' : 'PUT', editing === null ? '/notes' : '/notes/' + encodeURIComponent(editing), payload)
+                .then(function (result) {
+                    busy = false;
+                    if (!result.ok) {
+                        showError(failureMessage(result));
+                        if (result.status === 404) {
+                            reload().then(function () {
+                                resetForm();
+                                render();
+                                renderNews();
+                            });
+                        }
+                        return;
+                    }
+
+                    notes = flattenNotes(result.body && result.body.data ? result.body.data.notes : {});
+                    if (editing === null) {
+                        state.query = '';
+                        if (searchInput) {
+                            searchInput.value = '';
+                        }
+                        state.page = 1;
+                    }
+                    resetForm();
+                    render();
+                    renderNews();
+                });
         });
 
         if (newButton) {
@@ -440,21 +606,32 @@
             var deleteButton = event.target.closest('[data-note-delete]');
 
             if (editButton) {
-                startEdit(Number(editButton.getAttribute('data-note-edit')));
+                startEdit(editButton.getAttribute('data-note-edit'));
                 return;
             }
 
             if (deleteButton) {
-                var id = Number(deleteButton.getAttribute('data-note-delete'));
+                var id = deleteButton.getAttribute('data-note-delete');
                 confirmDelete().then(function (confirmed) {
-                    if (!confirmed) {
+                    if (!confirmed || busy) {
                         return;
                     }
-                    notes = notes.filter(function (note) { return note.id !== id; });
-                    if (state.editingId === id) {
-                        resetForm();
-                    }
-                    render();
+                    busy = true;
+                    request('DELETE', '/notes/' + encodeURIComponent(id)).then(function (result) {
+                        busy = false;
+                        if (!result.ok && result.status !== 404) {
+                            showError(failureMessage(result));
+                            return;
+                        }
+                        reload().then(function (reloaded) {
+                            if (state.editingId === id) {
+                                resetForm();
+                            }
+                            render();
+                            renderNews();
+                            showError(reloaded.ok ? '' : failureMessage(reloaded));
+                        });
+                    });
                 });
             }
         });

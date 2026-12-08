@@ -136,32 +136,37 @@
         <section class="adash-card adash-info">
             <div class="adash-info-head">
                 <h2 class="adash-card-title">Informasi</h2>
-                <button type="button" class="adash-info-btn" data-bs-toggle="modal" data-bs-target="#adashNotesModal">
-                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                    <span>Kelola Informasi</span>
-                    <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                </button>
+                @if ($canManageNotes)
+                    <button type="button" class="adash-info-btn" data-bs-toggle="modal" data-bs-target="#adashNotesModal">
+                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                        <span>Kelola Informasi</span>
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </button>
+                @endif
             </div>
-            <ul class="adash-info-list">
-                @foreach ($news as $item)
+            <ul class="adash-info-list" data-adash-news>
+                @forelse ($news as $item)
                     <li class="adash-info-item adash-info-item--{{ $item['type'] }}">
                         <span class="adash-info-icon" aria-hidden="true"><i class="bi {{ $item['icon'] }}"></i></span>
                         <div class="adash-info-body">
                             <div class="adash-info-meta">
                                 <strong>{{ $item['title'] }}</strong>
-                                <time>{{ $item['date'] }}</time>
+                                <time datetime="{{ $item['iso'] }}">{{ $item['date'] }}</time>
                             </div>
                             <p>{{ $item['text'] }}</p>
                         </div>
                     </li>
-                @endforeach
+                @empty
+                    <li class="adash-info-empty">Belum ada informasi.</li>
+                @endforelse
             </ul>
         </section>
     </div>
 
-    {{-- Modal Kelola Informasi / Catatan (frontend saja, data belum tersimpan ke server) --}}
+    @if ($canManageNotes)
+    {{-- Modal Kelola Informasi / Catatan: tersimpan di server (Catatan Penting Rencana Overhaul & Pengadaan). --}}
     <div class="modal fade adash-notes-modal" id="adashNotesModal" tabindex="-1" aria-labelledby="adashNotesModalTitle" aria-hidden="true"
-        data-adash-notes='@json($notes)'>
+        data-adash-notes='@json($notes)' data-adash-note-sources='@json($noteSources)' data-adash-notes-api="{{ $notesApi }}">
         <div class="modal-dialog modal-dialog-centered modal-xl">
             <div class="modal-content">
                 <div class="adash-notes-header">
@@ -182,6 +187,13 @@
                         </button>
 
                         <p class="adash-notes-mode" data-adash-notes-mode hidden>Mengubah catatan</p>
+
+                        <label class="adash-notes-label" for="adashNoteContext">Kategori <span>*</span></label>
+                        <select id="adashNoteContext" class="adash-notes-input" name="context" data-adash-notes-context>
+                            @foreach ($noteSources as $key => $source)
+                                <option value="{{ $key }}">{{ $source['title'] }}</option>
+                            @endforeach
+                        </select>
 
                         <label class="adash-notes-label" for="adashNoteDate">Tanggal <span>*</span></label>
                         <input type="date" id="adashNoteDate" class="adash-notes-input" name="date" required data-adash-notes-date>
@@ -241,4 +253,5 @@
             </div>
         </div>
     </div>
+    @endif
 </div>

@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\MasterDataRecord;
+use App\Services\OverhaulPlanningService;
 use App\Support\AdminDashboardPageData;
 use App\Support\AdminInspectionSubmissionPageData;
-use App\Support\RencanaOverhaulPageData;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -47,9 +47,9 @@ class DashboardController extends Controller
         return $this->procurementView('minutes-of-meeting');
     }
 
-    public function kalenderOverhaul(): View
+    public function kalenderOverhaul(Request $request, OverhaulPlanningService $planning): View
     {
-        return view('admin.kalender-overhaul', ['planningData' => RencanaOverhaulPageData::make()]);
+        return view('admin.kalender-overhaul', ['planningState' => $planning->state($request->user())]);
     }
 
     public function schedule(): View

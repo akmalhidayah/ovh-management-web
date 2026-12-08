@@ -73,6 +73,15 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Error & konflik modul Rencana Overhaul & Pengadaan (storage/logs/overhaul-planning-*.log).
+        'overhaul_planning' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/overhaul-planning.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_OVERHAUL_PLANNING_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),
