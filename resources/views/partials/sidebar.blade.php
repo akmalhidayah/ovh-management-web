@@ -12,19 +12,19 @@
         [
             'key' => 'dashboard.dashboard',
             'label' => 'Dashboard',
-            'icon' => 'bi-speedometer2',
+            'icon' => 'bi-grid-1x2',
             'route' => "{$role}.dashboard",
         ],
         [
             'key' => 'planning.kalender-overhaul',
             'label' => 'Rencana Overhaul & Pengadaan',
-            'icon' => 'bi-calendar3',
+            'icon' => 'bi-calendar2-check-fill',
             'route' => "{$role}.kalender-overhaul",
         ],
         [
             'key' => 'planning.schedule',
             'label' => 'Rencana Kerja',
-            'icon' => 'bi-clipboard-check',
+            'icon' => 'bi-calendar2-week',
             'routes' => ["{$role}.schedule"],
             'items' => [
                 ['key' => 'planning.schedule', 'label' => 'Rencana Kerja Barang', 'route' => "{$role}.schedule", 'query' => ['work_type' => 'barang']],
@@ -35,7 +35,7 @@
         [
             'key' => 'procurement',
             'label' => 'Pengadaan',
-            'icon' => 'bi-cart-check',
+            'icon' => 'bi-cart-plus',
             'routes' => $role === 'admin'
                 ? ['admin.procurement', 'admin.procurement.barang', 'admin.procurement.jasa', 'admin.procurement.capex']
                 : ["{$role}.procurement"],
@@ -53,26 +53,26 @@
             [
                 'key' => 'dashboard.overview',
                 'label' => 'Progress Overhaul',
-                'icon' => 'bi-clipboard-data',
+                'icon' => 'bi-cone-striped',
                 'route' => 'admin.overview',
             ],
             [
                 'key' => 'procurement.action-log',
                 'label' => 'Action Log',
-                'icon' => 'bi-card-checklist',
+                'icon' => 'bi-clock-history',
                 'route' => 'admin.procurement.action-log',
             ],
             [
                 'key' => 'procurement.minutes-of-meeting',
                 'label' => 'MOM',
-                'icon' => 'bi-clipboard2-check',
+                'icon' => 'bi-file-earmark-richtext',
                 'route' => 'admin.procurement.minutes-of-meeting',
             ],
         ] : []),
         [
             'key' => 'qc_commissioning',
             'label' => 'QC & Commissioning',
-            'icon' => 'bi-shield-check',
+            'icon' => 'bi-tools',
             'routes' => array_filter([
                 "{$role}.qc",
                 "{$role}.commissioning",
@@ -96,7 +96,7 @@
         ...($role === 'admin' ? [
             [
                 'label' => 'MAC',
-                'icon' => 'bi-tools',
+                'icon' => 'bi-file-earmark-text',
                 'route' => 'admin.equipment',
             ],
         ] : []),
@@ -106,7 +106,7 @@
         $groups[] = [
             'key' => 'userpanel',
             'label' => 'Userpanel',
-            'icon' => 'bi-people',
+            'icon' => 'bi-person-gear',
             'routes' => ['admin.user-panel*'],
             'items' => [
                 ['key' => 'userpanel.management', 'label' => 'Manajemen User', 'route' => 'admin.user-panel', 'active' => 'admin.user-panel'],
@@ -116,7 +116,7 @@
         $groups[] = [
             'key' => 'master_data',
             'label' => 'Master Data',
-            'icon' => 'bi-database-gear',
+            'icon' => 'bi-folder2',
             'routes' => ['admin.master-data*', 'admin.organization-sections*', 'admin.woms-organization*'],
             'items' => [
                 ['key' => 'master_data.equipment', 'label' => 'Equipment', 'route' => 'admin.master-data', 'active' => 'admin.master-data*'],
@@ -186,7 +186,7 @@
                     <button class="sidebar-link sidebar-group-toggle {{ $isActive ? 'active' : '' }}" type="button" aria-expanded="{{ $isActive ? 'true' : 'false' }}" aria-controls="{{ $groupId }}">
                         <i class="bi {{ $item['icon'] }}"></i>
                         <span>{{ $item['label'] }}</span>
-                        <i class="bi bi-chevron-down group-chevron"></i>
+                        <i class="bi bi-chevron-right group-chevron" aria-hidden="true"></i>
                     </button>
                     <div class="sidebar-submenu" id="{{ $groupId }}">
                         @foreach ($item['items'] as $child)
