@@ -1,5 +1,6 @@
 @php
     $tabs = ['overhaul' => 'Overhaul', 'barang' => 'Barang', 'jasa' => 'Jasa', 'kalender' => 'Kalender'];
+    $defaultYear = min(2040, max(2024, (int) now()->year));
 @endphp
 
 @push('styles')
@@ -23,7 +24,7 @@
         <label for="rop-year">Tahun
             <select id="rop-year" data-rop-year>
                 @foreach (range(2024, 2040) as $year)
-                    <option @selected($year === 2027)>{{ $year }}</option>
+                    <option @selected($year === $defaultYear)>{{ $year }}</option>
                 @endforeach
             </select>
         </label>
@@ -34,7 +35,7 @@
         </label>
         <button type="button" class="rop-btn rop-btn--outline" data-rop-revision-info><i class="bi bi-clock-history" aria-hidden="true"></i> Riwayat Revisi</button>
         <div class="rop-refresh">
-            <span data-rop-timestamp>Memuat data</span>
+            <span data-rop-timestamp hidden></span>
             <button type="button" class="rop-btn rop-btn--navy" data-rop-refresh><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Segarkan</button>
         </div>
     </div>
@@ -50,12 +51,14 @@
                 <section class="rop-notes rop-notes--compact">
                     <div class="rop-section-head">
                         <h3><span class="rop-notes-icon"><i class="bi bi-journals" aria-hidden="true"></i></span> Catatan Penting</h3>
-                        @if ($planningState['canManage'])
-                            <button type="button" class="rop-btn rop-btn--teal" data-rop-editor="notes"><i class="bi bi-pencil" aria-hidden="true"></i> Kelola Catatan <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-                        @else
-                            <button type="button" class="rop-btn rop-btn--teal" data-rop-editor="notes"><i class="bi bi-eye" aria-hidden="true"></i> Lihat Riwayat Catatan <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-                        @endif
+                        <div class="rop-section-actions">
+                            <button type="button" class="rop-btn rop-btn--outline" data-rop-editor="notes-view"><i class="bi bi-eye" aria-hidden="true"></i> Lihat Semua</button>
+                            @if ($planningState['canManage'])
+                                <button type="button" class="rop-btn rop-btn--teal" data-rop-editor="notes"><i class="bi bi-pencil" aria-hidden="true"></i> Kelola Catatan <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                            @endif
+                        </div>
                     </div>
+                    <ol class="rop-notes-list" data-rop-notes-list="{{ $key }}" hidden></ol>
                 </section>
             @endif
         </section>

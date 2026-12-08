@@ -135,16 +135,16 @@
 .rop-chart thead .rop-year-head { padding: .09rem; font-size: .61rem; }
 .rop-chart thead .rop-month { color: #fff; background: var(--rop-teal-dark); border-color: #94b7c6; font-size: .59rem; }
 .rop-chart thead .rop-week { padding: .09rem 0; color: var(--rop-navy); background: #edf2f7; border-color: var(--rop-grid); font-size: .48rem; }
-.rop-col-no { width: 2.1rem; }
-.rop-col-name { width: 4.4rem; }
+.rop-col-no { width: 2.15rem; }
+.rop-col-name { width: 4.5rem; }
 .rop-col-area { width: 8.1rem; }
-.rop-col-status { width: 2.45rem; }
-.rop-col-days { width: 2.7rem; }
-.rop-chart--procurement .rop-col-no { width: 1.65rem; }
+.rop-col-status { width: 3.15rem; }
+.rop-col-days { width: 3rem; }
+.rop-chart--procurement .rop-col-no { width: 1.95rem; }
 .rop-chart--procurement .rop-col-name { width: 9.6rem; }
-.rop-chart--procurement .rop-col-area { width: 5.1rem; }
+.rop-chart--procurement .rop-col-area { width: 5.4rem; }
 .rop-chart--procurement thead .rop-week { font-size: .4rem; }
-.rop-chart--procurement .rop-pic { padding-inline: .25rem; font-size: .49rem; overflow-wrap: break-word; }
+.rop-chart--procurement tbody td.rop-pic { padding-inline: .3rem; font-size: .5rem; overflow-wrap: break-word; }
 .rop-chart .rop-month abbr { text-decoration: none; }
 .rop-chart .rop-description { padding-inline: .35rem; text-align: left; }
 .rop-chart--procurement tbody { font-size: .55rem; }
@@ -186,11 +186,14 @@
 .rop-program, .rop-notes { min-width: 0; padding: .65rem .78rem; border-radius: .66rem; }
 .rop-program { color: #fff; background: linear-gradient(115deg, var(--rop-navy), #087d79); }
 .rop-notes { background: #fff; }
-.rop-section-head { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
+.rop-section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .45rem; }
+.rop-section-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .38rem; }
 .rop-section-head h3 { display: flex; align-items: center; gap: .65rem; color: var(--rop-teal-dark); font-size: .82rem; font-weight: 800; text-transform: uppercase; }
 .rop-program .rop-section-head h3 { color: #b3eeea; }
 .rop-section-head .rop-btn { font-size: .67rem; box-shadow: 0 .15rem .3rem #0f244226; }
+.rop-section-head .rop-btn--outline { box-shadow: none; }
 .rop-notes--compact { padding-block: .34rem; }
+.rop-notes--compact:has(.rop-notes-list:not([hidden])) { padding-block: .6rem; }
 .rop-notes--compact h3 { color: var(--rop-navy); }
 .rop-notes-icon { display: grid; place-items: center; width: 1.85rem; height: 1.85rem; border-radius: .44rem; background: var(--rop-teal-dark); color: #fff; font-size: .82rem; }
 .rop-program-filters, .rop-program-filters > div { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .42rem; }

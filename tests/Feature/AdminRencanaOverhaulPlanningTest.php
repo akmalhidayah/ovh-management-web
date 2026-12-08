@@ -34,7 +34,7 @@ class AdminRencanaOverhaulPlanningTest extends TestCase
         config(['logging.channels.overhaul_planning' => ['driver' => 'monolog', 'handler' => TestHandler::class]]);
     }
 
-    public function test_data_endpoint_returns_state_json(): void
+    public function test_data_endpoint_starts_clean_without_dummy_data_and_loads_master_data_suggestions(): void
     {
         $this->seed(OverhaulPlanningSeeder::class);
         MasterDataRecord::create([
@@ -53,11 +53,11 @@ class AdminRencanaOverhaulPlanningTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.canManage', true)
-            ->assertJsonPath('data.latest.overhaul:2027', 0)
-            ->assertJsonCount(14, 'data.schedules.barang:2027:0')
-            ->assertJsonPath('data.schedules.overhaul:2026:0.0.plan.days', 18)
-            ->assertJsonPath('data.programs.0.year', 2027)
-            ->assertJsonPath('data.programs.0.status', OverhaulWorkProgram::STATUS_PENDING)
+            ->assertJsonPath('data.programs', [])
+            ->assertJsonPath('data.notes.overhaul', [])
+            ->assertJsonPath('data.notes.barang', [])
+            ->assertJsonPath('data.notes.jasa', [])
+            ->assertJsonPath('data.updated', null)
             ->assertJsonStructure([
                 'data' => [
                     'schedules',
@@ -74,21 +74,56 @@ class AdminRencanaOverhaulPlanningTest extends TestCase
                 ],
             ]);
 
+        $this->assertSame([], $response->json('data.schedules'));
         $this->assertContains('Tonasa Unit Baru', $response->json('data.plantOptions'));
         $this->assertContains('Packer 5', $response->json('data.areaOptions'));
     }
 
-    public function test_seeder_is_idempotent_and_never_overwrites_user_changes(): void
+    public function test_purge_migration_removes_only_unowned_dummy_rows_and_preserves_user_records(): void
     {
-        $this->seed(OverhaulPlanningSeeder::class);
-        OverhaulScheduleItem::query()->firstOrFail()->update(['plant' => 'Diubah User']);
+        $admin = $this->admin();
 
-        $this->seed(OverhaulPlanningSeeder::class);
+        $dummyRevision = OverhaulScheduleRevision::create(['kind' => 'overhaul', 'year' => 2027, 'revision_no' => 0, 'lock_version' => 0]);
+        OverhaulScheduleItem::create(['revision_id' => $dummyRevision->id, 'position' => 0, 'plant' => 'Tonasa 5', 'area' => 'Kiln', 'plan_days' => 18]);
+        OverhaulNote::create(['context' => 'overhaul', 'note_date' => '2026-10-27', 'body' => 'Catatan dummy lama']);
+        OverhaulWorkProgram::create(['year' => 2027, 'plant' => 'Tonasa 5', 'area' => 'Kiln', 'description' => 'Program dummy lama', 'status' => 'menunggu']);
 
-        $this->assertSame(12, OverhaulScheduleRevision::query()->count());
-        $this->assertSame(3, OverhaulNote::query()->count());
-        $this->assertSame(8, OverhaulWorkProgram::query()->count());
-        $this->assertDatabaseHas('overhaul_schedule_items', ['plant' => 'Diubah User']);
+        $userRevision = OverhaulScheduleRevision::create([
+            'kind' => 'overhaul',
+            'year' => 2026,
+            'revision_no' => 0,
+            'lock_version' => 0,
+            'created_by' => $admin->id,
+            'updated_by' => $admin->id,
+        ]);
+        OverhaulScheduleItem::create(['revision_id' => $userRevision->id, 'position' => 0, 'plant' => 'Tonasa 4', 'area' => 'Kiln', 'plan_days' => 20]);
+        $userNote = OverhaulNote::create([
+            'context' => 'overhaul',
+            'note_date' => '2026-12-08',
+            'body' => 'Catatan produksi asli',
+            'created_by' => $admin->id,
+            'updated_by' => $admin->id,
+        ]);
+        $userProgram = OverhaulWorkProgram::create([
+            'year' => 2026,
+            'plant' => 'Tonasa 4',
+            'area' => 'Kiln',
+            'description' => 'Program produksi asli',
+            'status' => 'menunggu',
+            'created_by' => $admin->id,
+            'updated_by' => $admin->id,
+        ]);
+
+        $migration = require database_path('migrations/2026_12_08_000003_purge_seeded_dummy_overhaul_planning_data.php');
+        $migration->up();
+
+        $this->assertDatabaseMissing('overhaul_schedule_revisions', ['id' => $dummyRevision->id]);
+        $this->assertDatabaseMissing('overhaul_notes', ['body' => 'Catatan dummy lama']);
+        $this->assertDatabaseMissing('overhaul_work_programs', ['description' => 'Program dummy lama']);
+
+        $this->assertDatabaseHas('overhaul_schedule_revisions', ['id' => $userRevision->id]);
+        $this->assertDatabaseHas('overhaul_notes', ['id' => $userNote->id]);
+        $this->assertDatabaseHas('overhaul_work_programs', ['id' => $userProgram->id]);
     }
 
     public function test_plan_creates_revision_zero_then_only_the_next_revision(): void
@@ -145,11 +180,11 @@ class AdminRencanaOverhaulPlanningTest extends TestCase
 
     public function test_actual_mode_only_updates_realisation_and_keeps_procurement_plan_locked(): void
     {
-        $this->seed(OverhaulPlanningSeeder::class);
-        $revision = OverhaulScheduleRevision::query()->where(['kind' => 'barang', 'year' => 2027, 'revision_no' => 0])->firstOrFail();
+        $admin = $this->admin();
+        $revision = $this->createBarangFixture($admin);
         $item = $revision->items()->where('name', 'Kirim list ajuan disetujui ke PSC')->firstOrFail();
 
-        $this->actingAs($this->admin())
+        $this->actingAs($admin)
             ->postJson(route('admin.kalender-overhaul.schedules.save'), [
                 'kind' => 'barang',
                 'mode' => 'actual',
@@ -180,15 +215,16 @@ class AdminRencanaOverhaulPlanningTest extends TestCase
         $this->assertSame('2026-12-02', $updated->actual_start->format('Y-m-d'));
         $this->assertSame('2026-12-20', $updated->actual_end->format('Y-m-d'));
         // Baris lain tidak ikut terhapus walaupun tidak dikirim.
-        $this->assertSame(14, OverhaulScheduleItem::query()->where('revision_id', $revision->id)->count());
+        $this->assertSame(2, OverhaulScheduleItem::query()->where('revision_id', $revision->id)->count());
         $this->assertSame(1, $revision->fresh()->lock_version);
     }
 
     public function test_plan_mode_cannot_remove_activities_that_already_have_realisation(): void
     {
-        $this->seed(OverhaulPlanningSeeder::class);
+        $admin = $this->admin();
+        $this->createBarangFixture($admin);
 
-        $this->actingAs($this->admin())
+        $this->actingAs($admin)
             ->postJson(route('admin.kalender-overhaul.schedules.save'), [
                 'kind' => 'barang',
                 'mode' => 'plan',
@@ -197,7 +233,7 @@ class AdminRencanaOverhaulPlanningTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('changes.0.rows');
 
-        $this->assertSame(14, OverhaulScheduleItem::query()->whereHas('revision', fn ($q) => $q->where('kind', 'barang'))->count());
+        $this->assertSame(2, OverhaulScheduleItem::query()->whereHas('revision', fn ($q) => $q->where('kind', 'barang'))->count());
     }
 
     public function test_overhaul_rows_are_validated_for_duplicates_dates_and_year(): void
@@ -391,22 +427,37 @@ class AdminRencanaOverhaulPlanningTest extends TestCase
 
     public function test_approval_role_with_menu_access_is_read_only(): void
     {
-        $this->seed(OverhaulPlanningSeeder::class);
+        $admin = $this->admin();
         AdminMenuPermissions::setPermissions([
             AdminMenuPermissions::ROLE_ADMIN => AdminMenuPermissions::defaultPermissions()[AdminMenuPermissions::ROLE_ADMIN],
             AdminMenuPermissions::ROLE_APPROVAL => ['planning.kalender-overhaul'],
         ]);
         $approval = User::factory()->create(['usertype' => 'admin', 'role' => 'approval']);
-        $note = OverhaulNote::query()->firstOrFail();
-        $program = OverhaulWorkProgram::query()->firstOrFail();
+        $note = OverhaulNote::create([
+            'context' => 'overhaul',
+            'note_date' => '2026-12-08',
+            'body' => 'Catatan awal admin',
+            'created_by' => $admin->id,
+            'updated_by' => $admin->id,
+        ]);
+        $program = OverhaulWorkProgram::create([
+            'year' => 2027,
+            'plant' => 'Tonasa 5',
+            'area' => 'Kiln',
+            'description' => 'Program awal admin',
+            'status' => OverhaulWorkProgram::STATUS_PENDING,
+            'created_by' => $admin->id,
+            'updated_by' => $admin->id,
+        ]);
 
         $this->actingAs($approval)->get(route('admin.kalender-overhaul'))
             ->assertOk()
-            ->assertSee('Lihat Riwayat Catatan')
+            ->assertSee('Lihat Semua')
             ->assertSee('Lihat Program Kerja')
             ->assertDontSee('Update Gantt Chart')
             ->assertDontSee('Buat Jadwal')
             ->assertDontSee('Kelola Informasi')
+            ->assertDontSee('Kelola Catatan')
             ->assertDontSee('Kelola Program Kerja');
 
         $this->actingAs($approval)->getJson(route('admin.kalender-overhaul.data'))
@@ -466,6 +517,40 @@ class AdminRencanaOverhaulPlanningTest extends TestCase
     private function admin(): User
     {
         return User::factory()->create(['usertype' => 'admin', 'role' => 'admin']);
+    }
+
+    private function createBarangFixture(User $admin): OverhaulScheduleRevision
+    {
+        $revision = OverhaulScheduleRevision::create([
+            'kind' => 'barang',
+            'year' => 2027,
+            'revision_no' => 0,
+            'lock_version' => 0,
+            'created_by' => $admin->id,
+            'updated_by' => $admin->id,
+        ]);
+
+        OverhaulScheduleItem::create([
+            'revision_id' => $revision->id,
+            'position' => 0,
+            'name' => 'Perencanaan & persetujuan anggaran',
+            'pic' => 'OVH',
+            'plan_start' => '2026-10-19',
+            'plan_end' => '2026-10-25',
+            'actual_start' => '2026-10-19',
+            'actual_end' => '2026-11-04',
+        ]);
+
+        OverhaulScheduleItem::create([
+            'revision_id' => $revision->id,
+            'position' => 1,
+            'name' => 'Kirim list ajuan disetujui ke PSC',
+            'pic' => 'OVH',
+            'plan_start' => '2026-12-01',
+            'plan_end' => '2026-12-15',
+        ]);
+
+        return $revision;
     }
 
     private function barangPayload(int $year, int $revision, ?int $lockVersion, string $name = 'Perencanaan anggaran'): array

@@ -25,6 +25,5 @@ class DatabaseSeeder extends Seeder
         $this->call(CoalMill4MasterDataRecordSeeder::class);
         $this->call(Kiln4MasterDataRecordSeeder::class);
         $this->call(RawMill4MasterDataRecordSeeder::class);
-        $this->call(OverhaulPlanningSeeder::class);
     }
 }

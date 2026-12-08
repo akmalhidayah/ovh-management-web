@@ -90,6 +90,7 @@
                     </select>
                 </label>
                 <div class="rop-record-export" data-rop-record-export>
+                    <button type="button" class="rop-btn rop-btn--teal" data-rop-record-manage hidden><i class="bi bi-pencil" aria-hidden="true"></i> Kelola</button>
                     <button type="button" class="rop-btn rop-btn--danger" data-rop-record-print title="Simpan sebagai PDF A4 melalui dialog cetak"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Unduh PDF</button>
                     <button type="button" class="rop-btn" data-rop-record-excel><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel</button>
                     <button type="button" class="rop-btn" data-rop-record-print><i class="bi bi-printer" aria-hidden="true"></i> Cetak</button>

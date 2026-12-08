@@ -11,7 +11,7 @@ class AdminRencanaOverhaulFrontendTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_page_renders_the_four_planning_tabs_from_database_state(): void
+    public function test_admin_page_renders_clean_empty_planning_tabs_without_dummy_data(): void
     {
         $this->seed(OverhaulPlanningSeeder::class);
         $admin = User::factory()->create(['usertype' => 'admin', 'role' => 'admin']);
@@ -20,12 +20,12 @@ class AdminRencanaOverhaulFrontendTest extends TestCase
 
         $response->assertOk()
             ->assertViewHas('planningState', function (array $state): bool {
-                $schedules = (array) $state['schedules'];
-
-                return count($schedules['overhaul:2027:0']) === 10
-                    && count($schedules['barang:2027:0']) === 14
-                    && count($schedules['jasa:2027:0']) === 15
-                    && count($state['notes']['overhaul']) === 3
+                return (array) $state['schedules'] === []
+                    && $state['notes']['overhaul'] === []
+                    && $state['notes']['barang'] === []
+                    && $state['notes']['jasa'] === []
+                    && $state['programs'] === []
+                    && $state['updated'] === null
                     && $state['canManage'] === true;
             })
             ->assertSeeInOrder([
@@ -39,13 +39,18 @@ class AdminRencanaOverhaulFrontendTest extends TestCase
             ->assertSee('data-rop-schedule', false)
             ->assertSee('data-rop-records', false)
             ->assertSee('data-rop-revisions', false)
+            ->assertSee('data-rop-editor="notes-view"', false)
+            ->assertSee('data-rop-record-manage', false)
             ->assertSee('id="rop-plant-options"', false)
             ->assertSee('id="rop-area-options"', false)
+            ->assertSee('Lihat Semua')
             ->assertSee('Update Gantt Chart')
             ->assertSee('Buat Jadwal')
             ->assertSee('Riwayat Revisi')
             ->assertSee('Export Gambar (PNG)')
             ->assertSee('rencana-overhaul.js?v=')
+            ->assertDontSee('Data contoh')
+            ->assertDontSee('Memuat data')
             ->assertDontSee('data-rop-account', false);
     }
 
