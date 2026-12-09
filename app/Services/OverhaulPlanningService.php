@@ -387,6 +387,12 @@ class OverhaulPlanningService
                     $errors[] = "Baris {$number}: pabrik dan area \"{$label}\" sudah ada pada jadwal tahun {$year}.";
                 }
                 $seen[$key] = true;
+
+                if ($row['plan_start'] !== null && $row['plan_end'] === null) {
+                    $errors[] = "Baris {$number} ({$label}): isi jumlah hari rencana minimal 1 hari.";
+                } elseif ($row['plan_start'] === null && $row['plan_days'] !== null && $row['plan_days'] < 1) {
+                    $errors[] = "Baris {$number} ({$label}): jumlah hari rencana minimal 1 hari.";
+                }
             } else {
                 if ($row['name'] === null) {
                     $errors[] = "Baris {$number}: isi deskripsi kegiatan.";
@@ -458,7 +464,7 @@ class OverhaulPlanningService
     private function rowFromInput(string $kind, array $raw, bool $withActual): array
     {
         $overhaul = $kind === OverhaulScheduleRevision::KIND_OVERHAUL;
-        $plan = $this->period($raw['plan'] ?? null);
+        $plan = $this->period($raw['plan'] ?? null, true);
         $actual = $withActual ? $this->period($raw['actual'] ?? null) : [null, null, null];
 
         return [
@@ -478,15 +484,26 @@ class OverhaulPlanningService
     /**
      * @return array{0: ?string, 1: ?string, 2: ?float} [mulai, selesai, estimasi hari]
      */
-    private function period(mixed $value): array
+    private function period(mixed $value, bool $deriveEndFromDays = false): array
     {
         $value = is_array($value) ? $value : [];
         $start = $this->date($value['start'] ?? null);
         $end = $this->date($value['end'] ?? null);
-        $days = $value['days'] ?? null;
+        $rawDays = $value['days'] ?? null;
+        $numericDays = is_numeric($rawDays) ? round((float) $rawDays, 2) : null;
+
+        // Pada Buat Jadwal (plan), bila tanggal mulai & jumlah hari (>= 1) dikirim, tanggal selesai dihitung otomatis.
+        if ($deriveEndFromDays && $start !== null && $numericDays !== null) {
+            if ($numericDays >= 1) {
+                $derivedEnd = Carbon::createFromFormat('!Y-m-d', $start)->addDays((int) ceil($numericDays) - 1);
+                $end = (int) $derivedEnd->year <= 2199 ? $derivedEnd->format('Y-m-d') : null;
+            } else {
+                $end = null;
+            }
+        }
 
         // Estimasi hari hanya dipakai bila tanggal tidak diisi; selain itu dihitung dari tanggal.
-        $days = $start === null && $end === null && is_numeric($days) ? round((float) $days, 2) : null;
+        $days = $start === null && $end === null && $numericDays !== null ? $numericDays : null;
 
         return [$start, $end, $days];
     }

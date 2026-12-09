@@ -458,6 +458,25 @@
     const deleteButton = (action, id, text = 'Hapus') => `<button type="button" class="rop-btn rop-btn--icon rop-btn--delete" ${action}="${escape(id)}" aria-label="${text}">${icon('trash3')}</button>`;
     const input = (field, value, label, type = 'text') => `<input type="${type}" ${type === 'text' ? 'maxlength="160"' : 'min="1900-01-01" max="2199-12-31"'}
         data-rop-field="${field}" value="${escape(value)}" aria-label="${label}"${type === 'text' ? ` placeholder="${label}"` : ''}>`;
+    const lockedDateInput = (value, label) => `<input type="date" min="1900-01-01" max="2199-12-31"
+        data-rop-field="end" value="${escape(value)}" aria-label="${label}"
+        title="Terisi dan terkunci otomatis dari Tanggal Mulai dan Hari" readonly tabindex="-1">`;
+    const daysInput = (value, allowDecimal = false, label = 'Jumlah hari rencana') => `<input type="number" min="1" max="3660"
+        step="${allowDecimal ? '0.01' : '1'}" inputmode="${allowDecimal ? 'decimal' : 'numeric'}"
+        data-rop-field="days" value="${escape(value)}" aria-label="${label}" placeholder="Hari" class="rop-days-input">`;
+    const parsePlanDays = (value, allowDecimal = false) => {
+        const raw = String(value ?? '').trim();
+        if (!raw) return null;
+        const parsed = Number(raw);
+        if (!Number.isFinite(parsed) || parsed < 1 || parsed > 3660) return null;
+        if (!allowDecimal && !Number.isInteger(parsed)) return null;
+        return allowDecimal ? Math.round(parsed * 100) / 100 : parsed;
+    };
+    const computePlanEnd = (start, daysValue, allowDecimal = false) => {
+        if (!start) return '';
+        const days = parsePlanDays(daysValue, allowDecimal);
+        return days === null ? '' : shiftDays(start, Math.ceil(days) - 1);
+    };
     const select = (name, title, contents) => `<label>${title}<select data-rop-editor-filter="${name}">${contents}</select></label>`;
     const badge = (value, className = '') => `<span class="rop-day-badge ${className}">${value === null ? '—' : numbers.format(value)}</span>`;
 
@@ -556,25 +575,40 @@
         return editButton('data-rop-row-edit', id, 'Edit baris') + deleteButton('data-rop-row-delete', id, 'Hapus baris');
     }
 
-    function dateFields(edit) {
-        return `<div class="rop-date-fields">${input('start', edit.start, 'Tanggal mulai', 'date')}<span>–</span>${input('end', edit.end, 'Tanggal selesai', 'date')}</div>`;
+    function dateFields(edit, lockEnd = false) {
+        const endInput = lockEnd
+            ? lockedDateInput(edit.end, 'Tanggal selesai rencana (otomatis)')
+            : input('end', edit.end, 'Tanggal selesai', 'date');
+        return `<div class="rop-date-fields">${input('start', edit.start, 'Tanggal mulai', 'date')}<span>–</span>${endInput}</div>`;
     }
 
     function renderCalendarEditor() {
+        const plan = editor.mode === 'plan';
         const rows = Array.from({ length: calendarYears + editor.extraYears }, (_, index) => editor.first + index).map((year) => {
             const editing = editor.edit?.id === String(year);
             const period = matchingArea(draftRows(year))?.[editor.mode] ?? range();
             const display = (value, label, field) => `<button type="button" class="rop-btn rop-date-button" data-rop-row-edit="${year}" data-rop-date-focus="${field}"
                 aria-label="${label} ${year}${value ? ': ' + formattedDate(value) : ''}">
                 ${value ? formattedDate(value) : '<span class="rop-muted">Pilih tanggal</span>'} ${icon('calendar3')}</button>`;
+            const endCell = plan
+                ? (editing
+                    ? lockedDateInput(editor.edit.end, `Tanggal selesai rencana ${year} (otomatis)`)
+                    : `<span class="rop-locked-cell">${icon('lock-fill')} ${period.end ? escape(formattedDate(period.end)) : 'Otomatis'}</span>`)
+                : (editing ? input('end', editor.edit.end, 'Tanggal selesai', 'date') : display(period.end, 'Tanggal selesai', 'end'));
+            const daysCell = plan
+                ? (editing
+                    ? daysInput(editor.edit.days, true, `Jumlah hari rencana ${year}`)
+                    : `<button type="button" class="rop-btn rop-date-button" data-rop-row-edit="${year}" data-rop-date-focus="days"
+                        aria-label="Jumlah hari rencana ${year}">${badge(duration(period))} ${icon('pencil')}</button>`)
+                : `${badge(duration(period))} <small>otomatis</small>`;
             return `<tr${editing ? ' class="is-editing"' : ''}><th scope="row">${year}</th>
                 <td>${editing ? input('start', editor.edit.start, 'Tanggal mulai', 'date') : display(period.start, 'Tanggal mulai', 'start')}</td>
-                <td>${editing ? input('end', editor.edit.end, 'Tanggal selesai', 'date') : display(period.end, 'Tanggal selesai', 'end')}</td>
-                <td data-rop-row-days>${badge(duration(period))} <small>otomatis</small></td>
+                <td>${endCell}</td>
+                <td data-rop-row-days>${daysCell}</td>
                 <td class="rop-row-actions">${editActions(year, editing)}</td></tr>`;
         });
         editorTable.innerHTML = `<table class="rop-editor-table rop-editor-table--calendar"><thead>
-            <tr><th scope="col">Tahun</th><th scope="col">Mulai</th><th scope="col">Selesai</th><th scope="col">Hari</th><th scope="col">Aksi</th></tr>
+            <tr><th scope="col">Tahun</th><th scope="col">Mulai</th><th scope="col">${plan ? 'Selesai (Terkunci)' : 'Selesai'}</th><th scope="col">Hari</th><th scope="col">Aksi</th></tr>
             </thead><tbody>${rows.join('')}</tbody></table>`;
     }
 
@@ -595,7 +629,7 @@
 
         const identityHeader = overhaul ? '<th scope="col">Pabrik</th><th scope="col">Area</th>' : '<th scope="col">Deskripsi</th>';
         const lockedHeader = !overhaul && !plan ? '<th scope="col">Rencana (Terkunci)</th><th scope="col">Hari</th>' : '';
-        const dateHeader = plan ? 'Rencana (Mulai – Selesai)' : overhaul ? 'Aktual (Mulai – Selesai)' : 'Realisasi (Mulai – Selesai)';
+        const dateHeader = plan ? 'Rencana (Mulai – Selesai Terkunci)' : overhaul ? 'Aktual (Mulai – Selesai)' : 'Realisasi (Mulai – Selesai)';
         const deviationHeader = !overhaul && !plan ? '<th scope="col">Deviasi</th>' : '';
         const body = rows.map((row, index) => {
             const edit = editor.edit?.id === row.id ? editor.edit : null;
@@ -615,8 +649,8 @@
                 : `<span class="rop-deviation ${deviation > 0 ? 'is-late' : ''}">${deviation > 0 ? '+' : ''}${deviation} hari</span>`}</td>` : '';
             const shownDates = dates.start || dates.days !== null ? escape(formattedRange(dates)) : '<span class="rop-muted">Belum dimulai</span>';
             return `<tr${edit ? ' class="is-editing"' : ''}><td>${index + 1}</td>${identity}${locked}
-                <td>${edit ? dateFields(edit) : overhaul ? `<button type="button" class="rop-btn rop-date-button" data-rop-row-edit="${escape(row.id)}" data-rop-date-focus="start">${shownDates} ${icon('calendar3')}</button>` : shownDates}</td>
-                <td data-rop-row-days>${days === null && dates.start ? '<span class="rop-running">Berjalan</span>' : badge(days)}</td>
+                <td>${edit ? dateFields(edit, plan) : overhaul ? `<button type="button" class="rop-btn rop-date-button" data-rop-row-edit="${escape(row.id)}" data-rop-date-focus="start">${shownDates} ${icon('calendar3')}</button>` : shownDates}</td>
+                <td data-rop-row-days>${edit && plan ? daysInput(edit.days, false) : (days === null && dates.start ? '<span class="rop-running">Berjalan</span>' : badge(days))}</td>
                 ${deviationCell}<td class="rop-row-actions">${editActions(row.id, edit)}</td></tr>`;
         }).join('');
         const columns = overhaul ? 6 : plan ? 5 : 8;
@@ -638,7 +672,10 @@
         info.hidden = !editor.calendar && editor.kind !== 'overhaul';
         info.classList.toggle('is-calendar', editor.calendar);
         info.innerHTML = `<span>${icon('info-lg')}</span><div><strong>Informasi</strong><p>${
-            editor.mode === 'plan' ? 'Periksa tanggal rencana sebelum menyimpan. Jumlah hari dihitung otomatis dari tanggal rencana.'
+            editor.mode === 'plan'
+                ? (editor.calendar
+                    ? 'Isi jumlah hari rencana (dan tanggal mulai bila sudah ditentukan). Tanggal selesai terisi serta terkunci otomatis.'
+                    : 'Isi jumlah hari dan tanggal mulai rencana. Tanggal selesai terisi serta terkunci otomatis.')
                 : 'Isi tanggal pelaksanaan di lapangan. Jumlah hari dihitung otomatis dari tanggal aktual.'
         }</p></div>`;
         find('[data-rop-reset]').hidden = !editor.calendar && editor.kind !== 'overhaul';
@@ -649,13 +686,19 @@
         save.disabled = lockReason !== '' || busy;
         find('[data-rop-editor-hint]').textContent = lockReason
             || (!procurement ? '' : editor.mode === 'plan'
-                ? `Jadwal akan disimpan sebagai rencana revisi ${editor.revision}.`
+                ? `Jadwal akan disimpan sebagai rencana revisi ${editor.revision}. Isi Hari dan Tanggal Mulai; Tanggal Selesai terisi otomatis.`
                 : 'Ubah tanggal rencana melalui Buat Jadwal.');
         updateEditingDays();
     }
 
     function updateEditingDays() {
         if (!editor.edit) return;
+        if (editor.mode === 'plan') {
+            editor.edit.end = computePlanEnd(editor.edit.start, editor.edit.days, editor.calendar);
+            const endField = find('[data-rop-field="end"]', editorTable);
+            if (endField) endField.value = editor.edit.end;
+            return;
+        }
         const { start, end, row } = editor.edit;
         const cell = find('.is-editing [data-rop-row-days]', editorTable);
         if (!cell) return;
@@ -674,7 +717,15 @@
         if (editor.edit && !applyEdit()) return false;
         const row = editor.calendar ? matchingArea(draftRows(Number(id))) : draftRows().find((item) => item.id === id);
         const entry = clone(row ?? { id: newId(), plant: editor.plant, area: editor.area, plan: range(), actual: range() });
-        editor.edit = { id, row: entry, ...entry[editor.mode] };
+        const current = entry[editor.mode];
+        const currentDays = duration(current);
+        editor.edit = {
+            id,
+            row: entry,
+            start: current.start,
+            end: current.end,
+            days: currentDays !== null && currentDays > 0 ? String(currentDays) : '',
+        };
         if (render) rerenderEdit(true);
         return true;
     }
@@ -682,7 +733,7 @@
     function addRow() {
         if (editor.edit && !applyEdit()) return;
         const row = { id: newId(), name: '', pic: '', plant: '', area: '', plan: range(), actual: range() };
-        editor.edit = { id: row.id, row, start: '', end: '', isNew: true };
+        editor.edit = { id: row.id, row, start: '', end: '', days: '', isNew: true };
         rerenderEdit(true);
     }
 
@@ -696,20 +747,49 @@
             find(`[data-rop-field="${field}"]`, editorTable)?.focus();
             return false;
         };
-        const invalidDate = all('input[type="date"]', editorTable).find((field) => !field.validity.valid);
+        const invalidDate = all('input[type="date"]:not([readonly])', editorTable).find((field) => !field.validity.valid);
         if (invalidDate) return label('Periksa tanggal yang dimasukkan.', invalidDate.dataset.ropField);
         if (!calendar && kind === 'overhaul' && (!row.plant.trim() || !row.area.trim())) {
             return label('Isi nama pabrik dan area.', !row.plant.trim() ? 'plant' : 'area');
         }
         if (!calendar && kind !== 'overhaul' && !row.name.trim()) return label('Isi deskripsi kegiatan.', 'name');
-        const previous = row[mode];
-        if ((!start && end) || (start && end && end < start)) return label('Tanggal mulai harus diisi dan tidak boleh melewati tanggal selesai.', 'start');
-        if (mode === 'plan' && (!start || !end) && (isNew || start || end || previous.days === null)) {
-            return label('Isi tanggal mulai dan selesai rencana.', !start ? 'start' : 'end');
+
+        let nextPeriod;
+        if (mode === 'plan') {
+            const rawDays = String(editor.edit.days ?? '').trim();
+            const planDays = parsePlanDays(rawDays, calendar);
+            if (calendar && !start && !rawDays) {
+                nextPeriod = range();
+            } else {
+                if (planDays === null) {
+                    return label(
+                        calendar ? 'Isi jumlah hari rencana minimal 1 hari.' : 'Isi jumlah hari rencana (bilangan bulat minimal 1 hari).',
+                        'days'
+                    );
+                }
+                if (!calendar && !start) return label('Isi tanggal mulai rencana.', 'start');
+                if (start && (calendar || kind === 'overhaul') && yearOf(start) !== year) {
+                    return label(`Tanggal mulai harus berada pada tahun ${year}.`, 'start');
+                }
+                if (start) {
+                    const computedEnd = computePlanEnd(start, planDays, calendar);
+                    if (yearOf(computedEnd) > 2199) return label('Tanggal selesai melewati batas tahun 2199.', 'days');
+                    nextPeriod = range(start, computedEnd);
+                } else {
+                    nextPeriod = range('', '', planDays);
+                }
+            }
+        } else {
+            const previous = row.actual;
+            if ((!start && end) || (start && end && end < start)) {
+                return label('Tanggal mulai harus diisi dan tidak boleh melewati tanggal selesai.', 'start');
+            }
+            if (isNew && !start) return label('Isi tanggal mulai aktual.', 'start');
+            if (start && (calendar || kind === 'overhaul') && yearOf(start) !== year) {
+                return label(`Tanggal mulai harus berada pada tahun ${year}.`, 'start');
+            }
+            nextPeriod = !start && !end && previous.days !== null && !previous.start ? previous : range(start, end);
         }
-        if (mode === 'actual' && isNew && !start) return label('Isi tanggal mulai aktual.', 'start');
-        if (calendar && start && yearOf(start) !== year) return label(`Tanggal mulai harus berada pada tahun ${year}.`, 'start');
-        if (!calendar && kind === 'overhaul' && start && yearOf(start) !== year) return label(`Tanggal mulai harus berada pada tahun ${year}.`, 'start');
 
         const rows = draftRows(year);
         if (!calendar && kind === 'overhaul') {
@@ -725,7 +805,7 @@
             row.name = row.name.trim();
             row.pic = row.pic.trim();
         }
-        row[mode] = !start && !end && previous.days !== null && !previous.start ? previous : range(start, end);
+        row[mode] = nextPeriod;
         const existing = rows.findIndex((item) => item.id === row.id);
         if (existing >= 0 || row[mode].start || row[mode].days !== null) {
             const updated = [...rows];
@@ -809,12 +889,18 @@
         if (latest === null) return;
         if ((editor.edit || editor.changes.size) && !window.confirm('Ganti isi modal dengan jadwal tahun sebelumnya?')) return;
         editor.edit = null;
-        editor.changes.set(editor.year, scheduleRows(editor.kind, source, latest).map((row) => ({
-            ...clone(row),
-            id: newId(),
-            plan: row.plan.start ? range(shiftYear(row.plan.start, 1), shiftYear(row.plan.end, 1)) : range('', '', row.plan.days),
-            actual: range(),
-        })));
+        editor.changes.set(editor.year, scheduleRows(editor.kind, source, latest).map((row) => {
+            const shiftedStart = shiftYear(row.plan.start, 1);
+            const plannedDays = duration(row.plan);
+            return {
+                ...clone(row),
+                id: newId(),
+                plan: row.plan.start
+                    ? range(shiftedStart, plannedDays ? shiftDays(shiftedStart, Math.ceil(plannedDays) - 1) : shiftYear(row.plan.end, 1))
+                    : range('', '', row.plan.days),
+                actual: range(),
+            };
+        }));
         editorMessage.textContent = `Jadwal disalin dari tahun ${source} (revisi ${latest}); tanggal rencana digeser 1 tahun. Periksa lalu simpan.`;
         rerenderEdit();
     }
@@ -827,7 +913,11 @@
         editorMessage.textContent = `Revisi ${editor.revision} disalin dari revisi ${latest}. Ubah seperlunya lalu simpan.`;
     }
 
-    const serializePeriod = ({ start, end, days } = {}) => ({ start: start || null, end: end || null, days: days ?? null });
+    const serializePeriod = ({ start, end, days } = {}, withComputedDays = false) => ({
+        start: start || null,
+        end: end || null,
+        days: withComputedDays && start && end ? duration({ start, end, days }) : (days ?? null),
+    });
 
     async function saveSchedule() {
         if (busy || !applyEdit()) return;
@@ -855,7 +945,7 @@
                         area: area ?? null,
                         name: name ?? null,
                         pic: pic ?? null,
-                        plan: serializePeriod(plan),
+                        plan: serializePeriod(plan, editor.mode === 'plan'),
                         actual: serializePeriod(actual),
                     })),
                 };
@@ -1668,7 +1758,8 @@
     editorTable.addEventListener('input', ({ target }) => {
         const field = target.dataset.ropField;
         if (!editor.edit || !field) return;
-        if (field === 'start' || field === 'end') {
+        if (field === 'end' && editor.mode === 'plan') return;
+        if (field === 'start' || field === 'end' || field === 'days') {
             editor.edit[field] = target.value;
             updateEditingDays();
         } else {

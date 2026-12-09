@@ -236,6 +236,104 @@ class AdminRencanaOverhaulPlanningTest extends TestCase
         $this->assertSame(2, OverhaulScheduleItem::query()->whereHas('revision', fn ($q) => $q->where('kind', 'barang'))->count());
     }
 
+    public function test_plan_mode_automatically_derives_and_locks_end_date_from_start_and_days(): void
+    {
+        $admin = $this->admin();
+        $route = route('admin.kalender-overhaul.schedules.save');
+
+        // Overhaul + Kalender: mulai + hari menghitung tanggal selesai otomatis, dan estimasi hari tanpa tanggal tetap tersimpan.
+        $this->actingAs($admin)
+            ->postJson($route, [
+                'kind' => 'overhaul',
+                'mode' => 'plan',
+                'changes' => [
+                    [
+                        'year' => 2027,
+                        'revision' => 0,
+                        'lock_version' => null,
+                        'rows' => [
+                            [
+                                'id' => null,
+                                'plant' => 'Tonasa 5',
+                                'area' => 'Kiln',
+                                'plan' => ['start' => '2027-03-01', 'end' => '2027-01-01', 'days' => 28],
+                                'actual' => ['start' => null, 'end' => null, 'days' => null],
+                            ],
+                            [
+                                'id' => null,
+                                'plant' => 'Tonasa 4',
+                                'area' => 'Finish Mill 419',
+                                'plan' => ['start' => '2027-03-01', 'end' => null, 'days' => 22.5],
+                                'actual' => ['start' => null, 'end' => null, 'days' => null],
+                            ],
+                        ],
+                    ],
+                    [
+                        'year' => 2030,
+                        'revision' => 0,
+                        'lock_version' => null,
+                        'rows' => [[
+                            'id' => null,
+                            'plant' => 'Tonasa 5',
+                            'area' => 'Kiln',
+                            'plan' => ['start' => null, 'end' => null, 'days' => 22.5],
+                            'actual' => ['start' => null, 'end' => null, 'days' => null],
+                        ]],
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.schedules.overhaul:2027:0.0.plan.start', '2027-03-01')
+            ->assertJsonPath('data.schedules.overhaul:2027:0.0.plan.end', '2027-03-28')
+            ->assertJsonPath('data.schedules.overhaul:2027:0.0.plan.days', null)
+            ->assertJsonPath('data.schedules.overhaul:2027:0.1.plan.end', '2027-03-23')
+            ->assertJsonPath('data.schedules.overhaul:2030:0.0.plan.start', '')
+            ->assertJsonPath('data.schedules.overhaul:2030:0.0.plan.end', '')
+            ->assertJsonPath('data.schedules.overhaul:2030:0.0.plan.days', 22.5);
+
+        // Barang/Jasa: mulai + hari menghitung tanggal selesai otomatis.
+        $this->actingAs($admin)
+            ->postJson($route, [
+                'kind' => 'barang',
+                'mode' => 'plan',
+                'changes' => [[
+                    'year' => 2027,
+                    'revision' => 0,
+                    'lock_version' => null,
+                    'rows' => [[
+                        'id' => null,
+                        'name' => 'Proses pengadaan tender',
+                        'pic' => 'PENGADAAN',
+                        'plan' => ['start' => '2027-06-01', 'end' => null, 'days' => 10],
+                        'actual' => ['start' => null, 'end' => null, 'days' => null],
+                    ]],
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.schedules.barang:2027:0.0.plan.end', '2027-06-10');
+
+        // Hari < 1 ditolak bila tanggal mulai diisi.
+        $this->actingAs($admin)
+            ->postJson($route, [
+                'kind' => 'overhaul',
+                'mode' => 'plan',
+                'changes' => [[
+                    'year' => 2028,
+                    'revision' => 0,
+                    'lock_version' => null,
+                    'rows' => [[
+                        'id' => null,
+                        'plant' => 'Tonasa 5',
+                        'area' => 'Kiln',
+                        'plan' => ['start' => '2028-03-01', 'end' => null, 'days' => 0],
+                        'actual' => ['start' => null, 'end' => null, 'days' => null],
+                    ]],
+                ]],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('changes.0.rows');
+    }
+
     public function test_overhaul_rows_are_validated_for_duplicates_dates_and_year(): void
     {
         $row = fn (string $area, string $start, string $end) => [
