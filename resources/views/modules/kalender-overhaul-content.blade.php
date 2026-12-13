@@ -8,6 +8,7 @@
 @endpush
 
 <div class="rop" data-rop data-rop-api="{{ route('admin.kalender-overhaul') }}" data-rop-excel-url="{{ route('admin.kalender-overhaul.export.excel') }}"
+    data-rop-logo-url="{{ asset('assets/images/logo/logo-st2.png') }}"
     data-rop-can-manage="{{ $planningState['canManage'] ? 'true' : 'false' }}">
     {{-- Js::encode meng-escape karakter HTML sehingga aman di dalam tag script. --}}
     <script type="application/json" data-rop-data>{!! \Illuminate\Support\Js::encode($planningState) !!}</script>

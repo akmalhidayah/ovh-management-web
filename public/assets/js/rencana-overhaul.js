@@ -53,7 +53,7 @@
         overhaul: { year: initialYear, revision: 0, shift: 0, scale: 'year', page: 1, size: 5 },
         barang: { year: initialYear, revision: 0, shift: 0, scale: 'month', page: 1, size: 15 },
         jasa: { year: initialYear, revision: 0, shift: 0, scale: 'month', page: 1, size: 15 },
-        kalender: { year: initialYear, revision: 0, shift: 0, page: 1, size: 20 },
+        kalender: { year: initialYear, revision: 'latest', shift: 0, page: 1, size: 20 },
     };
 
     let active = 'overhaul';
@@ -65,10 +65,19 @@
     const scheduleRows = (kind, year, revision) => stored.schedules?.[keyFor(kind, year, revision)] ?? [];
     const latestRevision = (kind, year) => stored.latest?.[`${kind}:${year}`] ?? null;
     const lockFor = (kind, year, revision) => stored.locks?.[keyFor(kind, year, revision)] ?? null;
-    // Tab Kalender selalu memakai revisi terbaru tiap tahun.
-    const calendarRevision = (year) => latestRevision('overhaul', year) ?? 0;
+    // Tab Kalender mendukung "Terbaru" (revisi tertinggi tiap tahun) atau nomor revisi tertentu.
+    const calendarRevision = (year, selected = tabs.kalender.revision) => selected === 'latest'
+        ? (latestRevision('overhaul', year) ?? 0)
+        : Number(selected);
+    const calendarRevisions = (firstYear) => {
+        const found = new Set([0]);
+        for (let year = firstYear; year < firstYear + calendarYears; year++) {
+            revisionNumbers('overhaul', year).forEach((rev) => found.add(rev));
+        }
+        return [...found].sort((a, b) => a - b);
+    };
     // Revisi yang ditampilkan saat tahun dipilih: revisi terbaru tahun tersebut.
-    const defaultRevision = (kind, year) => kind === 'kalender' ? 0 : (latestRevision(kind, year) ?? 0);
+    const defaultRevision = (kind, year) => kind === 'kalender' ? 'latest' : (latestRevision(kind, year) ?? 0);
     const normalizeKey = (value) => String(value ?? '').trim().toLocaleLowerCase('id');
     const programGroup = (plant, area) => JSON.stringify([normalizeKey(plant), normalizeKey(area)]);
     const recordsFor = (kind, group) => kind === 'notes'
@@ -152,13 +161,13 @@
         return view().year + view().shift * calendarYears;
     }
 
-    // Baris kalender per pabrik/area untuk rentang 10 tahun, memakai revisi terbaru tiap tahun.
-    function calendarRows(firstYear) {
+    // Baris kalender per pabrik/area untuk rentang 10 tahun sesuai pilihan revisi (Terbaru atau nomor revisi).
+    function calendarRows(firstYear, selectedRevision = tabs.kalender.revision) {
         const areas = new Map((stored.areas ?? []).map(([plant, area], index) => [
             JSON.stringify([plant, area]), { id: 'area-' + index, plant, area, values: {} },
         ]));
         for (let year = firstYear; year < firstYear + calendarYears; year++) {
-            scheduleRows('overhaul', year, calendarRevision(year)).forEach((row) => {
+            scheduleRows('overhaul', year, calendarRevision(year, selectedRevision)).forEach((row) => {
                 const key = JSON.stringify([row.plant, row.area]);
                 if (!areas.has(key)) areas.set(key, { id: row.id, plant: row.plant, area: row.area, values: {} });
                 areas.get(key).values[year] = row;
@@ -213,6 +222,7 @@
         const currentDate = today();
         const end = dates.end || currentDate;
         const title = dates.start ? formattedRange(dates) : '';
+        const edgeThreshold = Math.min(10, Math.max(3, Math.ceil(slots.length * 0.24)));
         return slots.map((slot, index) => {
             const on = dates.start && slot.begin <= end && dates.start <= slot.end && dates.start <= end;
             const monthStart = index === 0 || slot.month !== slots[index - 1].month;
@@ -221,7 +231,7 @@
             const offset = marker ? 100 * (Date.parse(currentDate) - Date.parse(slot.begin))
                 / (Date.parse(slot.end) - Date.parse(slot.begin) + day) : null;
             return `<td class="rop-slot${monthStart ? ' is-month-start' : ''}${on ? ' is-' + status : ''}${marker ? ' is-today' : ''}"
-                ${on ? `title="${escape(title)}"` : ''}${marker ? ` style="--rop-today:${offset}%"` : ''}>${last && labels ? `<span class="rop-bar-label${index > slots.length - 10 ? ' is-at-end' : ''}">${escape(title)}</span>` : ''}</td>`;
+                ${on ? `title="${escape(title)}"` : ''}${marker ? ` style="--rop-today:${offset}%"` : ''}>${last && labels ? `<span class="rop-bar-label${index > slots.length - edgeThreshold ? ' is-at-end' : ''}">${escape(title)}</span>` : ''}</td>`;
         }).join('');
     }
 
@@ -243,7 +253,7 @@
                     : statusIndex === 0 ? `<td class="rop-total" rowspan="3">${days === null ? '—' : numbers.format(days)}</td>` : '';
                 return `<tr class="${statusIndex === 0 ? 'rop-group-start' : ''}">${statusIndex === 0 ? fixed : ''}
                     <th class="rop-status is-${status}" scope="row" aria-label="${name}">${short}</th>
-                    ${timelineCells(slots, dates, status, plantIndex === null)}
+                    ${timelineCells(slots, dates, status, true)}
                     ${total}</tr>`;
             }).join('');
         }).join('');
@@ -264,7 +274,7 @@
         const body = overhaul
             ? entries.map(([, areas], index) => timelineRows([...areas.values()], slots, offset + index + 1)).join('')
             : timelineRows(entries.map((row, index) => ({ ...row, number: offset + index + 1 })), slots);
-        const minWidth = overhaul ? 285 + slots.length * 12 : 304 + slots.length * 9;
+        const minWidth = overhaul ? 350 + slots.length * 20 : 320 + slots.length * 11;
 
         return `<table class="rop-chart ${overhaul ? 'rop-chart--overhaul' : 'rop-chart--procurement'}" style="--rop-chart-min:${minWidth}px">
             <colgroup><col class="rop-col-no"><col class="rop-col-name"><col class="rop-col-area"><col class="rop-col-status"></colgroup>
@@ -376,12 +386,17 @@
         const calendar = active === 'kalender';
         const revisionSelect = find('[data-rop-revision]');
         find('[data-rop-year]').value = state.year;
-        // Kalender selalu menampilkan revisi terbaru tiap tahun, jadi filter revisi dinonaktifkan.
-        revisionSelect.innerHTML = calendar
-            ? '<option value="latest" selected>Terbaru</option>'
-            : options(revisions(active, state.year, state.revision), state.revision);
-        revisionSelect.disabled = calendar;
-        find('[data-rop-revision-info]').hidden = calendar;
+        if (calendar) {
+            const available = calendarRevisions(firstCalendarYear());
+            if (state.revision !== 'latest' && !available.includes(state.revision)) available.push(state.revision);
+            available.sort((a, b) => a - b);
+            revisionSelect.innerHTML = `<option value="latest"${state.revision === 'latest' ? ' selected' : ''}>Terbaru</option>`
+                + options(available, state.revision);
+        } else {
+            revisionSelect.innerHTML = options(revisions(active, state.year, state.revision), state.revision);
+        }
+        revisionSelect.disabled = false;
+        find('[data-rop-revision-info]').hidden = false;
         const stamp = find('[data-rop-timestamp]');
         stamp.hidden = !stored.updated;
         stamp.textContent = stored.updated
@@ -508,15 +523,23 @@
         if (target) find('[data-rop-field="start"]', editorTable)?.focus();
     }
 
-    // Revisi yang disunting: Kalender selalu revisi terbaru tiap tahun, tab lain sesuai pilihan.
-    const editorRevision = (year) => editor.calendar ? calendarRevision(year) : editor.revision;
+    // Revisi yang disunting: Kalender memakai pilihan revisi (Terbaru atau nomor tertentu), tab lain sesuai pilihan.
+    const editorRevision = (year) => editor.calendar ? calendarRevision(year, editor.revision) : editor.revision;
     const draftRows = (year = editor.year) => editor.changes.get(year) ?? scheduleRows(editor.kind, year, editorRevision(year));
     const matchingArea = (rows) => rows.find((row) => normalizeKey(row.plant) === normalizeKey(editor.plant) && normalizeKey(row.area) === normalizeKey(editor.area));
-    const editorGroup = () => editor.calendar ? plantsWithAreas(calendarRows(editor.first)) : null;
+    const editorGroup = () => editor.calendar ? plantsWithAreas(calendarRows(editor.first, editor.revision)) : null;
     // Alasan penyimpanan diblokir di sisi klien (server tetap memeriksa ulang). String kosong = boleh simpan.
     const editorLockReason = () => {
         if (editor.calendar) {
             if (editor.mode === 'actual' && !editorGroup().size) return 'Buat rencana jadwal overhaul terlebih dahulu melalui Buat Jadwal.';
+            if (editor.revision !== 'latest') {
+                for (const year of editor.changes.keys()) {
+                    const latest = latestRevision('overhaul', year);
+                    if (latest !== null && editor.revision < latest) {
+                        return `Tahun ${year} revisi ${editor.revision} terkunci karena sudah ada revisi ${latest}. Pilih Revisi Terbaru atau revisi ${latest}.`;
+                    }
+                }
+            }
             return editor.plant?.trim() && editor.area?.trim() ? '' : 'Isi pabrik dan area untuk disunting.';
         }
         const latest = latestRevision(editor.kind, editor.year);
@@ -542,10 +565,16 @@
                     + select('area', 'Area', options([...(group.get(editor.plant)?.keys() ?? [])], editor.area))
                 : `<label>Pabrik<input type="text" maxlength="160" list="rop-plant-options" value="${escape(editor.plant ?? '')}" data-rop-calendar-input="plant" placeholder="Nama pabrik"></label>
                    <label>Area<input type="text" maxlength="160" list="rop-area-options" value="${escape(editor.area ?? '')}" data-rop-calendar-input="area" placeholder="Nama area"></label>`;
+            const calRevs = calendarRevisions(editor.first);
+            const maxRev = calRevs.at(-1) ?? 0;
+            const planRevs = [...new Set([...calRevs, maxRev + 1])].sort((a, b) => a - b);
+            const revisionField = editor.mode === 'plan'
+                ? select('revision', 'Revisi', `<option value="latest"${editor.revision === 'latest' ? ' selected' : ''}>Terbaru</option>` + options(planRevs, editor.revision))
+                : `<label>Revisi<input value="${editor.revision === 'latest' ? 'Terbaru' : escape(editor.revision)}" readonly></label>`;
             editorFilters.innerHTML = icon('calendar4-week')
                 + plantAreaFields
                 + `<label>P/A<input value="${editor.mode === 'plan' ? 'Plan (P)' : 'Actual (A)'}" readonly></label>`
-                + '<label>Revisi<input value="Terbaru" readonly></label>'
+                + revisionField
                 + (editor.extraYears < calendarYears
                     ? `<button type="button" class="rop-btn rop-btn--outline" data-rop-calendar-add-year>${icon('plus-lg')} Tambah tahun</button>`
                     : '');
@@ -852,7 +881,9 @@
 
     function switchEditorFilter(control) {
         const name = control.dataset.ropEditorFilter;
-        const value = ['year', 'revision'].includes(name) ? Number(control.value) : control.value;
+        const value = name === 'revision' && editor.calendar && control.value === 'latest'
+            ? 'latest'
+            : ['year', 'revision'].includes(name) ? Number(control.value) : control.value;
         if (!control.checkValidity() || control.value === '') {
             renderEditorFilters();
             editorMessage.textContent = 'Masukkan nomor revisi antara 0 dan 99.';
@@ -970,6 +1001,8 @@
         if (!editor.calendar && view().year !== editor.year) view().shift = 0;
         if (!editor.calendar) {
             view().year = editor.year;
+            view().revision = editor.revision;
+        } else if (editor.revision !== 'latest') {
             view().revision = editor.revision;
         }
         view().page = 1;
@@ -1113,7 +1146,6 @@
         programFields.hidden = notes;
         [programYear, programPlantInput, programAreaInput].forEach((field) => { field.disabled = notes; });
         find('[data-rop-record-status-wrap]').hidden = notes;
-        find('[data-rop-record-excel]').hidden = !notes;
         find('[data-rop-record-manage]').hidden = !(notes && viewOnly && canManage());
         recordStatus.value = '';
         // Mode Lihat Semua atau pengguna lihat-saja menampilkan daftar penuh tanpa form kiri.
@@ -1261,35 +1293,6 @@
         recordNotice(result.body?.message || 'Program kerja dikonfirmasi.');
     }
 
-    // Excel catatan dibuat server dari database (sesuai filter pencarian yang aktif).
-    async function downloadNotesExcel() {
-        if (busy) return;
-        busy = true;
-        recordNotice('Menyiapkan file Excel…');
-        const params = new URLSearchParams({ context: recordGroup() });
-        const search = recordSearch.value.trim().slice(0, 100);
-        if (search) params.set('search', search);
-        try {
-            const response = await fetch(`${apiBase}/notes/export?${params}`, {
-                credentials: 'same-origin',
-                headers: {
-                    Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-            });
-            if (!response.ok) {
-                recordNotice(errorMessage(response.status, await response.json().catch(() => null)));
-                return;
-            }
-            download(await response.blob(), `catatan-${recordGroup()}.xlsx`);
-            recordNotice('File Excel catatan diunduh.');
-        } catch {
-            recordNotice(errorMessage(0, null));
-        } finally {
-            busy = false;
-        }
-    }
-
     // ---------------------------------------------------------------------
     // Riwayat & perbandingan revisi (PPT: jumlah revisi, tanggal/informasi perubahan, bandingkan revisi)
     // ---------------------------------------------------------------------
@@ -1307,12 +1310,14 @@
     }
 
     function openRevisions() {
-        if (active === 'kalender') return;
+        const kind = active === 'kalender' ? 'overhaul' : active;
         const { year, revision } = view();
-        const list = revisionNumbers(active, year);
-        revisionsView.kind = active;
+        const list = revisionNumbers(kind, year);
+        const numericRev = typeof revision === 'number' ? revision : null;
+        revisionsView.kind = kind;
         revisionsView.year = year;
-        revisionsView.compare = list.includes(revision) && revision > 0 ? revision : (list.length > 1 ? list.at(-1) : null);
+        revisionsView.compare = numericRev !== null && list.includes(numericRev) && numericRev > 0
+            ? numericRev : (list.length > 1 ? list.at(-1) : null);
         renderRevisions();
         revisionsDialog.showModal();
     }
@@ -1421,7 +1426,7 @@
         const payload = {
             kind: active,
             year,
-            revision,
+            revision: typeof revision === 'number' ? revision : 0,
             scale: calendar ? null : scale,
             range_label: find('[data-rop-range-label]', panel).textContent.trim(),
             rows: [],
@@ -1430,7 +1435,7 @@
         if (calendar) {
             const first = firstCalendarYear();
             payload.years = Array.from({ length: calendarYears }, (_, index) => first + index);
-            payload.rows = calendarRows(first).map(({ plant, area, values }) => ({
+            payload.rows = calendarRows(first, revision).map(({ plant, area, values }) => ({
                 plant,
                 area,
                 values: Object.fromEntries(Object.entries(values).map(([periodYear, row]) => [
@@ -1491,13 +1496,41 @@
         }
     }
 
-    function printContent(title, table, subtitle = '') {
+    const logoUrl = root.dataset.ropLogoUrl || '';
+    let cachedLogoPromise = null;
+    function loadLogoImage() {
+        if (!logoUrl) return Promise.resolve(null);
+        if (cachedLogoPromise) return cachedLogoPromise;
+        cachedLogoPromise = new Promise((resolve) => {
+            const img = new Image();
+            const timer = setTimeout(() => resolve(null), 3000);
+            img.onload = () => { clearTimeout(timer); resolve(img); };
+            img.onerror = () => { clearTimeout(timer); resolve(null); };
+            img.src = logoUrl;
+        });
+        return cachedLogoPromise;
+    }
+
+    async function printContent(title, table, subtitle = '', legend = '') {
         document.querySelector('.rop-print')?.remove();
         const print = document.createElement('section');
         print.className = 'rop rop-print';
-        print.innerHTML = `<h1>${escape(title)}</h1><p>${escape(subtitle)}</p>`;
+        const printedDate = formattedDate(today());
+        print.innerHTML = `<header class="rop-print-head">
+            ${logoUrl ? `<img class="rop-print-logo" src="${escape(logoUrl)}" alt="PT Semen Tonasa">` : ''}
+            <div>
+                <h1>${escape(title)}</h1>
+                ${subtitle ? `<p class="rop-print-meta">${escape(subtitle)}</p>` : ''}
+                <p class="rop-print-org">Overhaul PT Semen Tonasa</p>
+            </div>
+        </header>`;
         print.append(table);
+        print.insertAdjacentHTML('beforeend', `<footer class="rop-print-foot">
+            <span>Overhaul Management System · PT Semen Tonasa · Dicetak: ${escape(printedDate)}</span>
+            ${legend ? `<span>${escape(legend)}</span>` : ''}
+        </footer>`);
         document.body.append(print);
+        await loadLogoImage();
         document.body.classList.add('rop-printing');
         window.addEventListener('afterprint', () => {
             print.remove();
@@ -1522,74 +1555,473 @@
             'Rencana Overhaul & Pengadaan PT Semen Tonasa');
     }
 
-    async function downloadChartImage(table, title, subtitle, name) {
-        await document.fonts.ready;
-        const frame = table.getBoundingClientRect();
-        const canvas = document.createElement('canvas');
-        const inset = 20;
-        const top = 72;
-        const height = frame.height + top + inset;
-        const width = frame.width + inset * 2;
-        const scale = Math.min(2, 8192 / Math.max(width, height));
-        canvas.width = Math.ceil(width * scale);
-        canvas.height = Math.ceil(height * scale);
-        const context = canvas.getContext('2d');
-        context.scale(scale, scale);
-        context.fillStyle = '#fff';
-        context.fillRect(0, 0, width, height);
-        context.fillStyle = '#102444';
-        context.font = 'bold 19px system-ui';
-        context.fillText(title, inset, 31);
-        context.font = '12px system-ui';
-        context.fillText(subtitle, inset, 51);
+    function wrapCanvasLines(ctx, text, maxWidth) {
+        const clean = String(text ?? '').trim().replace(/\s+/g, ' ');
+        if (!clean) return [];
+        const words = clean.split(' ');
+        const lines = [];
+        let current = '';
+        words.forEach((word) => {
+            const candidate = current ? `${current} ${word}` : word;
+            if (ctx.measureText(candidate).width <= maxWidth) {
+                current = candidate;
+            } else if (current) {
+                lines.push(current);
+                current = word;
+            } else {
+                lines.push(word);
+                current = '';
+            }
+        });
+        if (current) lines.push(current);
+        return lines;
+    }
 
-        const box = (element) => {
-            const { left, right, top: y, bottom } = element.getBoundingClientRect();
-            return [left - frame.left + inset, y - frame.top + top, right - left, bottom - y];
-        };
-        const transparent = 'rgba(0, 0, 0, 0)';
-        const cells = all('th, td', table);
-        cells.forEach((cell) => {
-            const bounds = box(cell);
-            const style = getComputedStyle(cell);
-            if (style.backgroundColor !== transparent) {
-                context.fillStyle = style.backgroundColor;
-                context.fillRect(...bounds);
-            }
-            context.lineWidth = 0.7;
-            context.strokeStyle = style.borderLeftColor;
-            context.strokeRect(...bounds);
-            if (cell.classList.contains('is-today')) {
-                context.fillStyle = '#e63b40';
-                const ratio = parseFloat(style.getPropertyValue('--rop-today')) / 100;
-                context.fillRect(bounds[0] + bounds[2] * ratio, bounds[1], 1, bounds[3]);
-            }
-        });
-        [...cells.filter((cell) => !cell.classList.contains('rop-slot')), ...all('.rop-bar-label', table)].forEach((element) => {
-            const text = element.textContent.trim().replace(/\s+/g, ' ');
-            if (!text) return;
-            const [x, y, w, h] = box(element);
-            const style = getComputedStyle(element);
-            if (element.classList.contains('rop-bar-label')) {
-                context.fillStyle = style.backgroundColor;
-                context.fillRect(x, y, w, h);
-            }
-            context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-            context.fillStyle = style.color;
-            context.textAlign = style.textAlign === 'left' ? 'left' : 'center';
-            context.textBaseline = 'middle';
-            const maxWidth = Math.max(1, w - 5);
-            const lines = text.split(' ').reduce((lines, word) => {
-                const previous = lines.at(-1);
-                if (previous && context.measureText(previous + ' ' + word).width <= maxWidth) lines[lines.length - 1] += ' ' + word;
-                else lines.push(word);
-                return lines;
+    function drawCanvasCell(ctx, x, y, w, h, opts = {}) {
+        if (opts.bg) {
+            ctx.fillStyle = opts.bg;
+            ctx.fillRect(x, y, w, h);
+        }
+        ctx.strokeStyle = opts.border || '#cbd6e3';
+        ctx.lineWidth = 0.75;
+        ctx.strokeRect(x, y, w, h);
+        if (opts.borderLeft) {
+            ctx.strokeStyle = opts.borderLeft;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, y + h);
+            ctx.stroke();
+        }
+        if (opts.borderTop) {
+            ctx.strokeStyle = opts.borderTop;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + w, y);
+            ctx.stroke();
+        }
+        if (!opts.text) return;
+        ctx.save();
+        const padX = opts.padX ?? 4;
+        ctx.beginPath();
+        ctx.rect(x + 1, y + 1, Math.max(1, w - 2), Math.max(1, h - 2));
+        ctx.clip();
+        ctx.font = opts.font || '700 10px Inter, system-ui, sans-serif';
+        ctx.fillStyle = opts.color || '#102444';
+        ctx.textAlign = opts.align || 'center';
+        ctx.textBaseline = 'middle';
+        const maxW = Math.max(4, w - padX * 2);
+        const lines = opts.singleLine ? [String(opts.text)] : wrapCanvasLines(ctx, opts.text, maxW);
+        const lineH = opts.lineHeight || 12;
+        const maxLines = Math.max(1, Math.floor((h - 4) / lineH));
+        const shown = lines.slice(0, maxLines);
+        const startY = y + h / 2 - ((shown.length - 1) * lineH) / 2;
+        const textX = ctx.textAlign === 'left' ? x + padX : ctx.textAlign === 'right' ? x + w - padX : x + w / 2;
+        shown.forEach((line, idx) => ctx.fillText(line, textX, startY + idx * lineH, maxW));
+        ctx.restore();
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    }
+
+    // Render Export Gambar (PNG) langsung dari data model agar tidak pernah terbongkar / terpotong scroll.
+    async function downloadChartImage(title, subtitle, name) {
+        await document.fonts.ready;
+        const logo = await loadLogoImage();
+        const calendar = active === 'kalender';
+        const overhaul = active === 'overhaul';
+        const state = view();
+        const padX = 28;
+        const headerH = 82;
+        const footerH = 38;
+        const topMargin = 20;
+        const tableY = topMargin + headerH + 10;
+        const legendText = calendar ? 'Plan = Rencana · Actual = Realisasi (Merah = Aktual > Rencana)' : 'P = Plan · A = Actual · D = Delay';
+        const printedDate = formattedDate(today());
+
+        const measureCanvas = document.createElement('canvas');
+        const mctx = measureCanvas.getContext('2d');
+
+        let width;
+        let tableH;
+        let drawBody;
+
+        if (calendar) {
+            const first = firstCalendarYear();
+            const years = Array.from({ length: calendarYears }, (_, idx) => first + idx);
+            const entries = [...plantsWithAreas(calendarRows(first, state.revision))];
+            const cols = { no: 40, plant: 128, area: 210, pa: 64 };
+            const fixedW = cols.no + cols.plant + cols.area + cols.pa;
+            width = 1520;
+            const tableW = width - padX * 2;
+            const yearW = (tableW - fixedW) / calendarYears;
+            const headH = 46;
+            const subH = 26;
+            const totalAreas = entries.reduce((sum, [, areaMap]) => sum + areaMap.size, 0);
+            tableH = headH + (totalAreas ? totalAreas * subH * 2 : 64);
+
+            drawBody = (ctx) => {
+                const x0 = padX;
+                const xPlant = x0 + cols.no;
+                const xArea = xPlant + cols.plant;
+                const xPa = xArea + cols.area;
+                const xYears = xPa + cols.pa;
+                const headFont = '700 10.5px Inter, system-ui, sans-serif';
+                drawCanvasCell(ctx, x0, tableY, cols.no, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: 'NO.', font: headFont });
+                drawCanvasCell(ctx, xPlant, tableY, cols.plant, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: 'PABRIK', font: headFont });
+                drawCanvasCell(ctx, xArea, tableY, cols.area, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: 'AREA', font: headFont });
+                drawCanvasCell(ctx, xPa, tableY, cols.pa, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: 'P/A', font: headFont });
+                drawCanvasCell(ctx, xYears, tableY, tableW - fixedW, 22, { bg: '#102444', color: '#fff', border: '#3c5270', text: 'TAHUN', font: headFont });
+                years.forEach((yr, idx) => {
+                    drawCanvasCell(ctx, xYears + idx * yearW, tableY + 22, yearW, 24, {
+                        bg: yr === state.year ? '#0e8b83' : '#0c6870',
+                        color: '#fff',
+                        border: '#94b7c6',
+                        text: String(yr),
+                        font: '700 11px Inter, system-ui, sans-serif',
+                    });
+                });
+
+                if (!entries.length) {
+                    drawCanvasCell(ctx, x0, tableY + headH, tableW, 64, {
+                        bg: '#fff', color: '#526681', text: 'Belum ada jadwal overhaul untuk rentang tahun ini.', font: '600 12px Inter, system-ui, sans-serif',
+                    });
+                    return;
+                }
+
+                let curY = tableY + headH;
+                entries.forEach(([, areaMap], plantIdx) => {
+                    const areas = [...areaMap.values()];
+                    const plantH = areas.length * subH * 2;
+                    drawCanvasCell(ctx, x0, curY, cols.no, plantH, {
+                        bg: '#fff', color: '#102444', borderTop: '#879bb2', text: String(plantIdx + 1), font: '700 11px Inter, system-ui, sans-serif',
+                    });
+                    drawCanvasCell(ctx, xPlant, curY, cols.plant, plantH, {
+                        bg: '#fff', color: '#102444', borderTop: '#879bb2', text: (areas[0]?.plant || '').toUpperCase(), font: '700 10.5px Inter, system-ui, sans-serif',
+                    });
+                    areas.forEach((row) => {
+                        const areaH = subH * 2;
+                        drawCanvasCell(ctx, xArea, curY, cols.area, areaH, {
+                            bg: '#fff', color: '#102444', borderTop: '#879bb2', text: (row.area || '').toUpperCase(), font: '700 10px Inter, system-ui, sans-serif',
+                        });
+                        ['plan', 'actual'].forEach((mode, modeIdx) => {
+                            const rowY = curY + modeIdx * subH;
+                            const isPlan = mode === 'plan';
+                            drawCanvasCell(ctx, xPa, rowY, cols.pa, subH, {
+                                bg: isPlan ? '#0e8b83' : '#102444',
+                                color: '#fff',
+                                borderTop: modeIdx === 0 ? '#879bb2' : null,
+                                text: isPlan ? 'Plan' : 'Actual',
+                                font: '700 10px Inter, system-ui, sans-serif',
+                            });
+                            years.forEach((yr, idx) => {
+                                const period = row.values[yr]?.[mode] ?? range();
+                                const days = duration(period);
+                                const planDays = duration(row.values[yr]?.plan ?? range());
+                                const late = !isPlan && days !== null && planDays !== null && days > planDays;
+                                const bg = isPlan ? (days === null && !period.start ? '#e8f3f3' : '#0e8b83') : '#fff';
+                                const color = isPlan ? '#fff' : (late ? '#bf242b' : '#102444');
+                                const text = days === null ? (period.start ? 'Berjalan' : '') : `${numbers.format(days)} HARI`;
+                                drawCanvasCell(ctx, xYears + idx * yearW, rowY, yearW, subH, {
+                                    bg, color, borderTop: modeIdx === 0 ? '#879bb2' : null, text, font: '700 10.5px Inter, system-ui, sans-serif', singleLine: true,
+                                });
+                            });
+                        });
+                        curY += areaH;
+                    });
+                });
+            };
+        } else {
+            const slots = makePeriods();
+            const rawRows = scheduleRows(active, state.year, state.revision);
+            const grouped = overhaul ? [...plantsWithAreas(rawRows)] : null;
+            const cols = overhaul
+                ? { no: 38, col2: 112, col3: 184, status: 50, total: 64 }
+                : { no: 34, col2: 240, col3: 102, status: 48, total: 60 };
+            const fixedW = cols.no + cols.col2 + cols.col3 + cols.status + cols.total;
+            const minSlotW = overhaul ? 22 : 12.5;
+            width = Math.max(1580, Math.ceil(fixedW + slots.length * minSlotW + padX * 2));
+            const tableW = width - padX * 2;
+            const slotW = (tableW - fixedW) / slots.length;
+            const hYear = 20;
+            const hMonth = 20;
+            const hWeek = 18;
+            const headH = hYear + hMonth + hWeek;
+
+            mctx.font = '700 9.5px Inter, system-ui, sans-serif';
+            const rowHeightFor = (text, colWidth) => {
+                const lines = wrapCanvasLines(mctx, (text || '').toUpperCase(), Math.max(20, colWidth - 10));
+                return Math.max(60, lines.length * 12 + 12);
+            };
+            const groups = overhaul
+                ? grouped.map(([, areaMap], idx) => {
+                    const areas = [...areaMap.values()].map((row) => ({ row, height: rowHeightFor(row.area, cols.col3) }));
+                    return { number: idx + 1, plant: areas[0]?.row.plant || '', areas, height: areas.reduce((s, a) => s + a.height, 0) };
+                })
+                : rawRows.map((row, idx) => ({ number: idx + 1, row, height: rowHeightFor(row.name, cols.col2) }));
+
+            const bodyH = groups.length ? groups.reduce((s, g) => s + g.height, 0) : 64;
+            tableH = headH + bodyH;
+
+            const yearSpans = slots.reduce((acc, slot) => {
+                const prev = acc.at(-1);
+                if (prev?.key === slot.year) prev.count++;
+                else acc.push({ key: slot.year, count: 1, label: String(slot.year) });
+                return acc;
             }, []);
-            const lineHeight = parseFloat(style.fontSize) + 1;
-            const visible = lines.slice(0, Math.max(1, Math.floor(h / lineHeight)));
-            visible.forEach((line, index) => context.fillText(line, context.textAlign === 'left' ? x + 3 : x + w / 2,
-                y + h / 2 + (index - (visible.length - 1) / 2) * lineHeight, maxWidth));
-        });
+            const monthSpans = slots.reduce((acc, slot) => {
+                const key = slot.begin.slice(0, 7);
+                const prev = acc.at(-1);
+                if (prev?.key === key) prev.count++;
+                else {
+                    const time = Date.parse(slot.begin);
+                    acc.push({ key, count: 1, label: (overhaul ? monthName.format(time) : abbreviatedMonth.format(time)).toUpperCase() });
+                }
+                return acc;
+            }, []);
+
+            const statusColors = {
+                plan: { fill: '#0e8b83', pillBg: '#d5efeb', pillText: '#075456' },
+                actual: { fill: '#102444', pillBg: '#e0e8f3', pillText: '#102444' },
+                delay: { fill: '#df3a40', pillBg: '#fbe3e2', pillText: '#a61b29' },
+            };
+
+            drawBody = (ctx) => {
+                const x0 = padX;
+                const x2 = x0 + cols.no;
+                const x3 = x2 + cols.col2;
+                const xSt = x3 + cols.col3;
+                const xSlots = xSt + cols.status;
+                const xTotal = xSlots + slots.length * slotW;
+                const headFont = '700 10px Inter, system-ui, sans-serif';
+
+                drawCanvasCell(ctx, x0, tableY, cols.no, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: 'NO.', font: headFont });
+                drawCanvasCell(ctx, x2, tableY, cols.col2, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: overhaul ? 'PABRIK' : 'DESKRIPSI', font: headFont });
+                drawCanvasCell(ctx, x3, tableY, cols.col3, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: overhaul ? 'AREA' : 'PIC', font: headFont });
+                drawCanvasCell(ctx, xSt, tableY, cols.status, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: 'STATUS', font: headFont });
+                drawCanvasCell(ctx, xTotal, tableY, cols.total, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: 'TOTAL HARI', font: headFont, lineHeight: 13 });
+
+                let sx = xSlots;
+                yearSpans.forEach((span) => {
+                    const spanW = span.count * slotW;
+                    drawCanvasCell(ctx, sx, tableY, spanW, hYear, { bg: '#102444', color: '#fff', border: '#3c5270', text: span.label, font: headFont, singleLine: true });
+                    sx += spanW;
+                });
+                sx = xSlots;
+                monthSpans.forEach((span) => {
+                    const spanW = span.count * slotW;
+                    drawCanvasCell(ctx, sx, tableY + hYear, spanW, hMonth, { bg: '#0c6870', color: '#fff', border: '#94b7c6', text: span.label, font: '700 9.5px Inter, system-ui, sans-serif', singleLine: true });
+                    sx += spanW;
+                });
+                slots.forEach((slot, idx) => {
+                    drawCanvasCell(ctx, xSlots + idx * slotW, tableY + hYear + hMonth, slotW, hWeek, {
+                        bg: '#edf2f7', color: '#102444', border: '#cbd6e3', text: slot.label,
+                        font: `700 ${overhaul ? 8.5 : 7.2}px Inter, system-ui, sans-serif`, singleLine: true, padX: 1,
+                    });
+                });
+
+                if (!groups.length) {
+                    drawCanvasCell(ctx, x0, tableY + headH, tableW, 64, {
+                        bg: '#fff', color: '#526681', text: 'Belum ada jadwal untuk tahun dan revisi ini.', font: '600 12px Inter, system-ui, sans-serif',
+                    });
+                    return;
+                }
+
+                const currentDate = today();
+                const pendingPills = [];
+
+                const drawItemSubRows = (row, itemY, itemH, singleTotal) => {
+                    const subH = itemH / 3;
+                    const delay = delayOf(row);
+                    timelineStatuses.forEach(([short, status], stIdx) => {
+                        const rowY = itemY + stIdx * subH;
+                        const dates = status === 'delay' ? delay : row[status];
+                        const days = duration(dates);
+                        const end = dates.end || currentDate;
+                        const labelText = dates.start ? formattedRange(dates) : '';
+                        const palette = statusColors[status];
+
+                        drawCanvasCell(ctx, xSt, rowY, cols.status, subH, {
+                            bg: palette.fill, color: '#fff', borderTop: stIdx === 0 ? '#879bb2' : null,
+                            text: short, font: '700 9.5px Inter, system-ui, sans-serif', singleLine: true,
+                        });
+
+                        let firstOn = -1;
+                        let lastOn = -1;
+                        slots.forEach((slot, sIdx) => {
+                            const on = Boolean(dates.start && slot.begin <= end && dates.start <= slot.end);
+                            if (on) {
+                                if (firstOn === -1) firstOn = sIdx;
+                                lastOn = sIdx;
+                            }
+                            const monthStart = sIdx === 0 || slot.month !== slots[sIdx - 1].month;
+                            const cellX = xSlots + sIdx * slotW;
+                            drawCanvasCell(ctx, cellX, rowY, slotW, subH, {
+                                bg: on ? palette.fill : '#fbfcfe',
+                                border: '#cbd6e3',
+                                borderLeft: monthStart ? '#8297b2' : null,
+                                borderTop: stIdx === 0 ? '#879bb2' : null,
+                            });
+                            if (slot.begin <= currentDate && currentDate <= slot.end) {
+                                const ratio = (Date.parse(currentDate) - Date.parse(slot.begin)) / (Date.parse(slot.end) - Date.parse(slot.begin) + day);
+                                ctx.fillStyle = '#db343b';
+                                ctx.fillRect(cellX + slotW * ratio, rowY, 1.2, subH);
+                            }
+                        });
+
+                        if (firstOn !== -1 && labelText) {
+                            pendingPills.push({
+                                firstX: xSlots + firstOn * slotW,
+                                lastEndX: xSlots + (lastOn + 1) * slotW,
+                                centerY: rowY + subH / 2,
+                                text: labelText,
+                                bg: palette.pillBg,
+                                color: palette.pillText,
+                            });
+                        }
+
+                        if (!singleTotal) {
+                            drawCanvasCell(ctx, xTotal, rowY, cols.total, subH, {
+                                bg: '#fff', color: '#102444', borderTop: stIdx === 0 ? '#879bb2' : null,
+                                text: days === null ? (dates.start ? '…' : '—') : numbers.format(days),
+                                font: '700 9.5px Inter, system-ui, sans-serif', singleLine: true,
+                            });
+                        }
+                    });
+
+                    if (singleTotal) {
+                        const planDays = duration(row.plan);
+                        drawCanvasCell(ctx, xTotal, itemY, cols.total, itemH, {
+                            bg: '#fff', color: '#102444', borderTop: '#879bb2',
+                            text: planDays === null ? '—' : numbers.format(planDays),
+                            font: '700 10.5px Inter, system-ui, sans-serif', singleLine: true,
+                        });
+                    }
+                };
+
+                let curY = tableY + headH;
+                if (overhaul) {
+                    groups.forEach((group) => {
+                        drawCanvasCell(ctx, x0, curY, cols.no, group.height, {
+                            bg: '#fff', color: '#102444', borderTop: '#879bb2', text: String(group.number), font: '700 10.5px Inter, system-ui, sans-serif',
+                        });
+                        drawCanvasCell(ctx, x2, curY, cols.col2, group.height, {
+                            bg: '#fff', color: '#102444', borderTop: '#879bb2', text: group.plant.toUpperCase(), font: '700 10px Inter, system-ui, sans-serif',
+                        });
+                        group.areas.forEach(({ row, height: itemH }) => {
+                            drawCanvasCell(ctx, x3, curY, cols.col3, itemH, {
+                                bg: '#fff', color: '#102444', borderTop: '#879bb2', text: (row.area || '').toUpperCase(), font: '700 9.5px Inter, system-ui, sans-serif',
+                            });
+                            drawItemSubRows(row, curY, itemH, true);
+                            curY += itemH;
+                        });
+                    });
+                } else {
+                    groups.forEach(({ number, row, height: itemH }) => {
+                        drawCanvasCell(ctx, x0, curY, cols.no, itemH, {
+                            bg: '#fff', color: '#102444', borderTop: '#879bb2', text: String(number), font: '700 10px Inter, system-ui, sans-serif',
+                        });
+                        drawCanvasCell(ctx, x2, curY, cols.col2, itemH, {
+                            bg: '#fff', color: '#102444', borderTop: '#879bb2', text: (row.name || '').toUpperCase(),
+                            font: '700 9.5px Inter, system-ui, sans-serif', align: 'left', padX: 6,
+                        });
+                        drawCanvasCell(ctx, x3, curY, cols.col3, itemH, {
+                            bg: '#fff', color: '#102444', borderTop: '#879bb2', text: (row.pic || '').toUpperCase(), font: '700 9px Inter, system-ui, sans-serif',
+                        });
+                        drawItemSubRows(row, curY, itemH, false);
+                        curY += itemH;
+                    });
+                }
+
+                // Pass 2: Gambar label tanggal di atas grid agar tidak pernah tertutup sel kosong.
+                ctx.font = '700 8.8px Inter, system-ui, sans-serif';
+                ctx.textBaseline = 'middle';
+                ctx.textAlign = 'left';
+                pendingPills.forEach((pill) => {
+                    const textW = ctx.measureText(pill.text).width;
+                    const pillW = textW + 10;
+                    const pillH = 13.5;
+                    let pillX = pill.lastEndX + 4;
+                    if (pillX + pillW > xTotal - 3) {
+                        pillX = Math.max(xSlots + 3, pill.firstX - pillW - 4);
+                    }
+                    const pillY = pill.centerY - pillH / 2;
+                    ctx.fillStyle = pill.bg;
+                    drawRoundRect(ctx, pillX, pillY, pillW, pillH, 4);
+                    ctx.fill();
+                    ctx.fillStyle = pill.color;
+                    ctx.fillText(pill.text, pillX + 5, pill.centerY);
+                });
+            };
+        }
+
+        const totalHeight = tableY + tableH + 18 + footerH + 16;
+        const scale = Math.min(2, 8000 / Math.max(width, totalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(width * scale);
+        canvas.height = Math.ceil(totalHeight * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        // Latar putih halaman
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, totalHeight);
+
+        // Header berlogo PT Semen Tonasa
+        let textX = padX;
+        if (logo) {
+            ctx.drawImage(logo, padX, topMargin + 8, 56, 56);
+            textX = padX + 70;
+        }
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#102444';
+        ctx.font = '800 20px Inter, system-ui, sans-serif';
+        ctx.fillText(title.toUpperCase(), textX, topMargin + 31);
+        ctx.fillStyle = '#334155';
+        ctx.font = '700 12px Inter, system-ui, sans-serif';
+        ctx.fillText(subtitle.toUpperCase(), textX, topMargin + 50);
+        ctx.fillStyle = '#0e8b83';
+        ctx.font = '700 10.5px Inter, system-ui, sans-serif';
+        ctx.fillText('OVERHAUL PT SEMEN TONASA', textX, topMargin + 66);
+
+        ctx.strokeStyle = '#d5e0ec';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padX, topMargin + headerH);
+        ctx.lineTo(width - padX, topMargin + headerH);
+        ctx.stroke();
+
+        // Tabel Gantt / Kalender
+        drawBody(ctx);
+
+        // Footer + Legenda
+        const footLineY = totalHeight - footerH - 8;
+        ctx.strokeStyle = '#d5e0ec';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padX, footLineY);
+        ctx.lineTo(width - padX, footLineY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#526681';
+        ctx.font = '600 10.5px Inter, system-ui, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Overhaul Management System · PT Semen Tonasa · Dicetak: ${printedDate}`, padX, footLineY + 20);
+        ctx.textAlign = 'right';
+        ctx.fillText(legendText, width - padX, footLineY + 20);
+
         canvas.toBlob((blob) => {
             if (blob) download(blob, name + '.png');
             else announce('Gambar belum dapat dibuat.');
@@ -1598,17 +2030,26 @@
 
     function exportChart(format) {
         const panel = find(`[data-rop-panel="${active}"]`);
-        const chart = find('.rop-chart', panel);
+        const calendar = active === 'kalender';
+        const state = view();
         const tabName = find(`[data-rop-tab="${active}"]`).textContent.trim();
-        const title = active === 'kalender' ? 'Kalender Overhaul' : 'Timeline Pekerjaan – ' + tabName;
-        const subtitle = find('[data-rop-range-label]', panel).textContent + ' · Revisi ' + view().revision;
-        const name = `rencana-${active}-${view().year}-revisi-${view().revision}`;
+        const title = calendar ? 'Kalender Overhaul' : 'Timeline Pekerjaan – ' + tabName;
+        const revText = state.revision === 'latest' ? 'Revisi Terbaru' : `Revisi ${state.revision}`;
+        const subtitle = `${find('[data-rop-range-label]', panel).textContent.trim()} · ${revText}`;
+        const revSlug = state.revision === 'latest' ? 'terbaru' : String(state.revision);
+        const name = `rencana-${active}-${state.year}-revisi-${revSlug}`;
         if (format === 'excel') {
             downloadExcel(name);
         } else if (format === 'pdf') {
-            printContent(title, chart.cloneNode(true), subtitle);
+            const grouped = calendar || active === 'overhaul';
+            const rows = calendar ? calendarRows(firstCalendarYear(), state.revision) : scheduleRows(active, state.year, state.revision);
+            const entries = grouped ? [...plantsWithAreas(rows)] : rows;
+            const holder = document.createElement('div');
+            holder.innerHTML = calendar ? calendarTable(entries, 0) : timelineTable(entries, 0);
+            const legend = calendar ? 'Plan = Rencana · Actual = Realisasi (Merah = Aktual > Rencana)' : 'P = Plan · A = Actual · D = Delay';
+            printContent(title, holder.firstElementChild, subtitle, legend);
         } else {
-            downloadChartImage(chart, title, subtitle, name).catch(() => announce('Gambar belum dapat dibuat.'));
+            downloadChartImage(title, subtitle, name).catch(() => announce('Gambar belum dapat dibuat.'));
         }
     }
 
@@ -1685,10 +2126,16 @@
             deleteRecord(action.ropRecordDelete);
         } else if (action.ropRecordConfirm) {
             confirmRecord(action.ropRecordConfirm);
+        } else if ('ropFullscreen' in action) {
+            const card = button.closest('.rop-card');
+            if (!card) return;
+            const expanded = card.classList.toggle('is-fullscreen');
+            button.setAttribute('aria-pressed', String(expanded));
+            button.innerHTML = expanded
+                ? `${icon('fullscreen-exit')} <span>Keluar</span>`
+                : `${icon('arrows-fullscreen')} <span>Layar Penuh</span>`;
         } else if ('ropRecordManage' in action) {
             if (canManage()) openRecords(records.kind, false);
-        } else if ('ropRecordExcel' in action) {
-            downloadNotesExcel();
         } else if ('ropProgramItemAdd' in action) {
             renderProgramItems([...programItemValues(), ''], true);
         } else if ('ropProgramItemRemove' in action) {
@@ -1723,8 +2170,7 @@
                 view().revision = defaultRevision(active, view().year);
                 view().shift = 0;
             } else if ('ropRevision' in control) {
-                if (active === 'kalender') return;
-                view().revision = Number(target.value);
+                view().revision = active === 'kalender' && target.value === 'latest' ? 'latest' : Number(target.value);
             } else {
                 view().size = Number(target.value);
             }
@@ -1773,6 +2219,12 @@
             if (menu) {
                 menu.open = false;
                 menu.querySelector('summary').focus();
+                event.stopPropagation();
+                return;
+            }
+            const expanded = find('.rop-card.is-fullscreen');
+            if (expanded) {
+                expanded.querySelector('[data-rop-fullscreen]')?.click();
                 event.stopPropagation();
             }
         }

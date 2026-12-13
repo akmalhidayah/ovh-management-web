@@ -37,6 +37,9 @@
                     @endif
                 </div>
             @endif
+            <button type="button" class="rop-btn" data-rop-fullscreen aria-pressed="false" title="Tampilkan tabel satu layar penuh">
+                <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i> <span>Layar Penuh</span>
+            </button>
         </div>
     </div>
 
