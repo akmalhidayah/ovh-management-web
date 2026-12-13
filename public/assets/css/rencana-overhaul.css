@@ -137,6 +137,7 @@
 .rop-export-menu .bi-file-earmark-spreadsheet, .rop-export-menu .bi-image { color: var(--rop-teal-dark); }
 
 .rop-chart-scroll, .rop-editor-table-wrap { overflow: auto; }
+.rop-chart-scroll { padding-bottom: .55rem; }
 .rop-chart, .rop-editor-table { width: 100%; border-collapse: collapse; }
 .rop-chart { min-width: var(--rop-chart-min, 64rem); table-layout: fixed; color: var(--rop-navy); font-size: .64rem; font-weight: 700; }
 .rop-chart :is(th, td) { padding: 0 .18rem; border: 1px solid var(--rop-grid); text-align: center; line-height: 1.18; }
@@ -168,7 +169,24 @@
 .rop-chart .rop-slot.is-month-start { border-left-color: #8297b2; }
 .rop-chart .rop-group-start > * { border-top-color: #879bb2; }
 .rop-chart .rop-total { font-size: .62rem; }
-.rop-chart .rop-slot.is-today::after { content: ""; position: absolute; inset: -1px auto -1px var(--rop-today, 0%); width: 1px; background: #db343b; }
+.rop-chart .rop-slot.is-today::after { content: ""; position: absolute; inset: -1px auto -1px var(--rop-today, 0%); width: 1.5px; background: #db343b; pointer-events: none; }
+.rop-today-badge {
+    position: absolute;
+    left: var(--rop-today, 0%);
+    bottom: -.62rem;
+    z-index: 3;
+    transform: translateX(-50%);
+    padding: .1rem .38rem;
+    border-radius: 999px;
+    background: #db343b;
+    color: #fff;
+    font-size: .5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 1px 3px #10244433;
+}
 .rop-bar-label { position: absolute; z-index: 1; left: calc(100% + 4px); top: 50%; transform: translateY(-50%); border-radius: .3rem; background: #d5efeb; color: #075456; padding: .12rem .34rem; white-space: nowrap; font-size: .54rem; line-height: 1; }
 .rop-bar-label.is-at-end { left: auto; right: calc(100% + 3px); }
 .rop-slot.is-actual .rop-bar-label { background: #e0e8f3; color: var(--rop-navy); }
@@ -221,6 +239,26 @@
 .rop-notes-list li { min-height: 2.55rem; }
 .rop-program-list li:not(.rop-list-empty)::before, .rop-notes-list li:not(.rop-list-empty)::before { counter-increment: rop-list; content: counter(rop-list); display: grid; place-items: center; flex: 0 0 1.25rem; height: 1.25rem; border-radius: 50%; background: #fff; color: #08686d; font-size: .65rem; font-weight: 800; }
 .rop-notes-list li:not(.rop-list-empty)::before { background: var(--rop-teal-dark); color: #fff; }
+.rop-notes-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-top: .5rem;
+    padding-top: .45rem;
+    border-top: 1px solid #e6edf4;
+    color: var(--rop-muted);
+    font-size: .66rem;
+}
+.rop-notes-more {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--rop-teal-dark);
+    font-weight: 700;
+    cursor: pointer;
+}
+.rop-notes-more:hover { text-decoration: underline; }
 
 .rop-dialog { width: min(70rem, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); padding: 0; border: 0; border-radius: .8rem; color: var(--rop-navy); background: #fff; box-shadow: 0 1rem 3rem #0a1c3c3b; }
 .rop-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
@@ -243,6 +281,26 @@
 .rop-editor-filters.is-calendar label { display: grid; margin: 0 !important; }
 .rop-editor-filters.is-calendar :is(input, select) { width: 100%; }
 .rop-editor-filters input[readonly] { background: #edf2f6; color: var(--rop-muted); }
+.rop-readonly-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+.rop-readonly-wrap input { width: 100%; padding-right: 1.7rem; }
+.rop-readonly-wrap i { position: absolute; right: .55rem; color: var(--rop-muted); font-size: .72rem; pointer-events: none; }
+.rop-stepper { display: inline-flex; align-items: center; gap: .25rem; }
+.rop-stepper input { width: 3.4rem !important; text-align: center; font-weight: 700; }
+.rop-stepper-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.9rem;
+    padding: 0;
+    border: 1px solid var(--rop-line);
+    border-radius: .4rem;
+    background: #fff;
+    color: var(--rop-navy);
+    font-size: .85rem;
+    font-weight: 700;
+    line-height: 1;
+}
+.rop-stepper-btn:not(:disabled):hover { background: var(--rop-surface); border-color: var(--rop-teal-dark); color: var(--rop-teal-dark); }
 
 .rop-dialog-body { display: grid; gap: .66rem; padding: .8rem 1.1rem .85rem; }
 .rop-editor-summary { display: flex; align-items: center; min-height: 1.65rem; justify-content: space-between; gap: .55rem; color: var(--rop-muted); font-weight: 700; font-size: .74rem; }

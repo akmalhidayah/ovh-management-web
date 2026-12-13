@@ -18,13 +18,14 @@
     <section class="rop-notes">
         <div class="rop-section-head">
             <h3>Catatan Penting</h3>
-            <div class="rop-section-actions">
-                <button type="button" class="rop-btn rop-btn--outline" data-rop-editor="notes-view"><i class="bi bi-eye" aria-hidden="true"></i> Lihat Semua</button>
-                @if ($planningState['canManage'] ?? false)
-                    <button type="button" class="rop-btn rop-btn--teal" data-rop-editor="notes"><i class="bi bi-pencil" aria-hidden="true"></i> Kelola Informasi <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-                @endif
-            </div>
+            @if ($planningState['canManage'] ?? false)
+                <button type="button" class="rop-btn rop-btn--teal" data-rop-editor="notes"><i class="bi bi-pencil" aria-hidden="true"></i> Kelola Informasi <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+            @endif
         </div>
         <ol class="rop-notes-list" data-rop-notes-list="overhaul"></ol>
+        <footer class="rop-notes-foot" data-rop-notes-foot="overhaul">
+            <span data-rop-notes-count>Menampilkan 0 dari 0 catatan</span>
+            <button type="button" class="rop-notes-more" data-rop-editor="notes-view">Lihat Semua (<span data-rop-notes-total>0</span>)</button>
+        </footer>
     </section>
 </div>

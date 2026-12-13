@@ -218,7 +218,7 @@
         return end > plan.end ? range(shiftDays(plan.end, 1), end) : range();
     }
 
-    function timelineCells(slots, dates, status, labels) {
+    function timelineCells(slots, dates, status, labels, showTodayBadge = false) {
         const currentDate = today();
         const end = dates.end || currentDate;
         const title = dates.start ? formattedRange(dates) : '';
@@ -230,14 +230,15 @@
             const marker = labels && slot.begin <= currentDate && currentDate <= slot.end;
             const offset = marker ? 100 * (Date.parse(currentDate) - Date.parse(slot.begin))
                 / (Date.parse(slot.end) - Date.parse(slot.begin) + day) : null;
+            const todayBadge = marker && showTodayBadge ? '<span class="rop-today-badge">Hari Ini</span>' : '';
             return `<td class="rop-slot${monthStart ? ' is-month-start' : ''}${on ? ' is-' + status : ''}${marker ? ' is-today' : ''}"
-                ${on ? `title="${escape(title)}"` : ''}${marker ? ` style="--rop-today:${offset}%"` : ''}>${last && labels ? `<span class="rop-bar-label${index > slots.length - edgeThreshold ? ' is-at-end' : ''}">${escape(title)}</span>` : ''}</td>`;
+                ${on ? `title="${escape(title)}"` : ''}${marker ? ` style="--rop-today:${offset}%"` : ''}>${last && labels ? `<span class="rop-bar-label${index > slots.length - edgeThreshold ? ' is-at-end' : ''}">${escape(title)}</span>` : ''}${todayBadge}</td>`;
         }).join('');
     }
 
     const timelineStatuses = [['P', 'plan', 'Plan'], ['A', 'actual', 'Actual'], ['D', 'delay', 'Delay']];
 
-    function timelineRows(rows, slots, plantIndex = null) {
+    function timelineRows(rows, slots, plantIndex = null, isLastGroup = true) {
         return rows.map((row, index) => {
             const fixed = plantIndex === null
                 ? `<td rowspan="3">${row.number}</td><th class="rop-description" scope="rowgroup" rowspan="3">${escape(row.name)}</th>
@@ -245,6 +246,7 @@
                 : `${index === 0 ? `<td rowspan="${rows.length * 3}">${plantIndex}</td><th scope="rowgroup" rowspan="${rows.length * 3}">${escape(row.plant)}</th>` : ''}
                    <th scope="rowgroup" rowspan="3">${escape(row.area)}</th>`;
             const delay = delayOf(row);
+            const lastItem = isLastGroup && index === rows.length - 1;
             return timelineStatuses.map(([short, status, name], statusIndex) => {
                 const dates = status === 'delay' ? delay : row[status];
                 const days = duration(dates);
@@ -253,7 +255,7 @@
                     : statusIndex === 0 ? `<td class="rop-total" rowspan="3">${days === null ? '—' : numbers.format(days)}</td>` : '';
                 return `<tr class="${statusIndex === 0 ? 'rop-group-start' : ''}">${statusIndex === 0 ? fixed : ''}
                     <th class="rop-status is-${status}" scope="row" aria-label="${name}">${short}</th>
-                    ${timelineCells(slots, dates, status, true)}
+                    ${timelineCells(slots, dates, status, true, lastItem && statusIndex === timelineStatuses.length - 1)}
                     ${total}</tr>`;
             }).join('');
         }).join('');
@@ -272,8 +274,8 @@
             ? '<th rowspan="3" scope="col">No.</th><th rowspan="3" scope="col">Pabrik</th><th rowspan="3" scope="col">Area</th>'
             : '<th rowspan="3" scope="col">No.</th><th rowspan="3" scope="col">Deskripsi</th><th rowspan="3" scope="col">PIC</th>';
         const body = overhaul
-            ? entries.map(([, areas], index) => timelineRows([...areas.values()], slots, offset + index + 1)).join('')
-            : timelineRows(entries.map((row, index) => ({ ...row, number: offset + index + 1 })), slots);
+            ? entries.map(([, areas], index) => timelineRows([...areas.values()], slots, offset + index + 1, index === entries.length - 1)).join('')
+            : timelineRows(entries.map((row, index) => ({ ...row, number: offset + index + 1 })), slots, null, true);
         const minWidth = overhaul ? 350 + slots.length * 20 : 320 + slots.length * 11;
 
         return `<table class="rop-chart ${overhaul ? 'rop-chart--overhaul' : 'rop-chart--procurement'}" style="--rop-chart-min:${minWidth}px">
@@ -414,11 +416,17 @@
     function renderOverview() {
         all('[data-rop-notes-list]').forEach((list) => {
             const group = notesGroup(list.dataset.ropNotesList || 'overhaul');
-            const items = recordsFor('notes', group).slice(0, 3);
-            const compact = list.closest('.rop-notes')?.classList.contains('rop-notes--compact');
+            const allItems = recordsFor('notes', group);
+            const items = allItems.slice(0, 3);
+            const card = list.closest('.rop-notes');
+            const compact = card?.classList.contains('rop-notes--compact');
             list.hidden = Boolean(compact && !items.length);
             list.innerHTML = items.map(({ text }) => `<li>${escape(text)}</li>`).join('')
                 || (compact ? '' : '<li class="rop-list-empty">Belum ada catatan.</li>');
+            const countEl = card?.querySelector('[data-rop-notes-count]');
+            const totalEl = card?.querySelector('[data-rop-notes-total]');
+            if (countEl) countEl.textContent = `Menampilkan ${items.length} dari ${allItems.length} catatan`;
+            if (totalEl) totalEl.textContent = String(allItems.length);
         });
 
         const seenPlants = new Set();
@@ -570,10 +578,10 @@
             const planRevs = [...new Set([...calRevs, maxRev + 1])].sort((a, b) => a - b);
             const revisionField = editor.mode === 'plan'
                 ? select('revision', 'Revisi', `<option value="latest"${editor.revision === 'latest' ? ' selected' : ''}>Terbaru</option>` + options(planRevs, editor.revision))
-                : `<label>Revisi<input value="${editor.revision === 'latest' ? 'Terbaru' : escape(editor.revision)}" readonly></label>`;
+                : `<label>Revisi<span class="rop-readonly-wrap"><input value="${editor.revision === 'latest' ? 'Terbaru' : escape(editor.revision)}" readonly>${icon('lock')}</span></label>`;
             editorFilters.innerHTML = icon('calendar4-week')
                 + plantAreaFields
-                + `<label>P/A<input value="${editor.mode === 'plan' ? 'Plan (P)' : 'Actual (A)'}" readonly></label>`
+                + `<label>P/A<span class="rop-readonly-wrap"><input value="${editor.mode === 'plan' ? 'Plan (P)' : 'Actual (A)'}" readonly>${icon('lock')}</span></label>`
                 + revisionField
                 + (editor.extraYears < calendarYears
                     ? `<button type="button" class="rop-btn rop-btn--outline" data-rop-calendar-add-year>${icon('plus-lg')} Tambah tahun</button>`
@@ -583,9 +591,17 @@
         }
 
         const overhaul = editor.kind === 'overhaul';
-        const revision = editor.mode === 'plan'
-            ? `<label>Revisi<input type="number" min="0" max="99" step="1" value="${editor.revision}" data-rop-editor-filter="revision"></label>`
-            : select('revision', 'Revisi', options(revisions(editor.kind, editor.year, editor.revision), editor.revision));
+        const latestRev = latestRevision(editor.kind, editor.year);
+        const maxStepRev = editor.mode === 'plan' ? (latestRev === null ? 0 : latestRev + 1) : (latestRev ?? 0);
+        const revision = overhaul
+            ? `<label>Revisi<span class="rop-stepper">
+                <input type="number" min="0" max="99" step="1" value="${editor.revision}" data-rop-editor-filter="revision">
+                <button type="button" class="rop-stepper-btn" data-rop-revision-step="-1" aria-label="Kurangi nomor revisi"${editor.revision <= 0 ? ' disabled' : ''}>−</button>
+                <button type="button" class="rop-stepper-btn" data-rop-revision-step="1" aria-label="Tambah nomor revisi"${editor.revision >= maxStepRev ? ' disabled' : ''}>+</button>
+               </span></label>`
+            : editor.mode === 'plan'
+                ? `<label>Revisi<input type="number" min="0" max="99" step="1" value="${editor.revision}" data-rop-editor-filter="revision"></label>`
+                : select('revision', 'Revisi', options(revisions(editor.kind, editor.year, editor.revision), editor.revision));
         editorFilters.innerHTML = icon('calendar4-week') + select('year', 'Tahun', options(availableYears, editor.year)) + revision;
         const next = latestRevision(editor.kind, editor.year) === null ? 0 : latestRevision(editor.kind, editor.year) + 1;
         const previousYearRevision = latestRevision(editor.kind, editor.year - 1);
@@ -1839,6 +1855,7 @@
 
                 const currentDate = today();
                 const pendingPills = [];
+                let todayLineX = null;
 
                 const drawItemSubRows = (row, itemY, itemH, singleTotal) => {
                     const subH = itemH / 3;
@@ -1874,8 +1891,9 @@
                             });
                             if (slot.begin <= currentDate && currentDate <= slot.end) {
                                 const ratio = (Date.parse(currentDate) - Date.parse(slot.begin)) / (Date.parse(slot.end) - Date.parse(slot.begin) + day);
+                                todayLineX = cellX + slotW * ratio;
                                 ctx.fillStyle = '#db343b';
-                                ctx.fillRect(cellX + slotW * ratio, rowY, 1.2, subH);
+                                ctx.fillRect(todayLineX, rowY, 1.2, subH);
                             }
                         });
 
@@ -1962,6 +1980,22 @@
                     ctx.fillStyle = pill.color;
                     ctx.fillText(pill.text, pillX + 5, pill.centerY);
                 });
+
+                if (todayLineX !== null) {
+                    ctx.font = '700 8px Inter, system-ui, sans-serif';
+                    const badgeText = 'Hari Ini';
+                    const badgeW = ctx.measureText(badgeText).width + 10;
+                    const badgeH = 13;
+                    const badgeX = Math.max(xSlots, Math.min(xTotal - badgeW, todayLineX - badgeW / 2));
+                    const badgeY = tableY + tableH - badgeH / 2;
+                    ctx.fillStyle = '#db343b';
+                    drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 6);
+                    ctx.fill();
+                    ctx.fillStyle = '#fff';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(badgeText, badgeX + badgeW / 2, badgeY + badgeH / 2);
+                }
             };
         }
 
@@ -2142,6 +2176,15 @@
             const values = programItemValues();
             values.splice(Number(action.ropProgramItemRemove), 1);
             renderProgramItems(values.length ? values : [''], true);
+        } else if (action.ropRevisionStep) {
+            const inputEl = find('[data-rop-editor-filter="revision"]', editorFilters);
+            if (!inputEl) return;
+            const latestRev = latestRevision(editor.kind, editor.year);
+            const maxStepRev = editor.mode === 'plan' ? (latestRev === null ? 0 : latestRev + 1) : (latestRev ?? 0);
+            const nextVal = Math.max(0, Math.min(maxStepRev, editor.revision + Number(action.ropRevisionStep)));
+            if (nextVal === editor.revision) return;
+            inputEl.value = String(nextVal);
+            switchEditorFilter(inputEl);
         } else if ('ropCopyYear' in action) {
             copyPreviousYear();
         } else if ('ropCalendarAddYear' in action) {
