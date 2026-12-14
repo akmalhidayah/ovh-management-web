@@ -30,6 +30,9 @@
                 ['key' => 'planning.schedule', 'label' => 'Rencana Kerja Barang', 'route' => "{$role}.schedule", 'query' => ['work_type' => 'barang']],
                 ['key' => 'planning.schedule', 'label' => 'Rencana Kerja Jasa', 'route' => "{$role}.schedule", 'query' => ['work_type' => 'jasa']],
                 ['key' => 'planning.schedule', 'label' => 'Rencana Kerja Capex', 'route' => "{$role}.schedule", 'query' => ['work_type' => 'capex']],
+                ['key' => 'planning.schedule', 'label' => 'Rencana Kerja Fabrikasi', 'route' => "{$role}.schedule", 'query' => ['work_type' => 'fabrikasi']],
+                ['key' => 'planning.schedule', 'label' => 'Rencana Kerja PGO', 'route' => "{$role}.schedule", 'query' => ['work_type' => 'pgo']],
+                ['key' => 'planning.schedule', 'label' => 'Notulensi Rapat', 'route' => "{$role}.schedule", 'query' => ['work_type' => 'notulensi-rapat']],
             ],
         ],
         [

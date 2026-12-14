@@ -1,12 +1,12 @@
 @php
-    $requestedWorkType = $workType ?? 'barang';
-    $workType = in_array($requestedWorkType, ['barang', 'jasa', 'capex'], true) ? $requestedWorkType : 'barang';
+    $scheduleView = match ($workType ?? 'barang') {
+        'jasa' => 'modules.schedule-jasa.tabs',
+        'capex' => 'modules.schedule-capex.tabs',
+        'fabrikasi' => 'modules.schedule-fabrikasi.index',
+        'pgo' => 'modules.schedule-pgo.index',
+        'notulensi-rapat' => 'modules.schedule-notulensi-rapat.index',
+        default => 'modules.schedule-barang.tabs',
+    };
 @endphp
 
-@if ($workType === 'barang')
-    @include('modules.schedule-barang.tabs')
-@elseif ($workType === 'jasa')
-    @include('modules.schedule-jasa.tabs')
-@else
-    @include('modules.schedule-capex.tabs')
-@endif
+@include($scheduleView)

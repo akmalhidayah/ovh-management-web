@@ -3,6 +3,9 @@
     $workTypeLabel = match ($workType) {
         'jasa' => 'Rencana Kerja Jasa',
         'capex' => 'Rencana Kerja Capex',
+        'fabrikasi' => 'Rencana Kerja Fabrikasi',
+        'pgo' => 'Rencana Kerja PGO',
+        'notulensi-rapat' => 'Notulensi Rapat',
         default => 'Rencana Kerja Barang',
     };
 @endphp
