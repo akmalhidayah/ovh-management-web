@@ -16,10 +16,6 @@
 @endpush
 
 <div class="sb" data-sb data-initial-tab="{{ $sbTab }}">
-    <header class="sb-hero" style="--sb-hero-image: url('{{ asset('assets/images/illustrations/bg-login.jpg') }}')">
-        <h1>Rencana Kerja Barang</h1>
-    </header>
-
     <nav class="sb-tabs" role="tablist" aria-label="Navigasi Rencana Kerja Barang">
         @foreach ($sbTabs as $key => $label)
             <button type="button" role="tab" id="sb-tab-{{ $key }}" class="sb-tab"

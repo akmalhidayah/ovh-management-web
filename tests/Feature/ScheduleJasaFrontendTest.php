@@ -15,8 +15,7 @@ class ScheduleJasaFrontendTest extends TestCase
     {
         $this->view('modules.schedule-content', [
             'workType' => 'jasa',
-        ])->assertSeeInOrder([
-            'Rencana Kerja Jasa',
+        ])->assertDontSee('sj-hero', false)->assertSeeInOrder([
             'Dashboard',
             'Disetujui',
             'Dikerjakan PGO &amp; TS',

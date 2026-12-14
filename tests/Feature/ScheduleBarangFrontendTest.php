@@ -13,7 +13,7 @@ class ScheduleBarangFrontendTest extends TestCase
         $this->view('modules.schedule-content', [
             'workType' => 'barang',
             'workTypeLabel' => 'Rencana Kerja Barang',
-        ])->assertSeeInOrder([
+        ])->assertDontSee('sb-hero', false)->assertSeeInOrder([
             'Dashboard',
             'Disetujui',
             'Dibatalkan',

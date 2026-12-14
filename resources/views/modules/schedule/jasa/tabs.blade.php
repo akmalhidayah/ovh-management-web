@@ -17,10 +17,6 @@
 @endpush
 
 <div class="sj" data-sj data-initial-tab="{{ $sjTab }}">
-    <header class="sj-hero" style="--sj-hero-image: url('{{ asset('assets/images/illustrations/bg-login.jpg') }}')">
-        <h1>Rencana Kerja Jasa</h1>
-    </header>
-
     <nav class="sj-tabs" role="tablist" aria-label="Navigasi Rencana Kerja Jasa">
         @foreach ($sjTabs as $key => $label)
             <button type="button" role="tab" id="sj-tab-{{ $key }}" class="sj-tab"

@@ -12,8 +12,7 @@ class ScheduleCapexFrontendTest extends TestCase
         $this->view('modules.schedule-content', [
             'workType' => 'capex',
             'workTypeLabel' => 'Rencana Kerja Capex',
-        ])->assertSeeInOrder([
-            'Rencana Kerja Capex',
+        ])->assertDontSee('sc-hero', false)->assertSeeInOrder([
             'Dashboard',
             'Disetujui',
             'Dibatalkan',

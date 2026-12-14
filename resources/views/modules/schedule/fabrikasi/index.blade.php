@@ -1,1 +1,1 @@
-{{-- Template awal Rencana Kerja Fabrikasi. --}}
+@include('modules.schedule.fabrikasi.tabs')

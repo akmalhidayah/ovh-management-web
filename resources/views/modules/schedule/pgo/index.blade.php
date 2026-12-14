@@ -1,1 +1,1 @@
-{{-- Template awal Rencana Kerja PGO. --}}
+@include('modules.schedule.pgo.tabs')

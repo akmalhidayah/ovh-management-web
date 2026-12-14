@@ -16,10 +16,6 @@
 @endpush
 
 <div class="sc" data-sc data-initial-tab="{{ $scTab }}">
-    <header class="sc-hero" style="--sc-hero-image: url('{{ asset('assets/images/illustrations/bg-login.jpg') }}')">
-        <h1>Rencana Kerja Capex</h1>
-    </header>
-
     <nav class="sc-tabs" role="tablist" aria-label="Navigasi Rencana Kerja Capex">
         @foreach ($scTabs as $key => $label)
             <button type="button" role="tab" id="sc-tab-{{ $key }}" class="sc-tab"
