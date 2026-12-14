@@ -1,0 +1,84 @@
+@php
+    $sj = \App\Support\Schedule\Jasa\PageData::make();
+    $sjTabs = [
+        'dashboard' => 'Dashboard',
+        'disetujui' => 'Disetujui',
+        'intern' => 'Dikerjakan PGO & TS',
+        'dibatalkan' => 'Dibatalkan',
+        'rekap' => 'Rekap Ajuan',
+        'anggaran' => 'Rencana Anggaran',
+    ];
+    $requestedTab = request()->query('tab', 'dashboard');
+    $sjTab = is_string($requestedTab) && array_key_exists($requestedTab, $sjTabs) ? $requestedTab : 'dashboard';
+@endphp
+
+@push('styles')
+    <link href="{{ asset('assets/css/schedule/jasa/schedule.css') }}?v={{ filemtime(public_path('assets/css/schedule/jasa/schedule.css')) }}" rel="stylesheet">
+@endpush
+
+<div class="sj" data-sj data-initial-tab="{{ $sjTab }}">
+    <header class="sj-hero" style="--sj-hero-image: url('{{ asset('assets/images/illustrations/bg-login.jpg') }}')">
+        <h1>Rencana Kerja Jasa</h1>
+    </header>
+
+    <nav class="sj-tabs" role="tablist" aria-label="Navigasi Rencana Kerja Jasa">
+        @foreach ($sjTabs as $key => $label)
+            <button type="button" role="tab" id="sj-tab-{{ $key }}" class="sj-tab"
+                    aria-selected="{{ $sjTab === $key ? 'true' : 'false' }}" aria-controls="sj-panel-{{ $key }}"
+                    tabindex="{{ $sjTab === $key ? 0 : -1 }}" data-sj-tab="{{ $key }}">{{ $label }}</button>
+        @endforeach
+    </nav>
+
+    <div class="sj-filter">
+        <div class="sj-filter-fields">
+            <label class="sj-field">
+                <span>Tahun</span>
+                <select data-sj-year>
+                    @foreach ($sj['years'] as $year)
+                        <option value="{{ $year }}">{{ $year }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="sj-field">
+                <span>Plant</span>
+                <select data-sj-plant>
+                    <option value="">Semua Plant</option>
+                    @foreach ($sj['plants'] as $plant)
+                        <option value="{{ $plant }}">{{ $plant }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="sj-field sj-field--search" data-sj-show="list anggaran" @if ($sjTab === 'dashboard') hidden @endif>
+                <span>Cari</span>
+                <input type="search" data-sj-search placeholder="Unit kerja, pekerjaan, atau proses pengadaan" autocomplete="off">
+            </label>
+        </div>
+        <div class="sj-filter-actions">
+            <span class="sj-updated">Data contoh · <time data-sj-updated>{{ $sj['updatedAt'] }}</time></span>
+            <button type="button" class="sj-btn" data-sj-refresh data-sj-show="dashboard" @if ($sjTab !== 'dashboard') hidden @endif><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Segarkan</button>
+            <button type="button" class="sj-btn" data-sj-add data-sj-show="list" @if (in_array($sjTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Ajuan</button>
+            <button type="button" class="sj-btn" data-sj-budget-open="add" data-sj-show="anggaran" @if ($sjTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambahkan</button>
+        </div>
+    </div>
+
+    @foreach ($sjTabs as $key => $label)
+        <div role="tabpanel" id="sj-panel-{{ $key }}" aria-labelledby="sj-tab-{{ $key }}" data-sj-panel="{{ $key }}" @if ($sjTab !== $key) hidden @endif>
+            @if ($key === 'dashboard')
+                @include('modules.schedule.jasa.dashboard')
+            @elseif ($key === 'anggaran')
+                @include('modules.schedule.jasa.anggaran')
+            @else
+                @include('modules.schedule.jasa.ajuan-list', ['listKey' => $key])
+            @endif
+        </div>
+    @endforeach
+
+    @include('modules.schedule.jasa.modal-edit')
+    @include('modules.schedule.jasa.modal-note')
+    @include('modules.schedule.jasa.modal-anggaran')
+</div>
+
+@push('scripts')
+    <script>window.SJ_DATA = {{ \Illuminate\Support\Js::from($sj) }};</script>
+    <script src="{{ asset('assets/js/schedule/jasa/schedule.js') }}?v={{ filemtime(public_path('assets/js/schedule/jasa/schedule.js')) }}"></script>
+@endpush

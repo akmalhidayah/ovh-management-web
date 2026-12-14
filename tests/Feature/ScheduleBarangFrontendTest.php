@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Support\ScheduleBarangPageData;
+use App\Support\Schedule\Barang\PageData;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -37,7 +37,7 @@ class ScheduleBarangFrontendTest extends TestCase
     {
         request()->query->set('tab', 'anggaran');
 
-        $view = $this->view('modules.schedule-barang.tabs');
+        $view = $this->view('modules.schedule.barang.tabs');
         $view->assertSee('data-initial-tab="anggaran"', false);
 
         $this->assertMatchesRegularExpression('/data-sb-panel="anggaran"\s*>/', (string) $view);
@@ -52,11 +52,11 @@ class ScheduleBarangFrontendTest extends TestCase
 
     public function test_dummy_rows_only_use_known_statuses_and_unique_ids(): void
     {
-        $rows = ScheduleBarangPageData::make()['rows'];
+        $rows = PageData::make()['rows'];
         $statuses = [
-            ScheduleBarangPageData::STATUS_APPROVED,
-            ScheduleBarangPageData::STATUS_PENDING,
-            ScheduleBarangPageData::STATUS_CANCELLED,
+            PageData::STATUS_APPROVED,
+            PageData::STATUS_PENDING,
+            PageData::STATUS_CANCELLED,
         ];
 
         $this->assertNotEmpty($rows);
@@ -68,7 +68,7 @@ class ScheduleBarangFrontendTest extends TestCase
 
     public function test_dummy_budgets_are_unique_by_year_plant_and_unit(): void
     {
-        $data = ScheduleBarangPageData::make();
+        $data = PageData::make();
         $keys = [];
 
         foreach ($data['budgets'] as $budget) {
