@@ -1,26 +1,47 @@
 @php
     $listTitles = ['disetujui' => 'Ajuan Disetujui', 'dibatalkan' => 'Ajuan Dibatalkan', 'rekap' => 'Rekap Ajuan'];
 @endphp
-<section class="sb-card sb-list" data-sb-list="{{ $listKey }}" aria-labelledby="sb-list-title-{{ $listKey }}">
-    <header class="sb-list-head">
-        <h2 id="sb-list-title-{{ $listKey }}">DAFTAR AJUAN BARANG</h2>
-        <p>Rincian ajuan per unit kerja, spesifikasi dan harga</p>
+<section class="sb-card sb-table-card" data-sb-table="{{ $listKey }}" aria-labelledby="sb-list-title-{{ $listKey }}">
+    <header class="sb-card-head">
+        <div>
+            <h2 id="sb-list-title-{{ $listKey }}">Daftar Ajuan Barang</h2>
+            <p>{{ $listTitles[$listKey] }}</p>
+        </div>
+        <div class="sb-toolbar">
+            @if ($listKey === 'dibatalkan')
+                <span class="sb-total sb-total--cancelled">Total Dibatalkan<strong data-sb-list-stat="cancelled">Rp 0</strong></span>
+            @elseif ($listKey === 'rekap')
+                <div class="sb-detail-totals" data-sb-detail-totals hidden>
+                    <span class="sb-total">Total<strong data-sb-list-stat="requested">Rp 0</strong></span>
+                    <span class="sb-total sb-total--approved">Disetujui<strong data-sb-list-stat="approved">Rp 0</strong></span>
+                    <span class="sb-total sb-total--cancelled">Dibatalkan<strong data-sb-list-stat="cancelled">Rp 0</strong></span>
+                </div>
+                <button type="button" class="sb-btn" data-sb-detail aria-controls="sb-rekap-detail" aria-expanded="false"><i class="bi bi-eye" aria-hidden="true"></i> <span>Tampilkan Rincian</span></button>
+            @endif
+            @include('modules.schedule-barang.actions-export')
+        </div>
     </header>
-    <div class="sb-scroll">
-        <table class="sb-table sb-table--list">
-            <thead>
-                <tr>
-                    <th>NO.</th><th>PLANT</th><th>UNIT KERJA</th><th>DESKRIPSI PROYEK</th><th>NO. AKUN</th><th>SPESIFIKASI</th>
-                    <th class="is-num">QTY</th><th>UOM</th><th class="is-num">HARGA UNIT</th><th class="is-num">TOTAL HARGA</th>
-                    <th>STATUS AJUAN</th><th>NOTE</th><th>EDIT</th>
-                </tr>
-            </thead>
+
+    <div class="sb-scroll" data-sb-summary-table tabindex="0" role="region" aria-label="{{ $listTitles[$listKey] }}">
+        <table class="sb-table sb-table--requests">
+            <thead><tr>
+                <th scope="col">No.</th><th scope="col">Pabrik</th><th scope="col">Unit Kerja</th>
+                <th scope="col">No. Material</th><th scope="col">Short Text Material</th>
+                <th scope="col" class="sb-number">{{ $listKey === 'disetujui' ? 'Qty Disetujui' : 'Qty' }}</th>
+                <th scope="col">UoM</th><th scope="col" class="sb-number">Harga Satuan</th><th scope="col" class="sb-number">Total Harga</th>
+                @if ($listKey === 'rekap')<th scope="col">Status Ajuan</th>@endif
+                @if ($listKey !== 'dibatalkan')<th scope="col">Tahap Ajuan</th>@endif
+                <th scope="col" class="sb-row-actions">Aksi</th>
+            </tr></thead>
             <tbody data-sb-body></tbody>
         </table>
     </div>
+    @if ($listKey === 'rekap')
+        @include('modules.schedule-barang.ajuan-form')
+    @endif
     <p class="sb-empty" data-sb-empty hidden>Tidak ada ajuan yang cocok dengan filter.</p>
-    <footer class="sb-foot">
+    <footer class="sb-table-foot">
         <span data-sb-summary aria-live="polite"></span>
-        <nav class="sb-pager" data-sb-pager aria-label="Pagination {{ $listTitles[$listKey] }}"></nav>
+        <nav class="sb-pager" data-sb-pager aria-label="Halaman {{ $listTitles[$listKey] }}"></nav>
     </footer>
 </section>

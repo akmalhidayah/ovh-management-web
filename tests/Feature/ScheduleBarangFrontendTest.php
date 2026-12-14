@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class ScheduleBarangFrontendTest extends TestCase
 {
-    public function test_barang_schedule_renders_four_tabs_dashboard_and_modals(): void
+    public function test_barang_schedule_renders_five_tabs_dashboard_and_modals(): void
     {
         $this->view('modules.schedule-content', [
             'workType' => 'barang',
@@ -18,17 +18,30 @@ class ScheduleBarangFrontendTest extends TestCase
             'Disetujui',
             'Dibatalkan',
             'Rekap Ajuan',
-            'ANGGARAN',
-            '230,5',
-            'ITEM AJUAN',
-            'PERSENTASE ANGGARAN DISETUJUI',
-            'AJUAN TIAP PABRIK',
-            'REKAP AJUAN UNIT KERJA',
-            'CATATAN',
-            'DAFTAR AJUAN BARANG',
-            'RINCIAN INFORMASI &amp; STATUS',
-            'Overhaul Remark &amp; Note App',
+            'Rencana Anggaran',
+            'Persentase Anggaran',
+            'Catatan Penting',
+            'Ajuan Tiap Pabrik',
+            'Tahap Ajuan',
+            'Rekap Ajuan Unit Kerja',
+            'Daftar Ajuan Barang',
+            'Tampilkan Rincian',
+            'Rencana Anggaran Unit Kerja',
+            'Kelola Ajuan Barang',
+            'Kelola Informasi/Catatan',
+            'Kelola Rencana Anggaran',
         ], false);
+    }
+
+    public function test_budget_tab_can_be_opened_from_the_url(): void
+    {
+        request()->query->set('tab', 'anggaran');
+
+        $view = $this->view('modules.schedule-barang.tabs');
+        $view->assertSee('data-initial-tab="anggaran"', false);
+
+        $this->assertMatchesRegularExpression('/data-sb-panel="anggaran"\s*>/', (string) $view);
+        $this->assertMatchesRegularExpression('/data-sb-panel="dashboard"\s+hidden\s*>/', (string) $view);
     }
 
     public function test_schedule_overview_route_is_removed(): void
@@ -50,6 +63,23 @@ class ScheduleBarangFrontendTest extends TestCase
         $this->assertSame(count($rows), count(array_unique(array_column($rows, 'id'))));
         foreach ($rows as $row) {
             $this->assertContains($row['status'], $statuses);
+        }
+    }
+
+    public function test_dummy_budgets_are_unique_by_year_plant_and_unit(): void
+    {
+        $data = ScheduleBarangPageData::make();
+        $keys = [];
+
+        foreach ($data['budgets'] as $budget) {
+            $key = implode('|', [$budget['year'], $budget['plant'], $budget['unit']]);
+
+            $this->assertArrayNotHasKey($key, $keys);
+            $this->assertContains($budget['year'], $data['years']);
+            $this->assertContains($budget['plant'], $data['plants']);
+            $this->assertGreaterThan(0, $budget['amount']);
+
+            $keys[$key] = true;
         }
     }
 }

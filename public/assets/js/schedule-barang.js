@@ -1,688 +1,826 @@
-/*
- * Rencana Kerja Barang (frontend interaktif, data dummy dari window.SB_DATA).
- * Perubahan hanya hidup di memori halaman; catatan (note) disimpan di localStorage per ajuan.
- * Skrip toleran terhadap elemen yang tidak ada karena dimuat oleh halaman yang dirender server-side.
- */
 (function () {
     'use strict';
 
-    var root = document.querySelector('[data-sb]');
-    if (!root || !window.SB_DATA || !Array.isArray(window.SB_DATA.rows)) {
-        return;
-    }
+    const root = document.querySelector('[data-sb]');
+    const data = window.SB_DATA;
+    if (!root || !Array.isArray(data?.rows)) return;
 
-    var rows = window.SB_DATA.rows;
-    var PAGE_SIZE = { disetujui: 15, dibatalkan: 15, rekap: 15, form: 15 };
-    var RECAP_SIZE = 5;
-    var STATUS_CLASS = { Lanjut: 'is-lanjut', Pending: 'is-pending', Batal: 'is-batal' };
-    var NOTE_CLASS = { 'Selesai': 'is-done', 'In Progress': 'is-progress', 'Pending': 'is-pending', 'Penting': 'is-important' };
-    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-
-    var state = {
-        tab: root.getAttribute('data-initial-tab') || 'dashboard',
-        form: false,
-        year: '2026',
-        plant: '',
-        q: '',
-        pages: { disetujui: 1, dibatalkan: 1, rekap: 1, form: 1, recap: 1 },
-        recapAll: false,
+    const find = (selector, scope = root) => scope.querySelector(selector);
+    const all = (selector, scope = root) => Array.from(scope.querySelectorAll(selector));
+    const rows = data.rows;
+    const budgets = data.budgets;
+    const state = {
+        tab: root.dataset.initialTab,
+        year: find('[data-sb-year]').value,
+        plant: find('[data-sb-plant]').value,
+        search: '',
+        detail: false,
+        stageMode: 'money',
+        pages: {},
         editId: null,
-        noteRowId: null,
-        noteEditId: null,
-        lastFocus: null
+        budgetId: null,
+        noteContext: null,
+        noteId: null,
     };
 
-    /* ---------- util ---------- */
-    function $(sel, ctx) { return (ctx || root).querySelector(sel); }
-    function $$(sel, ctx) { return Array.prototype.slice.call((ctx || root).querySelectorAll(sel)); }
-    function esc(value) {
-        return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
-            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-        });
-    }
-    function money(n) {
-        return Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-    function toast(message, icon) {
-        if (window.Swal) {
-            window.Swal.fire({ toast: true, position: 'top-end', icon: icon || 'success', title: message, timer: 2200, showConfirmButton: false });
-        }
-    }
-    function ask(title, text) {
-        if (window.Swal) {
-            return window.Swal.fire({ title: title, text: text, icon: 'question', showCancelButton: true, confirmButtonText: 'Ya', cancelButtonText: 'Batal' })
-                .then(function (r) { return !!r.isConfirmed; });
-        }
-        return Promise.resolve(window.confirm(text || title));
-    }
-    function pad(n) { return String(n).length < 2 ? '0' + n : String(n); }
-    function nowLabel() {
-        var d = new Date();
-        return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-    }
-    function todayIso() {
-        var d = new Date();
-        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    }
-    function dateLabel(iso) {
-        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
-        return m ? m[3] + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1] : (iso || '-');
-    }
-    function download(filename, content) {
-        var blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 500);
-    }
-    function csvCell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
-    function findRow(id) { return rows.filter(function (r) { return r.id === id; })[0] || null; }
-    function total(r) { return Number(r.qty || 0) * Number(r.price || 0); }
+    const approvalLabels = { Lanjut: 'Disetujui', Pending: 'Menunggu', Batal: 'Dibatalkan' };
+    const approvalStyles = { Lanjut: 'approved', Pending: 'pending', Batal: 'cancelled' };
+    const noteLabels = { Pending: 'Menunggu', 'In Progress': 'Diproses', Selesai: 'Selesai', Penting: 'Penting' };
+    const budgetColumns = [
+        ['unit', 'Unit Kerja'], ['planned', 'Rencana Anggaran'], ['requested', 'Ajuan'],
+        ['requestedPercent', 'Persentase Ajuan'], ['requestedStatus', 'Status Ajuan'],
+        ['approved', 'Disetujui'], ['approvedPercent', 'Persentase Disetujui'], ['approvedStatus', 'Status Disetujui'],
+    ];
+    const detailGroups = [
+        ['BOM', [
+            ['unit', 'Unit Kerja'], ['plant_section', 'Unit Pabrik'], ['plant', 'Pabrik'],
+            ['program', 'Program Kerja'], ['functional_location', 'Lokasi Fungsional'],
+            ['equipment_description', 'Deskripsi Peralatan'], ['equipment_id', 'ID Equipment BOM'],
+            ['qty_bom', 'Qty Equipment'], ['uom_bom', 'UoM'], ['lifetime', 'Umur Pakai (Bulan)'],
+            ['usage_plan', 'Estimasi Pemakaian'], ['mat_group', 'Material Group'],
+            ['mat_group_description', 'Deskripsi Grup'], ['mrp_type', 'MRP'], ['equipment_type', 'Tipe'],
+        ]],
+        ['Spesifikasi Teknis', [
+            ['notification', 'Notifikasi'], ['order', 'Order'], ['reservation', 'No. Reservasi'],
+            ['material_no', 'No. Material'], ['short_text', 'Short Text Material'], ['long_text', 'Long Text Material'],
+            ['qty', 'Qty Kebutuhan'], ['uom', 'UoM'], ['brand_policy', 'Penggunaan Brand'], ['brand_reference', 'Referensi Brand'],
+            ['delivery', 'Pengiriman (Bulan)'], ['warranty', 'Garansi (Bulan)'], ['warranty_type', 'Jenis Garansi'],
+            ['coo', 'Bukti Asal Barang'], ['documents', 'Kelengkapan Dokumen'], ['drawing', 'Drawing / Foto'],
+        ]],
+        ['Harga Perkiraan Perancang', [
+            ['po_ref', 'PO Number'], ['po_date', 'Tanggal PO'], ['price', 'Harga Satuan'], ['link', 'Tautan Pembelian'],
+        ]],
+        ['Total Rencana Anggaran', [['qty', 'Qty'], ['total', 'Harga Total']]],
+        ['Evaluasi', [
+            ['bom_status', 'Status BOM'], ['material_category', 'Kategori Material'], ['qty_approved', 'Qty Disetujui'],
+            ['price_approved', 'Harga Satuan Disetujui'], ['approvedTotal', 'Harga Total Disetujui'],
+            ['status', 'Status Ajuan'], ['stage', 'Tahap Ajuan'], ['category', 'Kategori Ajuan'], ['evaluation_note', 'Catatan Evaluasi'],
+        ]],
+    ];
+    const amountFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
+    const compactFormatter = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
+    const dateFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' });
+    const timestampFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+    const currencyFields = new Set(['price', 'total', 'price_approved', 'approvedTotal']);
+    const detailWidths = {
+        unit: 10, program: 12, short_text: 12, long_text: 15, mat_group_description: 9,
+        equipment_description: 9, evaluation_note: 13, coo: 9, documents: 10,
+    };
 
-    /* ---------- filter ---------- */
-    function matches(r) {
-        if (String(r.year) !== state.year) { return false; }
-        if (state.plant && r.plant !== state.plant) { return false; }
-        if (!state.q) { return true; }
-        var hay = [r.unit, r.project, r.account, r.spec, r.status, r.plant].join(' ').toLowerCase();
-        return hay.indexOf(state.q) !== -1;
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        })[char]);
     }
+
+    const money = value => 'Rp ' + amountFormatter.format(value);
+    const compactMoney = value => 'Rp ' + compactFormatter.format(value);
+    const sum = (items, value) => items.reduce((result, item) => result + value(item), 0);
+    const total = row => Number(row.qty || 0) * Number(row.price || 0);
+    const approvedTotal = row => row.status === 'Lanjut' && !row.draft
+        ? Number(row.qty_approved || 0) * Number(row.price_approved ?? row.price ?? 0)
+        : 0;
+    const ratio = (num, den) => den > 0 ? num / den * 100 : 0;
+    const percent = value => amountFormatter.format(Math.round(value * 10) / 10) + '%';
+    const statusLabel = row => row.draft ? 'Draf' : approvalLabels[row.status];
+    const unitKey = (plant, unit) => JSON.stringify([plant, unit.trim().toLocaleLowerCase('id-ID')]);
+    const newId = prefix => prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
+    const detailColumns = detailGroups.flatMap(([, columns]) => columns);
+
+    function statusPill(label, style) {
+        return '<span class="sb-pill sb-pill--' + style + '">' + escapeHtml(label) + '</span>';
+    }
+
+    function actionButton(attribute, id, icon, label, appearance = '') {
+        return '<button type="button" class="sb-icon-btn ' + appearance + '" ' + attribute + '="' + escapeHtml(id) +
+            '" aria-label="' + escapeHtml(label) + '" title="' + escapeHtml(label) + '"><i class="bi bi-' + icon + '" aria-hidden="true"></i></button>';
+    }
+
+    function periodMatches(item) {
+        return String(item.year) === state.year && (!state.plant || item.plant === state.plant);
+    }
+
     function listFor(key) {
-        return rows.filter(function (r) {
-            if (!matches(r)) { return false; }
-            if (key === 'disetujui') { return r.status === 'Lanjut'; }
-            if (key === 'dibatalkan') { return r.status === 'Batal'; }
-            return true;
+        const requestedStatus = { disetujui: 'Lanjut', dibatalkan: 'Batal' }[key];
+        return rows.filter(row => {
+            if (!periodMatches(row) || (requestedStatus && (row.draft || row.status !== requestedStatus))) return false;
+            const text = [row.unit, row.plant, row.short_text, row.material_no, row.program, statusLabel(row), row.stage];
+            return text.join(' ').toLowerCase().includes(state.search);
         });
     }
 
-    /* ---------- pager ---------- */
-    function renderPager(nav, totalItems, page, size, onChange) {
-        if (!nav) { return; }
-        var pages = Math.max(1, Math.ceil(totalItems / size));
-        var html = '<button type="button" data-page="' + (page - 1) + '" aria-label="Sebelumnya"' + (page <= 1 ? ' disabled' : '') + '><i class="bi bi-chevron-left"></i></button>';
-        for (var p = 1; p <= pages; p++) {
-            if (pages > 7 && p !== 1 && p !== pages && Math.abs(p - page) > 1) {
-                if (p === 2 || p === pages - 1) { html += '<span class="sb-pager-gap">…</span>'; }
-                continue;
-            }
-            html += '<button type="button" data-page="' + p + '"' + (p === page ? ' class="is-active" aria-current="page"' : '') + '>' + p + '</button>';
-        }
-        html += '<button type="button" data-page="' + (page + 1) + '" aria-label="Berikutnya"' + (page >= pages ? ' disabled' : '') + '><i class="bi bi-chevron-right"></i></button>';
-        nav.innerHTML = html;
-        nav.onclick = function (e) {
-            var btn = e.target.closest('button[data-page]');
-            if (!btn || btn.disabled) { return; }
-            onChange(Number(btn.getAttribute('data-page')));
+    function renderPage(key, items, body, controls, renderRow, size = 15) {
+        if (!body) return;
+        const max = Math.max(1, Math.ceil(items.length / size));
+        const page = Math.min(state.pages[key] || 1, max);
+        state.pages[key] = page;
+        const start = (page - 1) * size;
+        const slice = items.slice(start, start + size);
+        body.innerHTML = slice.map((row, index) => renderRow(row, start + index + 1)).join('');
+        controls.empty.hidden = items.length > 0;
+        controls.summary.textContent = items.length
+            ? 'Menampilkan ' + (start + 1) + '–' + (start + slice.length) + ' dari ' + items.length + ' data'
+            : '0 data';
+        const pages = Array.from({ length: max }, (_, index) => index + 1).filter(number => number === 1 || number === max || Math.abs(number - page) <= 1);
+        const makeButton = (number, label, disabled = false, current = false) =>
+            '<button type="button" data-page="' + number + '"' + (disabled ? ' disabled' : '') +
+            (current ? ' aria-current="page"' : '') + '>' + label + '</button>';
+        controls.pager.innerHTML = makeButton(page - 1, 'Sebelumnya', page === 1) +
+            pages.map((number, index) => (index && number > pages[index - 1] + 1 ? '<span aria-hidden="true">…</span>' : '') + makeButton(number, number, false, number === page)).join('') +
+            makeButton(page + 1, 'Berikutnya', page === max);
+        controls.pager.onclick = event => {
+            const button = event.target.closest('button[data-page]');
+            if (!button || button.disabled) return;
+            state.pages[key] = Number(button.dataset.page);
+            renderPage(key, items, body, controls, renderRow, size);
+            find('[aria-current="page"]', controls.pager)?.focus();
         };
     }
-    function clampPage(key, totalItems, size) {
-        var pages = Math.max(1, Math.ceil(totalItems / size));
-        if (state.pages[key] > pages) { state.pages[key] = pages; }
-        if (state.pages[key] < 1) { state.pages[key] = 1; }
-        return state.pages[key];
-    }
-    function summary(from, to, totalItems, noun) {
-        return totalItems === 0 ? 'Tidak ada data' : 'Menampilkan ' + from + '-' + to + ' dari ' + totalItems + ' ' + noun;
+
+    function tableControls(scope) {
+        return {
+            empty: find('[data-sb-empty]', scope),
+            summary: find('[data-sb-summary]', scope),
+            pager: find('[data-sb-pager]', scope),
+        };
     }
 
-    /* ---------- tabel ajuan ---------- */
-    function noteCount(id) { return loadNotes(id).length; }
+    function requestColumns(key) {
+        const approved = key === 'disetujui';
+        const columns = [
+            ['plant', 'Pabrik'], ['unit', 'Unit Kerja'], ['material_no', 'No. Material'],
+            ['short_text', 'Short Text Material'], [approved ? 'qty_approved' : 'qty', approved ? 'Qty Disetujui' : 'Qty'],
+            ['uom', 'UoM'], [approved ? 'price_approved' : 'price', 'Harga Satuan'], [approved ? 'approvedTotal' : 'total', 'Total Harga'],
+        ];
+        if (key === 'rekap') columns.push(['status', 'Status Ajuan']);
+        if (key !== 'dibatalkan') columns.push(['stage', 'Tahap Ajuan']);
+        return columns;
+    }
 
-    function simpleRow(r, no) {
-        var notes = noteCount(r.id);
-        return '<tr data-id="' + esc(r.id) + '">' +
-            '<td>' + no + '</td>' +
-            '<td><span class="sb-plant-tag">' + esc(r.plant) + '</span></td>' +
-            '<td class="sb-strong">' + esc(r.unit) + '</td>' +
-            '<td class="sb-strong">' + esc(r.project) + '</td>' +
-            '<td class="sb-mono">' + esc(r.account) + '</td>' +
-            '<td class="sb-spec">' + esc(r.spec) + '</td>' +
-            '<td class="is-num sb-strong">' + esc(r.qty) + '</td>' +
-            '<td>' + esc(r.uom) + '</td>' +
-            '<td class="is-num">' + money(r.price) + '</td>' +
-            '<td class="is-num sb-total">' + money(total(r)) + '</td>' +
-            '<td>' + statusBadge(r.status) + '</td>' +
-            '<td>' + noteButton(r, notes) + '</td>' +
-            '<td>' + editButton(r) + '</td></tr>';
+    function requestValue(row, key) {
+        if (key === 'total') return total(row);
+        if (key === 'approvedTotal') return approvedTotal(row);
+        if (key === 'price_approved') return row.price_approved ?? row.price;
+        if (key === 'status') return statusLabel(row);
+        if (key === 'stage' && (row.draft || row.status === 'Batal')) return '';
+        return row[key];
     }
-    function wideRow(r, no) {
-        return '<tr data-id="' + esc(r.id) + '">' +
-            '<td>' + no + '</td>' +
-            '<td><span class="sb-plant-tag">' + esc(r.plant) + '</span></td>' +
-            '<td class="sb-strong">' + esc(r.unit) + '</td>' +
-            '<td>' + esc(r.plant_section) + '</td>' +
-            '<td class="sb-strong">' + esc(r.project) + '</td>' +
-            '<td class="sb-mono">' + esc(r.equipment_id) + '</td>' +
-            '<td class="is-num">' + esc(r.qty_bom) + '</td>' +
-            '<td>' + esc(r.uom_bom) + '</td>' +
-            '<td>' + esc(r.mrp_type) + '</td>' +
-            '<td>' + esc(r.lifetime) + '</td>' +
-            '<td class="sb-mono">' + esc(r.notification) + '</td>' +
-            '<td class="sb-mono">' + esc(r.order) + '</td>' +
-            '<td class="sb-mono">' + esc(r.reservation) + '</td>' +
-            '<td class="sb-mono">' + esc(r.material_no) + '</td>' +
-            '<td class="sb-mono">' + esc(r.po_ref) + '</td>' +
-            '<td>' + esc(r.po_date) + '</td>' +
-            '<td class="is-num">' + money(r.price) + '</td>' +
-            '<td class="is-num">' + esc(r.qty) + '</td>' +
-            '<td class="is-num sb-total">' + money(total(r)) + '</td>' +
-            '<td>' + esc(r.pic) + '</td>' +
-            '<td class="is-num">' + esc(r.qty_approved) + '</td>' +
-            '<td><span class="sb-bom-tag ' + (r.bom_status === 'OK' ? 'is-ok' : 'is-no') + '">' + esc(r.bom_status) + '</span></td>' +
-            '<td class="sb-evaluation">' + esc(r.evaluation_note) + '</td>' +
-            '<td>' + statusBadge(r.status) + '</td>' +
-            '<td>' + noteButton(r, noteCount(r.id)) + '</td>' +
-            '<td>' + editButton(r) + '</td></tr>';
+
+    function safeLink(value) {
+        try {
+            const url = new URL(value);
+            if (url.protocol === 'http:' || url.protocol === 'https:') return url.href;
+        } catch {
+            return null;
+        }
+        return null;
     }
-    function statusBadge(status) {
-        return '<span class="sb-status ' + (STATUS_CLASS[status] || '') + '">' + esc(status) + '</span>';
-    }
-    function noteButton(r, count) {
-        return '<button type="button" class="sb-icon' + (count ? ' has-notes' : '') + '" data-sb-note-open="' + esc(r.id) + '" aria-label="Catatan ' + esc(r.project) + (count ? ' (' + count + ')' : '') + '"><i class="bi bi-chat-left-text"></i></button>';
-    }
-    function editButton(r) {
-        return '<button type="button" class="sb-icon is-edit" data-sb-edit="' + esc(r.id) + '" aria-label="Edit ' + esc(r.project) + '"><i class="bi bi-pencil-square"></i></button>';
+
+    function renderRequest(row, number, columns, detailed = false) {
+        const material = row.short_text || row.unit;
+        const cells = columns.map(([key]) => {
+            let value = requestValue(row, key);
+            let className = '';
+            if (key === 'status') {
+                return '<td>' + statusPill(value, row.draft ? 'pending' : approvalStyles[row.status]) + '</td>';
+            }
+            if (key === 'stage' && value) return '<td>' + statusPill(value, 'stage') + '</td>';
+            if (currencyFields.has(key)) {
+                value = money(value || 0);
+                className = key === 'total' || key === 'approvedTotal' ? 'sb-number sb-strong' : 'sb-number';
+            } else if (key.startsWith('qty')) {
+                className = 'sb-number';
+            } else if (key === 'plant') {
+                className = 'sb-strong sb-uppercase';
+            } else if (key === 'short_text') {
+                className = 'sb-request-text';
+            }
+            const link = key === 'link' ? safeLink(value) : null;
+            if (link) {
+                return '<td><a href="' + escapeHtml(link) + '" target="_blank" rel="noopener noreferrer">Buka tautan</a></td>';
+            }
+            const text = escapeHtml(value === '' || value == null ? '—' : value);
+            return '<td class="' + className + '">' + (detailed && className.indexOf('sb-number') === -1
+                ? '<span class="sb-detail-cell" title="' + text + '">' + text + '</span>' : text) + '</td>';
+        }).join('');
+        const count = loadNotes(row.id).length;
+        const notes = 'Catatan ' + material + (count ? ' (' + count + ')' : '');
+        return '<tr><td>' + number + '</td>' + cells + '<td class="sb-row-actions"><div>' +
+            actionButton('data-sb-note-open', row.id, count ? 'chat-left-text-fill' : 'chat-left-text', notes) +
+            actionButton('data-sb-edit', row.id, 'pencil', 'Edit ' + material) + '</div></td></tr>';
     }
 
     function renderList(key) {
-        var box = $('[data-sb-list="' + key + '"]');
-        if (!box) { return; }
-        var items = listFor(key === 'form' ? 'rekap' : key);
-        var size = PAGE_SIZE[key];
-        var page = clampPage(key, items.length, size);
-        var start = (page - 1) * size;
-        var slice = items.slice(start, start + size);
-        var tbody = $('[data-sb-body]', box);
-        tbody.innerHTML = slice.map(function (r, i) { return key === 'form' ? wideRow(r, start + i + 1) : simpleRow(r, start + i + 1); }).join('');
-        var empty = $('[data-sb-empty]', box);
-        if (empty) { empty.hidden = items.length !== 0; }
-        var sum = $('[data-sb-summary]', box);
-        if (sum) { sum.textContent = summary(items.length ? start + 1 : 0, start + slice.length, items.length, 'data'); }
-        renderPager($('[data-sb-pager]', box), items.length, page, size, function (p) {
-            state.pages[key] = p;
-            renderList(key);
-        });
-    }
-
-    /* ---------- dashboard ---------- */
-    function renderRecap() {
-        var box = $('[data-sb-recap]');
-        if (!box) { return; }
-        var all = $$('[data-sb-recap-row]', box);
-        var visible = all.filter(function (tr) {
-            var okPlant = !state.plant || tr.getAttribute('data-plant') === state.plant;
-            var okQ = !state.q || tr.getAttribute('data-text').indexOf(state.q) !== -1;
-            return okPlant && okQ;
-        });
-        var size = state.recapAll ? Math.max(visible.length, 1) : RECAP_SIZE;
-        var page = clampPage('recap', visible.length, size);
-        var start = (page - 1) * size;
-        all.forEach(function (tr) { tr.hidden = true; });
-        visible.slice(start, start + size).forEach(function (tr) { tr.hidden = false; });
-        var empty = $('[data-sb-recap-empty]', box);
-        if (empty) { empty.hidden = visible.length !== 0; }
-        var sum = $('[data-sb-recap-summary]', box);
-        if (sum) { sum.textContent = summary(visible.length ? start + 1 : 0, Math.min(start + size, visible.length), visible.length, 'data'); }
-        renderPager($('[data-sb-recap-pager]', box), visible.length, page, size, function (p) {
-            state.pages.recap = p;
-            renderRecap();
-        });
-        var toggle = $('[data-sb-recap-all]', box);
-        if (toggle) { toggle.innerHTML = (state.recapAll ? 'Lihat Ringkas' : 'Lihat Semua') + ' <i class="bi bi-arrow-right" aria-hidden="true"></i>'; }
-        $$('[data-sb-plant-row]').forEach(function (li) {
-            li.classList.toggle('is-dim', !!state.plant && li.getAttribute('data-sb-plant-row') !== state.plant);
-        });
-    }
-
-    /* ---------- tab & mode ---------- */
-    function currentMode() {
-        if (state.tab === 'dashboard') { return 'dashboard'; }
-        return state.tab === 'rekap' && state.form ? 'form' : 'list';
-    }
-    function applyMode() {
-        var mode = currentMode();
-        $$('[data-sb-show]').forEach(function (el) { el.hidden = el.getAttribute('data-sb-show') !== mode; });
-        var list = $('[data-sb-rekap-list]');
-        var form = $('[data-sb-rekap-form]');
-        if (list) { list.hidden = state.form; }
-        if (form) { form.hidden = !state.form; }
-    }
-    function setTab(key, focus) {
-        state.tab = key;
-        if (key !== 'rekap') { state.form = false; }
-        $$('[data-sb-tab]').forEach(function (btn) {
-            var on = btn.getAttribute('data-sb-tab') === key;
-            btn.classList.toggle('is-active', on);
-            btn.setAttribute('aria-selected', on ? 'true' : 'false');
-            btn.tabIndex = on ? 0 : -1;
-            if (on && focus) { btn.focus(); }
-        });
-        $$('[data-sb-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-sb-panel') !== key; });
-        applyMode();
-        renderActive();
-        try {
-            var url = new URL(window.location.href);
-            url.searchParams.set('tab', key);
-            window.history.replaceState(null, '', url.toString());
-        } catch (e) { /* URL API tidak tersedia: abaikan */ }
-    }
-    function renderActive() {
-        if (state.tab === 'dashboard') { renderRecap(); return; }
-        if (state.tab === 'rekap') { renderList(state.form ? 'form' : 'rekap'); return; }
-        renderList(state.tab);
-    }
-    function refreshAll() {
-        renderRecap();
-        ['disetujui', 'dibatalkan', 'rekap', 'form'].forEach(renderList);
-    }
-    function resetPages() {
-        Object.keys(state.pages).forEach(function (k) { state.pages[k] = 1; });
-    }
-
-    /* ---------- modal umum ---------- */
-    function openModal(name, opener) {
-        var modal = $('[data-sb-modal="' + name + '"]');
-        if (!modal) { return null; }
-        state.lastFocus = opener || document.activeElement;
-        modal.hidden = false;
-        document.body.classList.add('sb-modal-open');
-        var first = modal.querySelector('input:not([readonly]):not([type=hidden]), textarea, select, button');
-        if (first) { first.focus(); }
-        return modal;
-    }
-    function closeModal(modal) {
-        if (!modal || modal.hidden) { return; }
-        modal.hidden = true;
-        if (!$('[data-sb-modal]:not([hidden])')) { document.body.classList.remove('sb-modal-open'); }
-        if (state.lastFocus && document.contains(state.lastFocus)) { state.lastFocus.focus(); }
-    }
-    function openModalEl() { return $('[data-sb-modal]:not([hidden])'); }
-
-    /* ---------- modal edit ---------- */
-    var editForm = $('[data-sb-edit-form]');
-    var longText = editForm ? $('[data-sb-longtext]', editForm) : null;
-
-    function field(name) { return editForm.elements[name]; }
-    function setBom(value) {
-        field('bom_status').value = value;
-        $$('[data-bom]', editForm).forEach(function (btn) {
-            btn.setAttribute('aria-pressed', btn.getAttribute('data-bom') === value ? 'true' : 'false');
-        });
-    }
-    function syncTotal() {
-        var qty = Number(field('qty').value) || 0;
-        var price = Number(field('price').value) || 0;
-        field('qty_price').value = qty;
-        field('total').value = money(qty * price);
-    }
-    function openEdit(id, opener) {
-        if (!editForm) { return; }
-        var r = id ? findRow(id) : null;
-        state.editId = r ? r.id : null;
-        editForm.reset();
-        var defaults = { year: state.year, status: 'Pending', bom_status: 'OK', category: 'Critical Sparepart', qty: 1, price: 0, warranty: 12 };
-        Array.prototype.forEach.call(editForm.elements, function (el) {
-            if (!el.name || el.name === 'total' || el.name === 'qty_price') { return; }
-            var value = r ? r[el.name] : defaults[el.name];
-            el.value = value == null ? '' : value;
-        });
-        longText.textContent = r ? (r.long_text || '') : '';
-        setBom(r ? r.bom_status : 'OK');
-        $('[data-sb-edit-mode]').textContent = r ? '(EDIT)' : '(TAMBAH)';
-        $('[data-sb-edit-error]').hidden = true;
-        syncTotal();
-        openModal('edit', opener);
-    }
-    function saveEdit() {
-        var err = $('[data-sb-edit-error]');
-        var unit = field('unit').value.trim();
-        var qty = Number(field('qty').value);
-        var price = Number(field('price').value);
-        var problems = [];
-        if (!unit) { problems.push('Unit Kerja wajib diisi.'); }
-        if (!(qty > 0)) { problems.push('Quantity harus lebih dari 0.'); }
-        if (!(price >= 0) || field('price').value === '') { problems.push('Harga satuan wajib diisi.'); }
-        if (problems.length) {
-            err.textContent = problems.join(' ');
-            err.hidden = false;
-            return;
+        const box = find('[data-sb-table="' + key + '"]');
+        const items = listFor(key);
+        const detailed = key === 'rekap' && state.detail;
+        const totals = {
+            requested: sum(items.filter(row => !row.draft), total),
+            approved: sum(items, approvedTotal),
+            cancelled: sum(items.filter(row => row.status === 'Batal' && !row.draft), total),
+        };
+        all('[data-sb-list-stat]', box).forEach(node => { node.textContent = money(totals[node.dataset.sbListStat]); });
+        if (key === 'rekap') {
+            find('[data-sb-summary-table]', box).hidden = detailed;
+            find('[data-sb-detail-table]', box).hidden = !detailed;
+            find('[data-sb-detail-totals]', box).hidden = !detailed;
+            const toggle = find('[data-sb-detail]', box);
+            toggle.setAttribute('aria-expanded', String(detailed));
+            find('span', toggle).textContent = detailed ? 'Tampilkan Ringkasan' : 'Tampilkan Rincian';
         }
-        var r = state.editId ? findRow(state.editId) : null;
-        var isNew = !r;
-        if (isNew) {
-            r = { id: 'sb-new-' + Date.now(), account: '-', notes: [] };
-            rows.unshift(r);
-        }
-        Array.prototype.forEach.call(editForm.elements, function (el) {
-            if (!el.name || el.name === 'total' || el.name === 'qty_price' || el.name === 'year') { return; }
-            r[el.name] = el.value;
-        });
-        r.year = isNew ? Number(state.year) : r.year;
-        r.qty = qty;
-        r.price = price;
-        r.qty_bom = Number(r.qty_bom) || 0;
-        r.qty_approved = Number(r.qty_approved) || 0;
-        r.long_text = longText.textContent.trim();
-        r.spec = r.short_text || r.spec || '';
-        r.project = r.program || r.project || '-';
-        if (isNew) {
-            r.plant = state.plant || guessPlant(r.plant_section);
-            if (!r.pic) { r.pic = '-'; }
-        }
-        closeModal($('[data-sb-modal="edit"]'));
-        refreshAll();
-        toast(isNew ? 'Ajuan baru ditambahkan (pratinjau).' : 'Perubahan ajuan disimpan (pratinjau).');
-    }
-    function guessPlant(section) {
-        var options = $$('[data-sb-plant] option').map(function (o) { return o.value; }).filter(Boolean);
-        return options.indexOf(section) !== -1 ? section : (options[3] || options[0] || '');
+        const columns = detailed ? detailColumns : requestColumns(key);
+        const body = find(detailed ? '[data-sb-detail-body]' : '[data-sb-body]', box);
+        renderPage(key, items, body, tableControls(box), (row, index) => renderRequest(row, index, columns, detailed));
     }
 
-    /* ---------- modal catatan (localStorage) ---------- */
-    var noteForm = $('[data-sb-note-form]');
-    var noteCache = {};
-
-    function storageKey(id) { return 'sb-notes:' + id; }
-    function loadNotes(id) {
-        if (noteCache[id]) { return noteCache[id]; }
-        var list = null;
-        try {
-            var raw = window.localStorage.getItem(storageKey(id));
-            if (raw) { list = JSON.parse(raw); }
-        } catch (e) { list = null; }
-        if (!Array.isArray(list)) {
-            var r = findRow(id);
-            list = r && Array.isArray(r.notes) ? r.notes.map(function (n) { return Object.assign({}, n); }) : [];
+    function budgetRecap(search = '') {
+        const units = new Map();
+        function getUnit(item) {
+            const key = unitKey(item.plant, item.unit);
+            if (!units.has(key)) units.set(key, { unit: item.unit, plant: item.plant, planned: 0, requested: 0, approved: 0 });
+            return units.get(key);
         }
-        noteCache[id] = list;
-        return list;
-    }
-    function saveNotes(id) {
-        try { window.localStorage.setItem(storageKey(id), JSON.stringify(noteCache[id] || [])); } catch (e) { /* storage penuh/diblok */ }
-    }
-    function noteFilter() {
-        var q = ($('[data-sb-note-search]').value || '').trim().toLowerCase();
-        var st = $('[data-sb-note-filter]').value;
-        return loadNotes(state.noteRowId).filter(function (n) {
-            return (!st || n.status === st) && (!q || (n.text || '').toLowerCase().indexOf(q) !== -1);
+        budgets.filter(periodMatches).forEach(item => { getUnit(item).planned += item.amount; });
+        rows.filter(row => periodMatches(row) && !row.draft).forEach(row => {
+            const unit = getUnit(row);
+            unit.requested += total(row);
+            unit.approved += approvedTotal(row);
         });
+        return Array.from(units.values()).filter(item => (item.unit + ' ' + item.plant).toLowerCase().includes(search));
     }
-    function renderNotes() {
-        var all = loadNotes(state.noteRowId);
-        var shown = noteFilter();
-        var body = $('[data-sb-note-body]');
-        body.innerHTML = shown.map(function (n, i) {
-            var long = (n.text || '').length > 70;
-            return '<tr data-note="' + esc(n.id) + '">' +
-                '<td>' + (i + 1) + '</td>' +
-                '<td class="sb-mono"><i class="bi bi-calendar3" aria-hidden="true"></i> ' + esc(dateLabel(n.date)) + '</td>' +
-                '<td><span class="sb-note-text" data-full="' + esc(n.text) + '">' + esc(long ? n.text.slice(0, 70) + '…' : n.text) + '</span>' +
-                (long ? '<button type="button" class="sb-readmore" data-sb-note-more aria-expanded="false">Read More +</button>' : '') + '</td>' +
-                '<td><span class="sb-note-status ' + (NOTE_CLASS[n.status] || '') + '">' + esc(n.status) + '</span></td>' +
-                '<td class="sb-note-actions">' +
-                '<button type="button" data-sb-note-edit="' + esc(n.id) + '" aria-label="Ubah catatan"><i class="bi bi-pencil-square"></i></button>' +
-                '<button type="button" data-sb-note-del="' + esc(n.id) + '" aria-label="Hapus catatan"><i class="bi bi-trash3"></i></button>' +
-                '<button type="button" class="' + (n.status === 'Selesai' ? 'is-done' : '') + '" data-sb-note-done="' + esc(n.id) + '" aria-label="Tandai selesai" aria-pressed="' + (n.status === 'Selesai') + '"><i class="bi ' + (n.status === 'Selesai' ? 'bi-check-circle-fill' : 'bi-circle') + '"></i></button>' +
-                '</td></tr>';
+
+    function budgetStatus(planned, amount) {
+        if (planned === 0 && amount === 0) return '—';
+        if (planned === 0) return 'Belum Dianggarkan';
+        return amount > planned ? 'Melebihi' : 'Sesuai';
+    }
+
+    function budgetRecord(item) {
+        return {
+            unit: item.unit,
+            planned: money(item.planned),
+            requested: money(item.requested),
+            requestedPercent: item.planned ? percent(ratio(item.requested, item.planned)) : '—',
+            requestedStatus: budgetStatus(item.planned, item.requested),
+            approved: money(item.approved),
+            approvedPercent: item.planned ? percent(ratio(item.approved, item.planned)) : '—',
+            approvedStatus: budgetStatus(item.planned, item.approved),
+        };
+    }
+
+    function renderBudgetRow(item, index) {
+        const values = budgetRecord(item);
+        const status = key => values[key] === '—' ? '—'
+            : statusPill(values[key], values[key] === 'Sesuai' ? 'approved' : (values[key] === 'Melebihi' ? 'cancelled' : 'pending'));
+        return '<tr><td>' + index + '</td><td><strong>' + escapeHtml(item.unit) + '</strong><small class="sb-unit-plant">' + escapeHtml(item.plant) + '</small></td>' +
+            '<td class="sb-number">' + values.planned + '</td><td class="sb-number">' + values.requested + '</td><td class="sb-number">' + values.requestedPercent + '</td>' +
+            '<td>' + status('requestedStatus') + '</td><td class="sb-number sb-strong">' + values.approved + '</td>' +
+            '<td class="sb-number">' + values.approvedPercent + '</td><td>' + status('approvedStatus') + '</td></tr>';
+    }
+
+    function setStats(scope, values) {
+        all('[data-sb-stat]', scope).forEach(node => { node.textContent = values[node.dataset.sbStat]; });
+    }
+
+    function renderBudgetTab() {
+        const panel = find('[data-sb-panel="anggaran"]');
+        const items = budgetRecap(state.search);
+        setStats(panel, {
+            planned: money(sum(items, item => item.planned)),
+            requested: money(sum(items, item => item.requested)),
+            approved: money(sum(items, item => item.approved)),
+        });
+        const box = find('[data-sb-table="anggaran"]', panel);
+        renderPage('anggaran', items, find('[data-sb-body]', box), tableControls(box), renderBudgetRow);
+    }
+
+    function renderDashboard() {
+        const items = rows.filter(row => periodMatches(row) && !row.draft);
+        const planned = sum(budgets.filter(periodMatches), item => item.amount);
+        const requested = sum(items, total);
+        const approved = sum(items, approvedTotal);
+        const approvedPercent = ratio(approved, planned);
+
+        setStats(find('[data-sb-panel="dashboard"]'), {
+            plannedCompact: compactMoney(planned),
+            requestedCompact: compactMoney(requested),
+            approvedCompact: compactMoney(approved),
+            approvedPercent: planned ? percent(approvedPercent) : '—',
+            items: amountFormatter.format(items.length),
+            approvedCount: amountFormatter.format(items.filter(row => row.status === 'Lanjut').length),
+            cancelledCount: amountFormatter.format(items.filter(row => row.status === 'Batal').length),
+        });
+        const donut = find('[data-sb-donut]');
+        donut.style.setProperty('--sb-progress', Math.min(approvedPercent, 100) + '%');
+        donut.setAttribute('aria-label', planned ? 'Persentase anggaran disetujui ' + percent(approvedPercent) : 'Belum ada rencana anggaran');
+
+        const plants = state.plant ? [state.plant] : data.plants;
+        find('[data-sb-plant-total]').textContent = compactMoney(approved);
+        find('[data-sb-plant-body]').innerHTML = plants.map(plant => {
+            const amount = sum(items.filter(row => row.plant === plant), approvedTotal);
+            return '<tr><th scope="row">' + escapeHtml(plant) + '</th><td>' + compactMoney(amount) + '</td><td>' +
+                (approved ? percent(ratio(amount, approved)) : '—') + '</td></tr>';
         }).join('');
-        $('[data-sb-note-empty]').hidden = shown.length !== 0;
-        $('[data-sb-note-total]').textContent = all.length;
-        $('[data-sb-note-donecount]').textContent = all.filter(function (n) { return n.status === 'Selesai'; }).length;
-        $('[data-sb-note-summary]').textContent = 'Menampilkan ' + shown.length + ' dari ' + all.length + ' data catatan';
+
+        const staged = items.filter(row => row.status !== 'Batal' && data.stages.includes(row.stage));
+        const stages = data.stages.map(label => ({ label, value: sum(staged.filter(row => row.stage === label), total) }));
+        const stageTotal = sum(stages, stage => stage.value);
+        const max = Math.max(...stages.map(stage => stage.value), 0);
+        find('[data-sb-stages]').innerHTML = stages.map(stage =>
+            '<li><span>' + escapeHtml(stage.label) + '</span><span class="sb-bar-track" aria-hidden="true"><i style="--sb-width:' +
+            ratio(stage.value, state.stageMode === 'money' ? max : stageTotal) + '%"></i></span><strong>' +
+            (state.stageMode === 'money' ? compactMoney(stage.value) : percent(ratio(stage.value, stageTotal))) + '</strong></li>'
+        ).join('');
+
+        const box = find('[data-sb-table="dashboard"]');
+        renderPage('dashboard', budgetRecap(), find('[data-sb-body]', box), tableControls(box), renderBudgetRow, 5);
+        renderImportantPreview();
     }
-    function resetNoteForm() {
-        state.noteEditId = null;
-        noteForm.reset();
-        noteForm.elements.date.value = todayIso();
-        $('[data-sb-note-form-title]').textContent = 'TAMBAH REMARK BARU';
-        $('[data-sb-note-submit]').textContent = 'Simpan Remark';
-        $('[data-sb-note-cancel]').hidden = true;
-        $('[data-sb-note-error]').hidden = true;
+
+    function renderActive() {
+        if (state.tab === 'dashboard') renderDashboard();
+        else if (state.tab === 'anggaran') renderBudgetTab();
+        else renderList(state.tab);
     }
-    function openNotes(id, opener) {
-        var r = findRow(id);
-        if (!r || !noteForm) { return; }
-        state.noteRowId = id;
-        $('[data-sb-note-context]').textContent = '— ' + r.project;
-        $('[data-sb-note-search]').value = '';
-        $('[data-sb-note-filter]').value = '';
-        resetNoteForm();
-        renderNotes();
-        openModal('note', opener);
+
+    function showTab(key, focus = false) {
+        state.tab = key;
+        const mode = ['dashboard', 'anggaran'].includes(key) ? key : 'list';
+        all('[data-sb-tab]').forEach(button => {
+            const active = button.dataset.sbTab === key;
+            button.setAttribute('aria-selected', String(active));
+            button.tabIndex = active ? 0 : -1;
+            if (active && focus) button.focus();
+        });
+        all('[data-sb-panel]').forEach(panel => { panel.hidden = panel.dataset.sbPanel !== key; });
+        all('[data-sb-show]').forEach(control => { control.hidden = !control.dataset.sbShow.split(' ').includes(mode); });
+        find('[data-sb-search]').placeholder = mode === 'anggaran' ? 'Cari unit kerja atau pabrik' : 'Unit kerja, material, atau status';
+        closeExportMenus();
+        renderActive();
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', key);
+        window.history.replaceState(window.history.state, '', url);
     }
-    function submitNote() {
-        var date = noteForm.elements.date.value;
-        var text = noteForm.elements.text.value.trim();
-        var status = noteForm.elements.status.value;
-        var err = $('[data-sb-note-error]');
-        if (!date || !text) {
-            err.textContent = 'Tanggal dan catatan wajib diisi.';
-            err.hidden = false;
-            return;
-        }
-        var list = loadNotes(state.noteRowId);
-        if (state.noteEditId) {
-            list.forEach(function (n) { if (n.id === state.noteEditId) { n.date = date; n.text = text; n.status = status; } });
+
+    function dialog(name) {
+        return find('[data-sb-modal="' + name + '"]');
+    }
+
+    function openDialog(name) {
+        dialog(name).showModal();
+    }
+
+    const editForm = find('[data-sb-edit-form]');
+    const editField = key => editForm.elements[key];
+    const outputFields = new Set(['year', 'qty_price', 'total', 'approved_total']);
+
+    function syncEditTotals() {
+        const qty = Number(editField('qty').value);
+        const price = Number(editField('price').value);
+        const approvedQuantity = Number(editField('qty_approved').value || qty);
+        const approvedPrice = Number(editField('price_approved').value || price);
+        editField('qty_price').value = amountFormatter.format(qty);
+        editField('total').value = amountFormatter.format(qty * price);
+        editField('approved_total').value = amountFormatter.format(editField('status').value === 'Lanjut' ? approvedQuantity * approvedPrice : 0);
+    }
+
+    function openEdit(id) {
+        const row = rows.find(item => item.id === id);
+        state.editId = row?.id ?? null;
+        const defaults = { year: state.year, plant: state.plant, qty: 1, status: 'Pending', bom_status: 'OK', category: 'Critical Sparepart' };
+        editForm.reset();
+        Array.from(editForm.elements).forEach(field => {
+            if (field.name) field.value = (row ?? defaults)[field.name] ?? '';
+        });
+        find('[data-sb-edit-mode]').textContent = row ? 'Mode Edit Material' : 'Mode Tambah Ajuan';
+        find('[data-sb-draft]').hidden = Boolean(row && row.status !== 'Pending');
+        find('[data-sb-edit-error]').hidden = true;
+        find('[data-sb-drawing-name]').textContent = row?.drawing || '';
+        syncEditTotals();
+        openDialog('edit');
+    }
+
+    function saveEdit(asDraft) {
+        const error = find('[data-sb-edit-error]');
+        const unit = editField('unit').value.trim();
+        const shortText = editField('short_text').value.trim();
+        const qty = Number(editField('qty').value);
+        const approvedQty = Number(editField('qty_approved').value || qty);
+        let message = '';
+        if (!editField('plant').value || !unit) message = 'Isi pabrik dan unit kerja.';
+        else if (!asDraft && !shortText) message = 'Isi deskripsi singkat material.';
+        else if (!asDraft && editField('status').value === 'Lanjut' && approvedQty > qty) message = 'Qty disetujui tidak boleh melebihi qty kebutuhan.';
+        error.textContent = message;
+        error.hidden = !message;
+        if (message) return;
+
+        const previous = rows.find(item => item.id === state.editId);
+        const record = previous ?? { id: newId('sb-new'), year: Number(state.year), notes: [] };
+        Array.from(editForm.elements).forEach(field => {
+            if (field.name && !outputFields.has(field.name)) {
+                record[field.name] = field.type === 'number' ? (field.value === '' ? null : Number(field.value)) : field.value.trim();
+            }
+        });
+        record.draft = asDraft;
+        record.short_text = shortText;
+        record.status = asDraft ? 'Pending' : editField('status').value;
+        record.qty_approved = record.status === 'Lanjut' ? approvedQty : 0;
+        if (record.status === 'Batal') record.bom_status = 'NO';
+        if (find('[data-sb-drawing]').files[0]) record.drawing = find('[data-sb-drawing]').files[0].name;
+        if (!previous) rows.unshift(record);
+        dialog('edit').close();
+        state.pages[state.tab] = 1;
+        if (!listFor(state.tab).includes(record)) {
+            find('[data-sb-search]').value = '';
+            state.search = '';
+            state.pages.rekap = 1;
+            showTab('rekap', true);
         } else {
-            list.push({ id: 'n-' + Date.now(), date: date, status: status, text: text });
+            renderActive();
+            const button = all('[data-sb-panel]:not([hidden]) [data-sb-edit]').find(node => node.dataset.sbEdit === record.id);
+            (button ?? find('[data-sb-add]')).focus({ preventScroll: true });
         }
-        saveNotes(state.noteRowId);
-        toast(state.noteEditId ? 'Remark diperbarui.' : 'Remark ditambahkan.');
+        toast(asDraft ? 'Draf disimpan di halaman ini.' : 'Ajuan disimpan di halaman ini.');
+    }
+
+    function toast(message) {
+        window.Swal?.fire({ toast: true, position: 'top-end', icon: 'success', title: message, timer: 2000, showConfirmButton: false });
+    }
+
+    const budgetForm = find('[data-sb-budget-form]');
+    const budgetYear = find('[data-sb-budget-year]');
+    const budgetSearch = find('[data-sb-budget-search]');
+
+    function managerBudgets() {
+        const query = budgetSearch.value.trim().toLowerCase();
+        return budgets.filter(item => String(item.year) === budgetYear.value && (!state.plant || item.plant === state.plant) &&
+            (item.unit + ' ' + item.plant).toLowerCase().includes(query));
+    }
+
+    function renderBudgetManager() {
+        const items = managerBudgets();
+        find('[data-sb-budget-total]').textContent = money(sum(items, item => item.amount));
+        renderPage('manage-budget', items, find('[data-sb-budget-body]'), {
+            empty: find('[data-sb-budget-empty]'), summary: find('[data-sb-budget-summary]'), pager: find('[data-sb-budget-pager]'),
+        }, (item, index) => '<tr><td>' + index + '</td><td class="sb-strong">' + escapeHtml(item.unit) + '</td><td>' + escapeHtml(item.plant) + '</td>' +
+            '<td class="sb-number sb-strong">' + money(item.amount) + '</td><td><div class="sb-action-group">' +
+            actionButton('data-sb-budget-edit', item.id, 'pencil', 'Edit anggaran ' + item.unit, 'sb-action-edit') +
+            actionButton('data-sb-note-open', 'budget:' + item.id, 'chat-left-text', 'Catatan anggaran ' + item.unit) +
+            actionButton('data-sb-budget-delete', item.id, 'trash3', 'Hapus anggaran ' + item.unit, 'sb-action-delete') + '</div></td></tr>', 8);
+    }
+
+    function setBudgetForm(item = null, show = true) {
+        state.budgetId = item?.id ?? null;
+        budgetForm.hidden = !show;
+        budgetForm.elements.year.value = budgetYear.value;
+        budgetForm.elements.plant.value = item?.plant ?? state.plant;
+        budgetForm.elements.unit.value = item?.unit ?? '';
+        budgetForm.elements.amount.value = item?.amount ?? '';
+        find('[data-sb-budget-form-title]').textContent = item ? 'Edit Anggaran' : 'Tambahkan Anggaran';
+        find('[data-sb-budget-error]').hidden = true;
+    }
+
+    function openBudget(mode) {
+        budgetYear.value = state.year;
+        budgetSearch.value = '';
+        state.pages['manage-budget'] = 1;
+        Array.from(budgetForm.elements.plant.options).forEach(option => {
+            option.disabled = !option.value || Boolean(state.plant && option.value !== state.plant);
+        });
+        find('[data-sb-budget-mode]').textContent = mode === 'add' ? 'Tambah rencana anggaran sesuai unit kerja' : 'Ubah rencana anggaran sesuai unit kerja';
+        setBudgetForm(null, mode === 'add');
+        renderBudgetManager();
+        openDialog('budget');
+    }
+
+    function saveBudget() {
+        const form = budgetForm.elements;
+        const unit = form.unit.value.trim();
+        const plant = form.plant.value;
+        const year = Number(budgetYear.value);
+        const amount = Number(form.amount.value);
+        const existing = budgets.find(item => item.id === state.budgetId);
+        const duplicate = budgets.some(item => item.id !== state.budgetId && item.year === year && unitKey(item.plant, item.unit) === unitKey(plant, unit));
+        const error = find('[data-sb-budget-error]');
+        const message = !unit ? 'Isi nama unit kerja.' : duplicate ? 'Anggaran unit kerja ini sudah ada untuk pabrik dan tahun yang dipilih.' : '';
+        error.textContent = message;
+        error.hidden = !message;
+        if (message) return;
+        if (existing) Object.assign(existing, { year, unit, plant, amount });
+        else budgets.unshift({ id: newId('sb-budget'), year, unit, plant, amount });
+        budgetSearch.value = '';
+        state.pages['manage-budget'] = 1;
+        setBudgetForm();
+        renderBudgetManager();
+        renderActive();
+    }
+
+    const noteForm = find('[data-sb-note-form]');
+    const noteSearch = find('[data-sb-note-search]');
+    const noteCache = new Map();
+
+    function loadNotes(id) {
+        if (noteCache.has(id)) return noteCache.get(id);
+        const defaults = id === 'important' ? data.importantNotes : rows.find(item => item.id === id)?.notes ?? [];
+        let saved;
+        try { saved = JSON.parse(window.localStorage.getItem('sb-notes:' + id)); } catch { saved = null; }
+        const notes = Array.isArray(saved) ? saved : defaults;
+        noteCache.set(id, notes.map(note => ({ ...note })));
+        return noteCache.get(id);
+    }
+
+    function saveNotes(notes) {
+        noteCache.set(state.noteContext, notes);
+        try { window.localStorage.setItem('sb-notes:' + state.noteContext, JSON.stringify(notes)); } catch { /* Catatan tetap tersedia di halaman ini. */ }
+        renderNoteManager();
+        if (dialog('budget').open) renderBudgetManager();
+        renderActive();
+    }
+
+    function latestNotes(notes) {
+        return [...notes].reverse().sort((first, second) => String(second.date).localeCompare(String(first.date)));
+    }
+
+    function matchingNotes() {
+        const query = noteSearch.value.trim().toLowerCase();
+        return latestNotes(loadNotes(state.noteContext)).filter(note => note.text.toLowerCase().includes(query));
+    }
+
+    function renderImportantPreview() {
+        const latest = latestNotes(loadNotes('important'))[0];
+        find('[data-sb-important-preview]').textContent = latest?.text ?? 'Belum ada catatan penting.';
+    }
+
+    function displayDate(value) {
+        const date = new Date(value + 'T00:00:00');
+        return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date);
+    }
+
+    function renderNoteManager() {
+        renderPage('manage-note', matchingNotes(), find('[data-sb-note-body]'), {
+            empty: find('[data-sb-note-empty]'), summary: find('[data-sb-note-summary]'), pager: find('[data-sb-note-pager]'),
+        }, (note, index) => '<tr><td>' + index + '</td><td class="sb-nowrap">' + escapeHtml(displayDate(note.date)) + '</td><td class="sb-note-content">' +
+            escapeHtml(note.text) + '</td><td>' + statusPill(noteLabels[note.status] ?? note.status, note.status === 'Selesai' ? 'approved' : 'pending') +
+            '</td><td><div class="sb-action-group">' +
+            actionButton('data-sb-note-edit', note.id, 'pencil', 'Edit catatan', 'sb-action-edit') +
+            actionButton('data-sb-note-delete', note.id, 'trash3', 'Hapus catatan', 'sb-action-delete') + '</div></td></tr>', 5);
+    }
+
+    function resetNoteForm(note = null) {
+        const date = new Date();
+        const today = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+        state.noteId = note?.id ?? null;
+        noteForm.elements.date.value = note?.date ?? today;
+        noteForm.elements.status.value = note?.status ?? (state.noteContext === 'important' ? 'Penting' : 'Pending');
+        noteForm.elements.text.value = note?.text ?? '';
+        find('[data-sb-note-count]').textContent = noteForm.elements.text.value.length + ' / 500';
+        find('[data-sb-note-form-title]').textContent = note ? 'Edit Catatan' : 'Tambahkan Catatan';
+        find('[data-sb-note-error]').hidden = true;
+    }
+
+    function openNotes(id) {
+        state.noteContext = id;
+        const row = rows.find(item => item.id === id);
+        const budget = budgets.find(item => 'budget:' + item.id === id);
+        find('[data-sb-note-context]').textContent = row?.short_text || budget?.unit || 'Tambahkan informasi atau catatan penting';
+        noteSearch.value = '';
+        state.pages['manage-note'] = 1;
         resetNoteForm();
-        renderNotes();
-        refreshAll();
-    }
-    function noteCsv() {
-        var lines = [['No', 'Tanggal', 'Status', 'Catatan'].map(csvCell).join(',')];
-        noteFilter().forEach(function (n, i) { lines.push([i + 1, n.date, n.status, n.text].map(csvCell).join(',')); });
-        download('catatan-' + state.noteRowId + '.csv', lines.join('\r\n'));
+        renderNoteManager();
+        openDialog('note');
     }
 
-    /* ---------- export tabel ---------- */
-    function exportCsv() {
-        var items = listFor('rekap');
-        var head = ['No', 'Plant', 'Unit Kerja', 'Deskripsi Proyek', 'No. Akun', 'Spesifikasi', 'Qty', 'UoM', 'Harga Unit', 'Total Harga', 'Status Ajuan'];
-        var lines = [head.map(csvCell).join(',')];
-        items.forEach(function (r, i) {
-            lines.push([i + 1, r.plant, r.unit, r.project, r.account, r.spec, r.qty, r.uom, r.price, total(r), r.status].map(csvCell).join(','));
-        });
-        download('rekap-ajuan-barang-' + state.year + '.csv', lines.join('\r\n'));
-        toast('Export dimulai (' + items.length + ' baris).');
+    function submitNote() {
+        const fields = noteForm.elements;
+        const text = fields.text.value.trim();
+        const error = find('[data-sb-note-error]');
+        error.textContent = 'Isi informasi atau catatan.';
+        error.hidden = Boolean(text);
+        if (!text) return;
+        const notes = loadNotes(state.noteContext);
+        const note = { id: state.noteId ?? newId('sb-note'), date: fields.date.value, status: fields.status.value, text };
+        const updated = state.noteId ? notes.map(item => item.id === note.id ? note : item) : [...notes, note];
+        noteSearch.value = '';
+        state.pages['manage-note'] = 1;
+        resetNoteForm();
+        saveNotes(updated);
     }
 
-    /* ---------- event ---------- */
-    root.addEventListener('click', function (e) {
-        var t = e.target;
-        var tab = t.closest('[data-sb-tab]');
-        if (tab) { setTab(tab.getAttribute('data-sb-tab')); return; }
-        var edit = t.closest('[data-sb-edit]');
-        if (edit) { openEdit(edit.getAttribute('data-sb-edit'), edit); return; }
-        var note = t.closest('[data-sb-note-open]');
-        if (note) { openNotes(note.getAttribute('data-sb-note-open'), note); return; }
-        if (t.closest('[data-sb-close]')) { closeModal(t.closest('[data-sb-modal]')); return; }
+    function report(key, useDetail = false) {
+        if (key === 'budget-manager') {
+            return {
+                title: 'Rencana Anggaran Barang ' + budgetYear.value,
+                headers: ['No.', 'Unit Kerja', 'Pabrik', 'Rencana Anggaran (Rp)'],
+                entries: managerBudgets().map((item, index) => [index + 1, item.unit, item.plant, item.amount]),
+            };
+        }
+        if (key === 'notes') {
+            return {
+                title: 'Catatan Rencana Kerja Barang',
+                headers: ['No.', 'Tanggal', 'Informasi / Catatan', 'Status'],
+                entries: matchingNotes().map((note, index) => [index + 1, displayDate(note.date), note.text, noteLabels[note.status] ?? note.status]),
+            };
+        }
+        if (key === 'anggaran') {
+            return {
+                title: 'Rencana Anggaran Unit Kerja ' + state.year,
+                headers: ['No.', 'Pabrik', ...budgetColumns.map(([, label]) => label)],
+                entries: budgetRecap(state.search).map((item, index) => {
+                    const values = budgetRecord(item);
+                    return [index + 1, item.plant, ...budgetColumns.map(([field]) => item[field] ?? values[field])];
+                }),
+            };
+        }
+        const labels = { disetujui: 'Ajuan Barang Disetujui', dibatalkan: 'Ajuan Barang Dibatalkan', rekap: 'Rekap Ajuan Barang' };
+        const columns = useDetail ? detailColumns : requestColumns(key);
+        return {
+            title: labels[key] + ' ' + state.year,
+            headers: ['No.', ...columns.map(([, label]) => label)],
+            entries: listFor(key).map((row, index) => [index + 1, ...columns.map(([field]) => requestValue(row, field))]),
+        };
+    }
 
-        if (t.closest('[data-sb-add]')) { state.form = true; setTab('rekap'); return; }
-        if (t.closest('[data-sb-back]')) { state.form = false; applyMode(); renderActive(); return; }
-        if (t.closest('[data-sb-new]')) { openEdit(null, t.closest('[data-sb-new]')); return; }
-        if (t.closest('[data-sb-export]')) { exportCsv(); return; }
-        if (t.closest('[data-sb-print]')) { window.print(); return; }
-        if (t.closest('[data-sb-import]')) { $('[data-sb-import-input]').click(); return; }
-        if (t.closest('[data-sb-draft]')) { toast('Draft tersimpan (pratinjau).'); return; }
-        if (t.closest('[data-sb-send]')) {
-            var count = listFor('rekap').length;
-            ask('Kirim ajuan?', count + ' ajuan akan dikirim untuk evaluasi (pratinjau).').then(function (ok) { if (ok) { toast('Ajuan dikirim (pratinjau).'); } });
-            return;
-        }
-        if (t.closest('[data-sb-refresh]')) {
-            var btn = t.closest('[data-sb-refresh]');
-            btn.classList.add('is-spinning');
-            setTimeout(function () {
-                btn.classList.remove('is-spinning');
-                $('[data-sb-updated]').textContent = nowLabel();
-                refreshAll();
-            }, 700);
-            return;
-        }
-        if (t.closest('[data-sb-recap-all]')) { state.recapAll = !state.recapAll; state.pages.recap = 1; renderRecap(); return; }
-        var more = t.closest('[data-sb-readmore]');
-        if (more) {
-            var detail = more.parentNode.querySelector('.sb-note-detail');
-            var open = detail.hidden;
-            detail.hidden = !open;
-            more.setAttribute('aria-expanded', open ? 'true' : 'false');
-            more.innerHTML = (open ? 'Show Less ' : 'Read More ') + '<i class="bi ' + (open ? 'bi-caret-down-fill' : 'bi-caret-right-fill') + '" aria-hidden="true"></i>';
-            return;
-        }
-        var toggle = t.closest('[data-sb-notes-toggle]');
-        if (toggle) {
-            var extras = $$('[data-extra]', toggle.closest('[data-sb-notes]'));
-            var expanded = toggle.getAttribute('data-expanded') === '1';
-            extras.forEach(function (li) { li.hidden = expanded; });
-            toggle.setAttribute('data-expanded', expanded ? '0' : '1');
-            toggle.textContent = expanded
-                ? 'Menampilkan 5 dari ' + toggle.getAttribute('data-total') + ' catatan evaluasi'
-                : 'Menampilkan semua ' + toggle.getAttribute('data-total') + ' catatan evaluasi';
-            return;
-        }
+    function downloadCsv(sheet) {
+        const csvCell = value => {
+            let text = String(value ?? '');
+            if (typeof value === 'string' && /^\s*[=+\-@]/.test(text)) text = "'" + text;
+            return '"' + text.replaceAll('"', '""') + '"';
+        };
+        const content = [sheet.headers, ...sheet.entries].map(line => line.map(csvCell).join(';')).join('\r\n');
+        const url = URL.createObjectURL(new Blob(['\uFEFF', content], { type: 'text/csv;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = sheet.title.toLowerCase().replaceAll(' ', '-') + '.csv';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
 
-        /* edit: bom toggle & toolbar teks */
-        var bom = t.closest('[data-bom]');
-        if (bom) { setBom(bom.getAttribute('data-bom')); return; }
-        var cmd = t.closest('[data-cmd]');
-        if (cmd) {
-            var command = cmd.getAttribute('data-cmd');
-            longText.focus();
-            if (command === 'createLink') {
-                var url = window.prompt('Masukkan URL (https://...)');
-                if (url && /^https?:\/\//i.test(url)) { document.execCommand('createLink', false, url); }
-            } else {
-                document.execCommand(command, false, null);
-            }
-            return;
-        }
+    let clearPrintSheet = null;
 
-        /* catatan */
-        var nEdit = t.closest('[data-sb-note-edit]');
-        if (nEdit) {
-            var n = loadNotes(state.noteRowId).filter(function (x) { return x.id === nEdit.getAttribute('data-sb-note-edit'); })[0];
-            if (n) {
-                state.noteEditId = n.id;
-                noteForm.elements.date.value = n.date;
-                noteForm.elements.status.value = n.status;
-                noteForm.elements.text.value = n.text;
-                $('[data-sb-note-form-title]').textContent = 'UBAH REMARK';
-                $('[data-sb-note-submit]').textContent = 'Perbarui Remark';
-                $('[data-sb-note-cancel]').hidden = false;
-                noteForm.elements.text.focus();
-            }
-            return;
-        }
-        var nDel = t.closest('[data-sb-note-del]');
-        if (nDel) {
-            var delId = nDel.getAttribute('data-sb-note-del');
-            ask('Hapus catatan?', 'Catatan ini akan dihapus dari perangkat ini.').then(function (ok) {
-                if (!ok) { return; }
-                noteCache[state.noteRowId] = loadNotes(state.noteRowId).filter(function (x) { return x.id !== delId; });
-                saveNotes(state.noteRowId);
-                renderNotes();
-                refreshAll();
-            });
-            return;
-        }
-        var nDone = t.closest('[data-sb-note-done]');
-        if (nDone) {
-            var doneId = nDone.getAttribute('data-sb-note-done');
-            loadNotes(state.noteRowId).forEach(function (x) { if (x.id === doneId) { x.status = x.status === 'Selesai' ? 'Pending' : 'Selesai'; } });
-            saveNotes(state.noteRowId);
-            renderNotes();
-            return;
-        }
-        var nMore = t.closest('[data-sb-note-more]');
-        if (nMore) {
-            var span = nMore.parentNode.querySelector('.sb-note-text');
-            var expand = nMore.getAttribute('aria-expanded') !== 'true';
-            span.textContent = expand ? span.getAttribute('data-full') : span.getAttribute('data-full').slice(0, 70) + '…';
-            nMore.setAttribute('aria-expanded', expand ? 'true' : 'false');
-            nMore.textContent = expand ? 'Show Less -' : 'Read More +';
-            return;
-        }
-        if (t.closest('[data-sb-note-cancel]')) { resetNoteForm(); return; }
-        if (t.closest('[data-sb-note-export]')) { noteCsv(); return; }
-        if (t.closest('[data-sb-note-print]')) {
-            document.body.classList.add('sb-print-note');
+    function printReport(sheet) {
+        clearPrintSheet?.();
+        const printable = document.createElement('section');
+        printable.className = 'sb-print-sheet';
+        printable.innerHTML = '<h1>' + escapeHtml(sheet.title) + '</h1><p>PT Semen Tonasa · Data contoh</p><table><thead><tr>' +
+            sheet.headers.map(label => '<th scope="col">' + escapeHtml(label) + '</th>').join('') + '</tr></thead><tbody>' +
+            sheet.entries.map(line => '<tr>' + line.map(value => '<td>' + escapeHtml(value ?? '—') + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+        document.body.appendChild(printable);
+        document.body.classList.add('sb-printing');
+        const cleanup = () => {
+            window.removeEventListener('afterprint', cleanup);
+            printable.remove();
+            document.body.classList.remove('sb-printing');
+            clearPrintSheet = null;
+        };
+        clearPrintSheet = cleanup;
+        window.addEventListener('afterprint', cleanup, { once: true });
+        try {
             window.print();
-            setTimeout(function () { document.body.classList.remove('sb-print-note'); }, 300);
+        } catch (error) {
+            cleanup();
+            throw error;
         }
-    });
+    }
 
-    root.addEventListener('keydown', function (e) {
-        var tab = e.target.closest ? e.target.closest('[data-sb-tab]') : null;
-        if (tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-            var tabs = $$('[data-sb-tab]');
-            var idx = tabs.indexOf(tab) + (e.key === 'ArrowRight' ? 1 : -1);
-            var next = tabs[(idx + tabs.length) % tabs.length];
-            setTab(next.getAttribute('data-sb-tab'), true);
-            e.preventDefault();
-        }
-    });
+    function closeExportMenus(except = null) {
+        all('[data-sb-export-menu][open]').forEach(menu => { if (menu !== except) menu.open = false; });
+    }
 
-    document.addEventListener('keydown', function (e) {
-        var modal = openModalEl();
-        if (!modal) { return; }
-        if (e.key === 'Escape') {
-            if (window.Swal && window.Swal.isVisible && window.Swal.isVisible()) { return; }
-            closeModal(modal);
+    root.addEventListener('click', event => {
+        const target = event.target;
+        const button = target.closest('button');
+        if (target instanceof HTMLDialogElement) {
+            const rect = target.getBoundingClientRect();
+            if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) target.close();
             return;
         }
-        if (e.key === 'Tab') {
-            var focusable = $$('a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]):not([readonly]), select, textarea, [contenteditable=true]', modal)
-                .filter(function (el) { return el.offsetParent !== null; });
-            if (!focusable.length) { return; }
-            var first = focusable[0];
-            var last = focusable[focusable.length - 1];
-            if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
-            else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+        if (!button) return;
+
+        if (button.hasAttribute('data-sb-tab')) return showTab(button.dataset.sbTab);
+        if (button.hasAttribute('data-sb-close')) return button.closest('dialog').close();
+        if (button.hasAttribute('data-sb-add')) return openEdit(null);
+        if (button.hasAttribute('data-sb-edit')) return openEdit(button.dataset.sbEdit);
+        if (button.hasAttribute('data-sb-note-open')) return openNotes(button.dataset.sbNoteOpen);
+        if (button.hasAttribute('data-sb-go-budget')) return showTab('anggaran', true);
+        if (button.hasAttribute('data-sb-budget-open')) return openBudget(button.dataset.sbBudgetOpen);
+
+        if (button.hasAttribute('data-sb-refresh')) {
+            find('[data-sb-updated]').textContent = timestampFormatter.format(new Date());
+            renderActive();
+        } else if (button.hasAttribute('data-sb-stage-mode')) {
+            state.stageMode = button.dataset.sbStageMode;
+            all('[data-sb-stage-mode]').forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+            renderDashboard();
+        } else if (button.hasAttribute('data-sb-detail')) {
+            state.detail = !state.detail;
+            state.pages.rekap = 1;
+            renderList('rekap');
+        } else if (button.hasAttribute('data-sb-csv')) {
+            closeExportMenus();
+            downloadCsv(report(state.tab, state.tab === 'rekap' && state.detail));
+        } else if (button.hasAttribute('data-sb-pdf') || button.hasAttribute('data-sb-print')) {
+            closeExportMenus();
+            printReport(report(state.tab));
+        } else if (button.hasAttribute('data-sb-budget-print')) {
+            printReport(report('budget-manager'));
+        } else if (button.hasAttribute('data-sb-note-print')) {
+            printReport(report('notes'));
+        } else if (button.hasAttribute('data-sb-budget-edit')) {
+            const item = budgets.find(item => item.id === button.dataset.sbBudgetEdit);
+            if (!item) return;
+            setBudgetForm(item);
+            budgetForm.elements.amount.focus();
+        } else if (button.hasAttribute('data-sb-budget-delete')) {
+            const index = budgets.findIndex(item => item.id === button.dataset.sbBudgetDelete);
+            if (index < 0 || !window.confirm('Hapus rencana anggaran untuk ' + budgets[index].unit + '?')) return;
+            if (state.budgetId === budgets[index].id) setBudgetForm();
+            budgets.splice(index, 1);
+            renderBudgetManager();
+            renderActive();
+            budgetSearch.focus();
+        } else if (button.hasAttribute('data-sb-note-edit')) {
+            const note = loadNotes(state.noteContext).find(item => item.id === button.dataset.sbNoteEdit);
+            if (!note) return;
+            resetNoteForm(note);
+            noteForm.elements.text.focus();
+        } else if (button.hasAttribute('data-sb-note-delete')) {
+            if (!window.confirm('Hapus catatan ini dari perangkat?')) return;
+            if (state.noteId === button.dataset.sbNoteDelete) resetNoteForm();
+            saveNotes(loadNotes(state.noteContext).filter(note => note.id !== button.dataset.sbNoteDelete));
+            noteSearch.focus();
         }
     });
 
-    $('[data-sb-year]').addEventListener('change', function (e) { state.year = e.target.value; resetPages(); refreshAll(); });
-    $('[data-sb-plant]').addEventListener('change', function (e) { state.plant = e.target.value; resetPages(); refreshAll(); });
-    var searchTimer = null;
-    $('[data-sb-search]').addEventListener('input', function (e) {
-        var value = e.target.value.trim().toLowerCase();
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(function () { state.q = value; resetPages(); refreshAll(); }, 150);
+    document.addEventListener('click', event => closeExportMenus(event.target.closest('[data-sb-export-menu]')));
+    root.addEventListener('keydown', event => {
+        const tab = event.target.closest('[data-sb-tab]');
+        if (event.key === 'Escape') closeExportMenus();
+        if (!tab || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+        const tabs = all('[data-sb-tab]');
+        const index = tabs.indexOf(tab);
+        const position = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+        showTab(tabs[(position + tabs.length) % tabs.length].dataset.sbTab, true);
+        event.preventDefault();
     });
 
-    $('[data-sb-import-input]').addEventListener('change', function (e) {
-        var file = e.target.files && e.target.files[0];
-        if (file) { toast('File "' + file.name + '" dipilih (pratinjau, belum diproses).', 'info'); }
-        e.target.value = '';
+    find('[data-sb-year]').addEventListener('change', event => {
+        state.year = event.target.value;
+        state.pages = {};
+        renderActive();
+    });
+    find('[data-sb-plant]').addEventListener('change', event => {
+        state.plant = event.target.value;
+        state.pages = {};
+        renderActive();
+    });
+    find('[data-sb-search]').addEventListener('input', event => {
+        state.search = event.target.value.trim().toLowerCase();
+        state.pages[state.tab] = 1;
+        renderActive();
     });
 
-    if (editForm) {
-        editForm.addEventListener('submit', function (e) { e.preventDefault(); saveEdit(); });
-        ['qty', 'price'].forEach(function (name) { field(name).addEventListener('input', syncTotal); });
-        $('[data-sb-longtext]', editForm).addEventListener('paste', function (e) {
-            e.preventDefault();
-            var text = (e.clipboardData || window.clipboardData).getData('text');
-            document.execCommand('insertText', false, text);
-        });
-        $$('.sb-rte-bar button', editForm).forEach(function (b) { b.addEventListener('mousedown', function (ev) { ev.preventDefault(); }); });
-    }
-    if (noteForm) {
-        noteForm.addEventListener('submit', function (e) { e.preventDefault(); submitNote(); });
-        $('[data-sb-note-search]').addEventListener('input', renderNotes);
-        $('[data-sb-note-filter]').addEventListener('change', renderNotes);
-    }
+    editForm.addEventListener('submit', event => {
+        event.preventDefault();
+        saveEdit(event.submitter?.hasAttribute('data-sb-draft'));
+    });
+    ['qty', 'price', 'qty_approved', 'price_approved', 'status'].forEach(field => editField(field).addEventListener('input', syncEditTotals));
+    find('[data-sb-drawing]').addEventListener('change', event => {
+        const existing = rows.find(row => row.id === state.editId)?.drawing;
+        find('[data-sb-drawing-name]').textContent = event.target.files[0]?.name ?? existing ?? '';
+    });
+    budgetForm.addEventListener('submit', event => { event.preventDefault(); saveBudget(); });
+    budgetForm.addEventListener('reset', event => { event.preventDefault(); setBudgetForm(); });
+    budgetYear.addEventListener('change', () => {
+        state.pages['manage-budget'] = 1;
+        setBudgetForm(null, !budgetForm.hidden);
+        renderBudgetManager();
+    });
+    budgetSearch.addEventListener('input', () => {
+        state.pages['manage-budget'] = 1;
+        renderBudgetManager();
+    });
+    noteForm.addEventListener('submit', event => { event.preventDefault(); submitNote(); });
+    noteForm.addEventListener('reset', event => { event.preventDefault(); resetNoteForm(); });
+    noteForm.elements.text.addEventListener('input', event => {
+        find('[data-sb-note-count]').textContent = event.target.value.length + ' / 500';
+    });
+    noteSearch.addEventListener('input', () => {
+        state.pages['manage-note'] = 1;
+        renderNoteManager();
+    });
 
-    /* ---------- init ---------- */
-    $$('[data-sb-tab]').forEach(function (btn) { btn.tabIndex = btn.classList.contains('is-active') ? 0 : -1; });
-    applyMode();
-    refreshAll();
+    const detailHead = find('[data-sb-detail-head]');
+    const columnWidth = field => detailWidths[field] ?? (currencyFields.has(field) ? 8.5 : 6.25);
+    const detailWidth = 8 + sum(detailColumns, ([field]) => columnWidth(field));
+    detailHead.closest('table').style.setProperty('--sb-detail-width', detailWidth + 'rem');
+    detailHead.insertAdjacentHTML('beforebegin', '<colgroup><col style="width:3rem"></colgroup>' + detailGroups.map(([, fields]) =>
+        '<colgroup>' + fields.map(([field]) => '<col style="width:' + columnWidth(field) + 'rem">').join('') + '</colgroup>'
+    ).join('') + '<colgroup><col style="width:5rem"></colgroup>');
+    detailHead.innerHTML = '<tr><th rowspan="2" scope="col">No.</th>' +
+        detailGroups.map(([label, fields]) => '<th colspan="' + fields.length + '" scope="colgroup">' + escapeHtml(label) + '</th>').join('') +
+        '<th class="sb-row-actions" rowspan="2" scope="col">Aksi</th></tr><tr>' +
+        detailColumns.map(([, label]) => '<th scope="col">' + escapeHtml(label) + '</th>').join('') + '</tr>';
+    showTab(state.tab);
 })();
