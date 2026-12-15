@@ -13,6 +13,20 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="{{ asset('assets/css/ovh-dashboard.css') }}?v={{ file_exists(public_path('assets/css/ovh-dashboard.css')) ? filemtime(public_path('assets/css/ovh-dashboard.css')) : time() }}" rel="stylesheet">
+    <link href="{{ asset('assets/css/interface-language.css') }}?v={{ filemtime(public_path('assets/css/interface-language.css')) }}" rel="stylesheet">
+    @if (request()->routeIs('admin.dashboard', 'admin.schedule', 'admin.kalender-overhaul', 'admin.qc', 'admin.commissioning', 'admin.template-form-qc.*', 'admin.template-form-commissioning.*'))
+        <script>
+            (() => {
+                const copy = {{ \Illuminate\Support\Js::from(app('translation.loader')->load(app()->getLocale(), '*', '*')) }};
+                window.ovhText = (key, values = {}) => {
+                    const label = Object.hasOwn(copy, key) ? copy[key] : key;
+                    return typeof label === 'string'
+                        ? label.replace(/:([a-zA-Z][a-zA-Z0-9_]*)/g, (match, name) => Object.hasOwn(values, name) ? values[name] : match)
+                        : label;
+                };
+            })();
+        </script>
+    @endif
     @stack('styles')
 </head>
 <body>

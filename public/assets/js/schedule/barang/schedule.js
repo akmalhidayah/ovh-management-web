@@ -1,6 +1,9 @@
 (function () {
     'use strict';
 
+    const t = window.ovhText ?? (label => label);
+    const dateLocale = document.documentElement.lang === 'en' ? 'en-GB' : 'id-ID';
+
     const root = document.querySelector('[data-sb]');
     const data = window.SB_DATA;
     if (!root || !Array.isArray(data?.rows)) return;
@@ -25,11 +28,11 @@
 
     const approvalLabels = { Lanjut: 'Disetujui', Pending: 'Menunggu', Batal: 'Dibatalkan' };
     const approvalStyles = { Lanjut: 'approved', Pending: 'pending', Batal: 'cancelled' };
-    const noteLabels = { Pending: 'Menunggu', 'In Progress': 'Diproses', Selesai: 'Selesai', Penting: 'Penting' };
+    const noteLabels = { Pending: 'Menunggu', 'In Progress': t("Diproses"), Selesai: 'Selesai', Penting: 'Penting' };
     const budgetColumns = [
-        ['unit', 'Unit Kerja'], ['planned', 'Rencana Anggaran'], ['requested', 'Ajuan'],
-        ['requestedPercent', 'Persentase Ajuan'], ['requestedStatus', 'Status Ajuan'],
-        ['approved', 'Disetujui'], ['approvedPercent', 'Persentase Disetujui'], ['approvedStatus', 'Status Disetujui'],
+        ['unit', t("Unit Kerja")], ['planned', t("Rencana Anggaran")], ['requested', t("Ajuan")],
+        ['requestedPercent', t("Persentase Ajuan")], ['requestedStatus', t("Status Ajuan")],
+        ['approved', 'Disetujui'], ['approvedPercent', t("Persentase Disetujui")], ['approvedStatus', t("Status Disetujui")],
     ];
     const detailTable = find('[data-sb-detail-table] table');
     const detailHeaders = all('th[data-sb-detail-field]', detailTable);
@@ -37,8 +40,8 @@
     const amountFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
     const compactFormatter = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
     const billionFormatter = new Intl.NumberFormat('id-ID', { maximumSignificantDigits: 3 });
-    const dateFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' });
-    const timestampFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+    const dateFormatter = new Intl.DateTimeFormat(dateLocale, { dateStyle: 'long' });
+    const timestampFormatter = new Intl.DateTimeFormat(dateLocale, { dateStyle: 'short', timeStyle: 'short' });
     const currencyFields = new Set(['price', 'total', 'price_approved', 'approvedTotal']);
     const detailWidths = {
         unit: 10, program: 12, short_text: 12, long_text: 15, mat_group_description: 9,
@@ -61,12 +64,12 @@
         : 0;
     const ratio = (num, den) => den > 0 ? num / den * 100 : 0;
     const percent = value => amountFormatter.format(Math.round(value * 10) / 10) + '%';
-    const statusLabel = row => row.draft ? 'Draf' : approvalLabels[row.status];
+    const statusLabel = row => row.draft ? t("Draf") : approvalLabels[row.status];
     const unitKey = (plant, unit) => JSON.stringify([plant, unit.trim().toLocaleLowerCase('id-ID')]);
     const newId = prefix => prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
 
     function statusPill(label, style) {
-        return '<span class="sb-pill sb-pill--' + style + '">' + escapeHtml(label) + '</span>';
+        return '<span class="sb-pill sb-pill--' + style + '">' + escapeHtml(t(label ?? '')) + '</span>';
     }
 
     function actionButton(attribute, id, icon, label, appearance = '') {
@@ -82,7 +85,7 @@
         const requestedStatus = { disetujui: 'Lanjut', dibatalkan: 'Batal' }[key];
         return rows.filter(row => {
             if (!periodMatches(row) || (requestedStatus && (row.draft || row.status !== requestedStatus))) return false;
-            const text = [row.unit, row.plant, row.short_text, row.material_no, row.program, statusLabel(row), row.stage];
+            const text = [row.unit, row.plant, row.short_text, row.material_no, row.program, statusLabel(row), t(statusLabel(row)), row.stage, t(row.stage ?? '')];
             return text.join(' ').toLowerCase().includes(state.search);
         });
     }
@@ -97,15 +100,15 @@
         body.innerHTML = slice.map((row, index) => renderRow(row, start + index + 1)).join('');
         controls.empty.hidden = items.length > 0;
         controls.summary.textContent = items.length
-            ? 'Menampilkan ' + (start + 1) + '–' + (start + slice.length) + ' dari ' + items.length + ' data'
-            : '0 data';
+            ? t('Menampilkan :start–:end dari :total data', { start: start + 1, end: start + slice.length, total: items.length })
+            : t("0 data");
         const pages = Array.from({ length: max }, (_, index) => index + 1).filter(number => number === 1 || number === max || Math.abs(number - page) <= 1);
         const makeButton = (number, label, disabled = false, current = false) =>
             '<button type="button" data-page="' + number + '"' + (disabled ? ' disabled' : '') +
             (current ? ' aria-current="page"' : '') + '>' + label + '</button>';
-        controls.pager.innerHTML = makeButton(page - 1, 'Sebelumnya', page === 1) +
+        controls.pager.innerHTML = makeButton(page - 1, t("Sebelumnya"), page === 1) +
             pages.map((number, index) => (index && number > pages[index - 1] + 1 ? '<span aria-hidden="true">…</span>' : '') + makeButton(number, number, false, number === page)).join('') +
-            makeButton(page + 1, 'Berikutnya', page === max);
+            makeButton(page + 1, t("Berikutnya"), page === max);
         controls.pager.onclick = event => {
             const button = event.target.closest('button[data-page]');
             if (!button || button.disabled) return;
@@ -126,12 +129,12 @@
     function requestColumns(key) {
         const approved = key === 'disetujui';
         const columns = [
-            ['plant', 'Pabrik'], ['unit', 'Unit Kerja'], ['material_no', 'No. Material Master'],
-            ['short_text', 'Deskripsi Singkat Material'], [approved ? 'qty_approved' : 'qty', approved ? 'Jumlah Disetujui' : 'Jumlah'],
-            ['uom', 'Satuan'], [approved ? 'price_approved' : 'price', 'Harga Satuan'], [approved ? 'approvedTotal' : 'total', 'Total Harga'],
+            ['plant', 'Pabrik'], ['unit', t("Unit Kerja")], ['material_no', t("No. Material Master")],
+            ['short_text', t("Deskripsi Singkat Material")], [approved ? 'qty_approved' : 'qty', approved ? t("Jumlah Disetujui") : t("Jumlah")],
+            ['uom', t("Satuan")], [approved ? 'price_approved' : 'price', t("Harga Satuan")], [approved ? 'approvedTotal' : 'total', t("Total Harga")],
         ];
-        if (key === 'rekap') columns.push(['status', 'Status Ajuan']);
-        if (key !== 'dibatalkan') columns.push(['stage', 'Tahap Ajuan']);
+        if (key === 'rekap') columns.push(['status', t("Status Ajuan")]);
+        if (key !== 'dibatalkan') columns.push(['stage', t("Tahap Ajuan")]);
         return columns;
     }
 
@@ -202,7 +205,7 @@
             find('[data-sb-detail-totals]', box).hidden = !detailed;
             const toggle = find('[data-sb-detail]', box);
             toggle.setAttribute('aria-expanded', String(detailed));
-            find('span', toggle).textContent = detailed ? 'Tampilkan Ringkasan' : 'Tampilkan Rincian';
+            find('span', toggle).textContent = detailed ? t("Tampilkan Ringkasan") : t("Tampilkan Rincian");
         }
         const columns = detailed ? detailColumns : requestColumns(key);
         const body = find(detailed ? '[data-sb-detail-body]' : '[data-sb-body]', box);
@@ -227,7 +230,7 @@
 
     function budgetStatus(planned, amount) {
         if (planned === 0 && amount === 0) return '—';
-        if (planned === 0) return 'Belum Dianggarkan';
+        if (planned === 0) return t("Belum Dianggarkan");
         return amount > planned ? 'Melebihi' : 'Sesuai';
     }
 
@@ -290,7 +293,7 @@
         });
         const donut = find('[data-sb-donut]');
         donut.style.setProperty('--sb-progress', Math.min(approvedPercent, 100) + '%');
-        donut.setAttribute('aria-label', planned ? 'Persentase anggaran disetujui ' + percent(approvedPercent) : 'Belum ada rencana anggaran');
+        donut.setAttribute('aria-label', planned ? 'Persentase anggaran disetujui ' + percent(approvedPercent) : t("Belum ada rencana anggaran"));
 
         const plants = state.plant ? [state.plant] : data.plants;
         find('[data-sb-plant-total]').textContent = compactMoney(approved);
@@ -305,7 +308,7 @@
         const stageTotal = sum(stages, stage => stage.value);
         const max = Math.max(...stages.map(stage => stage.value), 0);
         find('[data-sb-stages]').innerHTML = stages.map(stage =>
-            '<li><strong class="sb-stage-label">' + escapeHtml(stage.label) + '</strong><span class="sb-bar-track" aria-hidden="true"><i style="--sb-width:' +
+            '<li><strong class="sb-stage-label">' + escapeHtml(t(stage.label)) + '</strong><span class="sb-bar-track" aria-hidden="true"><i style="--sb-width:' +
             ratio(stage.value, state.stageMode === 'money' ? max : stageTotal) + '%"></i></span><strong class="sb-stage-value">' +
             (state.stageMode === 'money' ? compactMoney(stage.value) : percent(ratio(stage.value, stageTotal))) + '</strong></li>'
         ).join('');
@@ -532,7 +535,7 @@
         budgetForm.elements.plant.value = item?.plant ?? state.plant;
         budgetForm.elements.unit.value = item?.unit ?? '';
         budgetForm.elements.amount.value = item?.amount ?? '';
-        find('[data-sb-budget-form-title]').textContent = item ? 'Edit Anggaran' : 'Tambahkan Anggaran';
+        find('[data-sb-budget-form-title]').textContent = item ? t("Edit Anggaran") : t("Tambahkan Anggaran");
         find('[data-sb-budget-error]').hidden = true;
     }
 
@@ -543,7 +546,7 @@
         Array.from(budgetForm.elements.plant.options).forEach(option => {
             option.disabled = !option.value || Boolean(state.plant && option.value !== state.plant);
         });
-        find('[data-sb-budget-mode]').textContent = mode === 'add' ? 'Tambah rencana anggaran sesuai unit kerja' : 'Ubah rencana anggaran sesuai unit kerja';
+        find('[data-sb-budget-mode]').textContent = mode === 'add' ? t("Tambah rencana anggaran sesuai unit kerja") : t("Ubah rencana anggaran sesuai unit kerja");
         setBudgetForm(null, mode === 'add');
         renderBudgetManager();
         openDialog('budget');
@@ -558,7 +561,7 @@
         const existing = budgets.find(item => item.id === state.budgetId);
         const duplicate = budgets.some(item => item.id !== state.budgetId && item.year === year && unitKey(item.plant, item.unit) === unitKey(plant, unit));
         const error = find('[data-sb-budget-error]');
-        const message = !unit ? 'Isi nama unit kerja.' : duplicate ? 'Anggaran unit kerja ini sudah ada untuk pabrik dan tahun yang dipilih.' : '';
+        const message = !unit ? t("Isi nama unit kerja.") : duplicate ? t("Anggaran unit kerja ini sudah ada untuk pabrik dan tahun yang dipilih.") : '';
         error.textContent = message;
         error.hidden = !message;
         if (message) return;
@@ -604,7 +607,7 @@
 
     function renderImportantPreview() {
         const latest = latestNotes(loadNotes('important'))[0];
-        find('[data-sb-important-preview]').textContent = latest?.text ?? 'Belum ada catatan penting.';
+        find('[data-sb-important-preview]').textContent = latest?.text ?? t("Belum ada catatan penting.");
     }
 
     function displayDate(value) {
@@ -618,8 +621,8 @@
         }, (note, index) => '<tr><td>' + index + '</td><td class="sb-nowrap">' + escapeHtml(displayDate(note.date)) + '</td><td class="sb-note-content">' +
             escapeHtml(note.text) + '</td><td>' + statusPill(noteLabels[note.status] ?? note.status, note.status === 'Selesai' ? 'approved' : 'pending') +
             '</td><td><div class="sb-action-group">' +
-            actionButton('data-sb-note-edit', note.id, 'pencil', 'Edit catatan', 'sb-action-edit') +
-            actionButton('data-sb-note-delete', note.id, 'trash3', 'Hapus catatan', 'sb-action-delete') + '</div></td></tr>', 5);
+            actionButton('data-sb-note-edit', note.id, 'pencil', t("Edit catatan"), 'sb-action-edit') +
+            actionButton('data-sb-note-delete', note.id, 'trash3', t("Hapus catatan"), 'sb-action-delete') + '</div></td></tr>', 5);
     }
 
     function resetNoteForm(note = null) {
@@ -630,7 +633,7 @@
         noteForm.elements.status.value = note?.status ?? (state.noteContext === 'important' ? 'Penting' : 'Pending');
         noteForm.elements.text.value = note?.text ?? '';
         find('[data-sb-note-count]').textContent = noteForm.elements.text.value.length + ' / 500';
-        find('[data-sb-note-form-title]').textContent = note ? 'Edit Catatan' : 'Tambahkan Catatan';
+        find('[data-sb-note-form-title]').textContent = note ? t("Edit Catatan") : t("Tambahkan Catatan");
         find('[data-sb-note-error]').hidden = true;
     }
 
@@ -638,7 +641,7 @@
         state.noteContext = id;
         const row = rows.find(item => item.id === id);
         const budget = budgets.find(item => 'budget:' + item.id === id);
-        find('[data-sb-note-context]').textContent = row?.short_text || budget?.unit || 'Tambahkan informasi atau catatan penting';
+        find('[data-sb-note-context]').textContent = row?.short_text || budget?.unit || t("Tambahkan informasi atau catatan penting");
         noteSearch.value = '';
         state.pages['manage-note'] = 1;
         resetNoteForm();
@@ -650,7 +653,7 @@
         const fields = noteForm.elements;
         const text = fields.text.value.trim();
         const error = find('[data-sb-note-error]');
-        error.textContent = 'Isi informasi atau catatan.';
+        error.textContent = t("Isi informasi atau catatan.");
         error.hidden = Boolean(text);
         if (!text) return;
         const notes = loadNotes(state.noteContext);
@@ -666,15 +669,15 @@
         if (key === 'budget-manager') {
             return {
                 title: 'Rencana Anggaran Barang ' + budgetYear.value,
-                headers: ['No.', 'Unit Kerja', 'Pabrik', 'Rencana Anggaran (Rp)'],
+                headers: ['No.', t("Unit Kerja"), 'Pabrik', t("Rencana Anggaran (Rp)")],
                 entries: managerBudgets().map((item, index) => [index + 1, item.unit, item.plant, item.amount]),
             };
         }
         if (key === 'notes') {
             return {
-                title: 'Catatan Rencana Kerja Barang',
-                headers: ['No.', 'Tanggal', 'Informasi / Catatan', 'Status'],
-                entries: matchingNotes().map((note, index) => [index + 1, displayDate(note.date), note.text, noteLabels[note.status] ?? note.status]),
+                title: t("Catatan Rencana Kerja Barang"),
+                headers: ['No.', t("Tanggal"), t("Informasi / Catatan"), 'Status'],
+                entries: matchingNotes().map((note, index) => [index + 1, displayDate(note.date), note.text, t(noteLabels[note.status] ?? note.status)]),
             };
         }
         if (key === 'anggaran') {
@@ -687,7 +690,7 @@
                 }),
             };
         }
-        const labels = { disetujui: 'Ajuan Barang Disetujui', dibatalkan: 'Ajuan Barang Dibatalkan', rekap: 'Rekap Ajuan Barang' };
+        const labels = { disetujui: t("Ajuan Barang Disetujui"), dibatalkan: t("Ajuan Barang Dibatalkan"), rekap: t("Rekap Ajuan Barang") };
         const columns = useDetail ? detailColumns : requestColumns(key);
         return {
             title: labels[key] + ' ' + state.year,
@@ -802,7 +805,7 @@
             resetNoteForm(note);
             noteForm.elements.text.focus();
         } else if (button.hasAttribute('data-sb-note-delete')) {
-            if (!window.confirm('Hapus catatan ini dari perangkat?')) return;
+            if (!window.confirm(t("Hapus catatan ini dari perangkat?"))) return;
             if (state.noteId === button.dataset.sbNoteDelete) resetNoteForm();
             saveNotes(loadNotes(state.noteContext).filter(note => note.id !== button.dataset.sbNoteDelete));
             noteSearch.focus();

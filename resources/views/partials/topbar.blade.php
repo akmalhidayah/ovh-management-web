@@ -64,7 +64,7 @@
                 @endforelse
             </div>
         </div>
-        @include('partials.interface-language', ['buttonClass' => 'topbar-language-btn'])
+        @include('partials.interface-language')
         <div class="dropdown">
             <button class="btn topbar-account-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false"
                 aria-label="{{ __('Menu akun :name', ['name' => $currentUser->name]) }}">

@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Preview Template Form QC')
-@section('page_title', 'Template Form QC')
+@section('title', __('Preview Template Form QC'))
+@section('page_title', __('Template Form QC'))
 
 @section('content')
     @php
@@ -15,7 +15,7 @@
             <p>Preview template QC {{ $template->template_type ? 'dengan struktur terarah' : 'dalam mode '.($template->layout_mode === 'excel_grid' ? 'Excel Grid' : 'Block Based') }}.</p>
         </div>
         <div class="page-actions">
-            <a href="{{ route('admin.template-form-qc.index') }}" class="btn btn-outline-secondary">Kembali</a>
+            <a href="{{ route('admin.template-form-qc.index') }}" class="btn btn-outline-secondary">{{ __('Kembali') }}</a>
             <a href="{{ route('admin.template-form-qc.edit', $template) }}" class="btn btn-outline-primary">
                 <i class="bi bi-pencil me-1"></i>Edit Template
             </a>
@@ -48,7 +48,7 @@
 
         @if ($template->status === 'draft')
             <div class="alert alert-warning">
-                Template ini masih draft. Review dan publish agar bisa digunakan user QC.
+                {{ __('Template ini masih draft. Review dan publish agar bisa digunakan user QC.') }}
             </div>
         @endif
 

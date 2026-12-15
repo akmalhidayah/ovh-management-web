@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Detail Template Form QC')
-@section('page_title', 'Template Form QC')
+@section('title', __('Detail Template Form QC'))
+@section('page_title', __('Template Form QC'))
 
 @section('content')
     @php
@@ -48,7 +48,7 @@
 
     <div class="content-card">
         <div class="card-heading">
-            <h2>Struktur Template</h2>
+            <h2>{{ __('Struktur Template') }}</h2>
             <span class="text-muted small">{{ $template->blocks->count() }} bagian, {{ $template->fields->count() }} item</span>
         </div>
 
@@ -73,12 +73,12 @@
                                                 <span class="badge text-bg-secondary">{{ $field->type }}</span>
                                             </li>
                                         @empty
-                                            <li class="list-group-item text-muted">Tidak ada item khusus.</li>
+                                            <li class="list-group-item text-muted">{{ __('Tidak ada item khusus.') }}</li>
                                         @endforelse
                                     </ul>
                                 </div>
                                 <div class="col-12 col-lg-6">
-                                    <h3 class="h6">Baris Tabel</h3>
+                                    <h3 class="h6">{{ __('Baris Tabel') }}</h3>
                                     <div class="table-responsive">
                                         <table class="table table-sm table-bordered mb-0">
                                             <tbody>
@@ -88,7 +88,7 @@
                                                         <td>{{ implode(' | ', array_filter($row->row_data ?? [])) }}</td>
                                                     </tr>
                                                 @empty
-                                                    <tr><td class="text-muted">Tidak ada row table.</td></tr>
+                                                    <tr><td class="text-muted">{{ __('Tidak ada row table.') }}</td></tr>
                                                 @endforelse
                                             </tbody>
                                         </table>

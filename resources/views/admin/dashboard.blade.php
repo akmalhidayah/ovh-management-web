@@ -1,5 +1,5 @@
 @extends('layouts.dashboard')
-@section('title', 'Dashboard Admin')
+@section('title', __('Dashboard Admin'))
 @section('page_title', 'Dashboard')
 @section('hide_breadcrumb', true)
 @section('content')

@@ -81,7 +81,7 @@
                     </div>
                 </div>
 
-                @include('partials.interface-language', ['buttonClass' => 'inspector-icon-btn'])
+                @include('partials.interface-language')
 
                 <div class="dropdown">
                     <button class="btn inspector-user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">

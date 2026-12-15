@@ -1,6 +1,9 @@
 (function () {
     'use strict';
 
+    const t = window.ovhText ?? (label => label);
+    const dateLocale = document.documentElement.lang === 'en' ? 'en-GB' : 'id-ID';
+
     const root = document.querySelector('[data-sp]');
     const data = window.SP_DATA;
     if (!root || !Array.isArray(data?.rows)) return;
@@ -25,37 +28,37 @@
 
     const approvalLabels = { Lanjut: 'Disetujui', Pending: 'Menunggu', Batal: 'Dibatalkan' };
     const approvalStyles = { Lanjut: 'approved', Pending: 'pending', Batal: 'cancelled' };
-    const noteLabels = { Pending: 'Menunggu', 'In Progress': 'Diproses', Selesai: 'Selesai', Penting: 'Penting' };
+    const noteLabels = { Pending: 'Menunggu', 'In Progress': t("Diproses"), Selesai: 'Selesai', Penting: 'Penting' };
     const budgetColumns = [
-        ['unit', 'Unit Kerja'], ['planned', 'Rencana Anggaran'], ['requested', 'Ajuan'],
-        ['requestedPercent', 'Persentase Ajuan'], ['requestedStatus', 'Status Ajuan'],
-        ['approved', 'Disetujui'], ['approvedPercent', 'Persentase Disetujui'], ['approvedStatus', 'Status Disetujui'],
+        ['unit', t("Unit Kerja")], ['planned', t("Rencana Anggaran")], ['requested', t("Ajuan")],
+        ['requestedPercent', t("Persentase Ajuan")], ['requestedStatus', t("Status Ajuan")],
+        ['approved', 'Disetujui'], ['approvedPercent', t("Persentase Disetujui")], ['approvedStatus', t("Status Disetujui")],
     ];
     const detailGroups = [
-        ['BOM & Lokasi Kerja', [
-            ['plant', 'Pabrik'], ['unit', 'Unit Kerja'], ['plant_section', 'Unit Pabrik'],
-            ['program', 'Program Kerja'], ['functional_location', 'Lokasi Fungsional'],
-            ['equipment_id', 'ID Equipment BOM'], ['mrp_type', 'MRP'], ['usage_plan', 'Estimasi Pemakaian'],
+        [t("BOM & Lokasi Kerja"), [
+            ['plant', 'Pabrik'], ['unit', t("Unit Kerja")], ['plant_section', t("Unit Pabrik")],
+            ['program', t("Program Kerja")], ['functional_location', t("Lokasi Fungsional")],
+            ['equipment_id', 'ID Equipment BOM'], ['mrp_type', 'MRP'], ['usage_plan', t("Estimasi Pemakaian")],
         ]],
-        ['Spesifikasi Teknis PGO', [
-            ['notification', 'Notifikasi'], ['order', 'Order'], ['reservation', 'No. Reservasi'],
-            ['material_no', 'No. Material'], ['short_text', 'Short Text Material / Pekerjaan'],
+        [t("Spesifikasi Teknis PGO"), [
+            ['notification', t("Notifikasi")], ['order', 'Order'], ['reservation', t("No. Reservasi")],
+            ['material_no', t("No. Material")], ['short_text', 'Short Text Material / Pekerjaan'],
             ['long_text', 'Long Text Material'], ['qty', 'Qty'], ['uom', 'UoM'], ['drawing', 'Drawing'],
         ]],
-        ['Sumber Harga & PO', [
-            ['po_ref', 'PO Number'], ['po_date', 'Tanggal PO'], ['price', 'Harga Satuan'], ['total', 'Total Harga'],
+        [t("Sumber Harga & PO"), [
+            ['po_ref', 'PO Number'], ['po_date', t("Tanggal PO")], ['price', t("Harga Satuan")], ['total', t("Total Harga")],
         ]],
-        ['Evaluasi Tim PGO / OVH', [
-            ['pic', 'PIC Evaluator'], ['bom_status', 'Status BOM'], ['qty_approved', 'Qty Disetujui'],
-            ['price_approved', 'Harga Disetujui'], ['approvedTotal', 'Total Disetujui'],
-            ['status', 'Status Ajuan'], ['stage', 'Tahap Ajuan'], ['evaluation_note', 'Catatan Evaluasi'],
+        [t("Evaluasi Tim PGO / OVH"), [
+            ['pic', 'PIC Evaluator'], ['bom_status', t("Status BOM")], ['qty_approved', t("Qty Disetujui")],
+            ['price_approved', t("Harga Disetujui")], ['approvedTotal', t("Total Disetujui")],
+            ['status', t("Status Ajuan")], ['stage', t("Tahap Ajuan")], ['evaluation_note', t("Catatan Evaluasi")],
         ]],
     ];
 
     const amountFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
     const compactFormatter = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
-    const dateFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' });
-    const timestampFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+    const dateFormatter = new Intl.DateTimeFormat(dateLocale, { dateStyle: 'long' });
+    const timestampFormatter = new Intl.DateTimeFormat(dateLocale, { dateStyle: 'short', timeStyle: 'short' });
     const currencyFields = new Set(['price', 'total', 'price_approved', 'approvedTotal']);
     const detailWidths = {
         unit: 11, program: 13, short_text: 14, long_text: 15, evaluation_note: 13,
@@ -76,13 +79,13 @@
         : 0;
     const ratio = (num, den) => den > 0 ? num / den * 100 : 0;
     const percent = value => amountFormatter.format(Math.round(value * 10) / 10) + '%';
-    const statusLabel = row => row.draft ? 'Draf' : (approvalLabels[row.status] ?? row.status);
+    const statusLabel = row => row.draft ? t("Draf") : (approvalLabels[row.status] ?? row.status);
     const unitKey = (plant, unit) => JSON.stringify([plant, unit.trim().toLocaleLowerCase('id-ID')]);
     const newId = prefix => prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
     const detailColumns = detailGroups.flatMap(([, columns]) => columns);
 
     function statusPill(label, style) {
-        return '<span class="sp-pill sp-pill--' + style + '">' + escapeHtml(label) + '</span>';
+        return '<span class="sp-pill sp-pill--' + style + '">' + escapeHtml(t(label ?? '')) + '</span>';
     }
 
     function actionButton(attribute, id, icon, label, appearance = '') {
@@ -114,17 +117,17 @@
         if (controls.empty) controls.empty.hidden = items.length > 0;
         if (controls.summary) {
             controls.summary.textContent = items.length
-                ? 'Menampilkan ' + (start + 1) + '–' + (start + slice.length) + ' dari ' + items.length + ' data'
-                : '0 data';
+                ? t('Menampilkan :start–:end dari :total data', { start: start + 1, end: start + slice.length, total: items.length })
+                : t("0 data");
         }
         if (!controls.pager) return;
         const pages = Array.from({ length: max }, (_, index) => index + 1).filter(number => number === 1 || number === max || Math.abs(number - page) <= 1);
         const makeButton = (number, label, disabled = false, current = false) =>
             '<button type="button" data-page="' + number + '"' + (disabled ? ' disabled' : '') +
             (current ? ' aria-current="page"' : '') + '>' + label + '</button>';
-        controls.pager.innerHTML = makeButton(page - 1, 'Sebelumnya', page === 1) +
+        controls.pager.innerHTML = makeButton(page - 1, t("Sebelumnya"), page === 1) +
             pages.map((number, index) => (index && number > pages[index - 1] + 1 ? '<span aria-hidden="true">…</span>' : '') + makeButton(number, number, false, number === page)).join('') +
-            makeButton(page + 1, 'Berikutnya', page === max);
+            makeButton(page + 1, t("Berikutnya"), page === max);
         controls.pager.onclick = event => {
             const button = event.target.closest('button[data-page]');
             if (!button || button.disabled) return;
@@ -145,14 +148,14 @@
     function requestColumns(key) {
         const approved = key === 'disetujui';
         const columns = [
-            ['plant', 'Pabrik'], ['unit', 'Unit Kerja'], ['notification', 'Notifikasi'],
-            ['material_no', 'No. Material'], ['short_text', 'Short Text Material / Pekerjaan'],
-            [approved ? 'qty_approved' : 'qty', approved ? 'Qty Disetujui' : 'Qty'],
-            ['uom', 'UoM'], [approved ? 'price_approved' : 'price', 'Harga Satuan'],
-            [approved ? 'approvedTotal' : 'total', 'Total Harga'],
+            ['plant', 'Pabrik'], ['unit', t("Unit Kerja")], ['notification', t("Notifikasi")],
+            ['material_no', t("No. Material")], ['short_text', 'Short Text Material / Pekerjaan'],
+            [approved ? 'qty_approved' : 'qty', approved ? t("Qty Disetujui") : 'Qty'],
+            ['uom', 'UoM'], [approved ? 'price_approved' : 'price', t("Harga Satuan")],
+            [approved ? 'approvedTotal' : 'total', t("Total Harga")],
         ];
-        if (key === 'rekap') columns.push(['status', 'Status Ajuan']);
-        if (key !== 'dibatalkan') columns.push(['stage', 'Tahap Ajuan']);
+        if (key === 'rekap') columns.push(['status', t("Status Ajuan")]);
+        if (key !== 'dibatalkan') columns.push(['stage', t("Tahap Ajuan")]);
         return columns;
     }
 
@@ -217,7 +220,7 @@
             if (toggle) {
                 toggle.setAttribute('aria-expanded', String(detailed));
                 const label = find('span', toggle);
-                if (label) label.textContent = detailed ? 'Tampilkan Ringkasan' : 'Tampilkan Rincian';
+                if (label) label.textContent = detailed ? t("Tampilkan Ringkasan") : t("Tampilkan Rincian");
             }
         }
         const columns = detailed ? detailColumns : requestColumns(key);
@@ -243,7 +246,7 @@
 
     function budgetStatus(planned, amount) {
         if (planned === 0 && amount === 0) return '—';
-        if (planned === 0) return 'Belum Dianggarkan';
+        if (planned === 0) return t("Belum Dianggarkan");
         return amount > planned ? 'Melebihi' : 'Sesuai';
     }
 
@@ -309,7 +312,7 @@
         const donut = find('[data-sp-donut]');
         if (donut) {
             donut.style.setProperty('--sp-progress', Math.min(approvedPercent, 100) + '%');
-            donut.setAttribute('aria-label', planned ? 'Persentase anggaran disetujui ' + percent(approvedPercent) : 'Belum ada rencana anggaran');
+            donut.setAttribute('aria-label', planned ? 'Persentase anggaran disetujui ' + percent(approvedPercent) : t("Belum ada rencana anggaran"));
         }
 
         const plants = state.plant ? [state.plant] : data.plants;
@@ -331,7 +334,7 @@
         const stagesEl = find('[data-sp-stages]');
         if (stagesEl) {
             stagesEl.innerHTML = stages.map(stage =>
-                '<li><span>' + escapeHtml(stage.label) + '</span><span class="sp-bar-track" aria-hidden="true"><i style="--sp-width:' +
+                '<li><span>' + escapeHtml(t(stage.label)) + '</span><span class="sp-bar-track" aria-hidden="true"><i style="--sp-width:' +
                 ratio(stage.value, state.stageMode === 'money' ? max : stageTotal) + '%"></i></span><strong>' +
                 (state.stageMode === 'money' ? compactMoney(stage.value) : percent(ratio(stage.value, stageTotal))) + '</strong></li>'
             ).join('');
@@ -413,7 +416,7 @@
         Array.from(editForm.elements).forEach(field => {
             if (field.name) field.value = (row ?? defaults)[field.name] ?? '';
         });
-        if (find('[data-sp-edit-mode]')) find('[data-sp-edit-mode]').textContent = row ? 'Mode Edit PGO' : 'Mode Tambah Ajuan';
+        if (find('[data-sp-edit-mode]')) find('[data-sp-edit-mode]').textContent = row ? t("Mode Edit PGO") : t("Mode Tambah Ajuan");
         if (find('[data-sp-draft]')) find('[data-sp-draft]').hidden = Boolean(row && row.status !== 'Pending');
         if (find('[data-sp-edit-error]')) find('[data-sp-edit-error]').hidden = true;
         if (find('[data-sp-drawing-name]')) find('[data-sp-drawing-name]').textContent = row?.drawing || '';
@@ -433,9 +436,9 @@
         const qty = Number(editField('qty')?.value || 0);
         const approvedQty = Number(editField('qty_approved')?.value || qty);
         let message = '';
-        if (!plant || !unit) message = 'Isi pabrik dan unit kerja.';
-        else if (!asDraft && (!materialNo || !shortText)) message = 'Isi nomor material dan deskripsi pekerjaan PGO.';
-        else if (!asDraft && editField('status')?.value === 'Lanjut' && approvedQty > qty) message = 'Qty disetujui tidak boleh melebihi qty permintaan.';
+        if (!plant || !unit) message = t("Isi pabrik dan unit kerja.");
+        else if (!asDraft && (!materialNo || !shortText)) message = t("Isi nomor material dan deskripsi pekerjaan PGO.");
+        else if (!asDraft && editField('status')?.value === 'Lanjut' && approvedQty > qty) message = t("Qty disetujui tidak boleh melebihi qty permintaan.");
         if (error) {
             error.textContent = message;
             error.hidden = !message;
@@ -475,7 +478,7 @@
             const button = all('[data-sp-panel]:not([hidden]) [data-sp-edit]').find(node => node.dataset.spEdit === record.id);
             (button ?? find('[data-sp-add]'))?.focus({ preventScroll: true });
         }
-        toast(asDraft ? 'Draf disimpan di halaman ini.' : 'Ajuan disimpan di halaman ini.');
+        toast(asDraft ? t("Draf disimpan di halaman ini.") : t("Ajuan disimpan di halaman ini."));
     }
 
     function toast(message) {
@@ -513,7 +516,7 @@
         budgetForm.elements.plant.value = item?.plant ?? state.plant;
         budgetForm.elements.unit.value = item?.unit ?? '';
         budgetForm.elements.amount.value = item?.amount ?? '';
-        if (find('[data-sp-budget-form-title]')) find('[data-sp-budget-form-title]').textContent = item ? 'Edit Anggaran' : 'Tambahkan Anggaran';
+        if (find('[data-sp-budget-form-title]')) find('[data-sp-budget-form-title]').textContent = item ? t("Edit Anggaran") : t("Tambahkan Anggaran");
         if (find('[data-sp-budget-error]')) find('[data-sp-budget-error]').hidden = true;
     }
 
@@ -526,7 +529,7 @@
             option.disabled = !option.value || Boolean(state.plant && option.value !== state.plant);
         });
         if (find('[data-sp-budget-mode]')) {
-            find('[data-sp-budget-mode]').textContent = mode === 'add' ? 'Tambah rencana anggaran sesuai unit kerja' : 'Ubah rencana anggaran sesuai unit kerja';
+            find('[data-sp-budget-mode]').textContent = mode === 'add' ? t("Tambah rencana anggaran sesuai unit kerja") : t("Ubah rencana anggaran sesuai unit kerja");
         }
         setBudgetForm(null, mode === 'add');
         renderBudgetManager();
@@ -543,7 +546,7 @@
         const existing = budgets.find(item => item.id === state.budgetId);
         const duplicate = budgets.some(item => item.id !== state.budgetId && item.year === year && unitKey(item.plant, item.unit) === unitKey(plant, unit));
         const error = find('[data-sp-budget-error]');
-        const message = !unit ? 'Isi nama unit kerja.' : duplicate ? 'Anggaran unit kerja ini sudah ada untuk pabrik dan tahun yang dipilih.' : '';
+        const message = !unit ? t("Isi nama unit kerja.") : duplicate ? t("Anggaran unit kerja ini sudah ada untuk pabrik dan tahun yang dipilih.") : '';
         if (error) {
             error.textContent = message;
             error.hidden = !message;
@@ -593,7 +596,7 @@
         const preview = find('[data-sp-important-preview]');
         if (!preview) return;
         const latest = latestNotes(loadNotes('important'))[0];
-        preview.textContent = latest?.text ?? 'Belum ada catatan penting.';
+        preview.textContent = latest?.text ?? t("Belum ada catatan penting.");
     }
 
     function displayDate(value) {
@@ -607,8 +610,8 @@
         }, (note, index) => '<tr><td>' + index + '</td><td class="sp-nowrap">' + escapeHtml(displayDate(note.date)) + '</td><td class="sp-note-content">' +
             escapeHtml(note.text) + '</td><td>' + statusPill(noteLabels[note.status] ?? note.status, note.status === 'Selesai' ? 'approved' : 'pending') +
             '</td><td><div class="sp-action-group">' +
-            actionButton('data-sp-note-edit', note.id, 'pencil', 'Edit catatan', 'sp-action-edit') +
-            actionButton('data-sp-note-delete', note.id, 'trash3', 'Hapus catatan', 'sp-action-delete') + '</div></td></tr>', 5);
+            actionButton('data-sp-note-edit', note.id, 'pencil', t("Edit catatan"), 'sp-action-edit') +
+            actionButton('data-sp-note-delete', note.id, 'trash3', t("Hapus catatan"), 'sp-action-delete') + '</div></td></tr>', 5);
     }
 
     function resetNoteForm(note = null) {
@@ -620,7 +623,7 @@
         noteForm.elements.status.value = note?.status ?? (state.noteContext === 'important' ? 'Penting' : 'Pending');
         noteForm.elements.text.value = note?.text ?? '';
         if (find('[data-sp-note-count]')) find('[data-sp-note-count]').textContent = noteForm.elements.text.value.length + ' / 500';
-        if (find('[data-sp-note-form-title]')) find('[data-sp-note-form-title]').textContent = note ? 'Edit Catatan' : 'Tambahkan Catatan';
+        if (find('[data-sp-note-form-title]')) find('[data-sp-note-form-title]').textContent = note ? t("Edit Catatan") : t("Tambahkan Catatan");
         if (find('[data-sp-note-error]')) find('[data-sp-note-error]').hidden = true;
     }
 
@@ -629,7 +632,7 @@
         const row = rows.find(item => item.id === id);
         const budget = budgets.find(item => 'budget:' + item.id === id);
         if (find('[data-sp-note-context]')) {
-            find('[data-sp-note-context]').textContent = row?.short_text || budget?.unit || 'Tambahkan informasi atau catatan penting';
+            find('[data-sp-note-context]').textContent = row?.short_text || budget?.unit || t("Tambahkan informasi atau catatan penting");
         }
         if (noteSearch) noteSearch.value = '';
         state.pages['manage-note'] = 1;
@@ -644,7 +647,7 @@
         const text = fields.text.value.trim();
         const error = find('[data-sp-note-error]');
         if (error) {
-            error.textContent = 'Isi informasi atau catatan.';
+            error.textContent = t("Isi informasi atau catatan.");
             error.hidden = Boolean(text);
         }
         if (!text) return;
@@ -661,15 +664,15 @@
         if (key === 'budget-manager') {
             return {
                 title: 'Rencana Anggaran PGO ' + (budgetYear?.value || state.year),
-                headers: ['No.', 'Unit Kerja', 'Pabrik', 'Rencana Anggaran (Rp)'],
+                headers: ['No.', t("Unit Kerja"), 'Pabrik', t("Rencana Anggaran (Rp)")],
                 entries: managerBudgets().map((item, index) => [index + 1, item.unit, item.plant, item.amount]),
             };
         }
         if (key === 'notes') {
             return {
-                title: 'Catatan Rencana Kerja PGO',
-                headers: ['No.', 'Tanggal', 'Informasi / Catatan', 'Status'],
-                entries: matchingNotes().map((note, index) => [index + 1, displayDate(note.date), note.text, noteLabels[note.status] ?? note.status]),
+                title: t("Catatan Rencana Kerja PGO"),
+                headers: ['No.', t("Tanggal"), t("Informasi / Catatan"), 'Status'],
+                entries: matchingNotes().map((note, index) => [index + 1, displayDate(note.date), note.text, t(noteLabels[note.status] ?? note.status)]),
             };
         }
         if (key === 'anggaran') {
@@ -682,10 +685,10 @@
                 }),
             };
         }
-        const labels = { disetujui: 'Ajuan PGO Disetujui', dibatalkan: 'Ajuan PGO Dibatalkan', rekap: 'Rekap Ajuan PGO' };
+        const labels = { disetujui: t("Ajuan PGO Disetujui"), dibatalkan: t("Ajuan PGO Dibatalkan"), rekap: t("Rekap Ajuan PGO") };
         const columns = useDetail ? detailColumns : requestColumns(key);
         return {
-            title: (labels[key] || 'Daftar Ajuan PGO') + ' ' + state.year,
+            title: (labels[key] || t("Daftar Ajuan PGO")) + ' ' + state.year,
             headers: ['No.', ...columns.map(([, label]) => label)],
             entries: listFor(key).map((row, index) => [index + 1, ...columns.map(([field]) => requestValue(row, field))]),
         };
@@ -797,7 +800,7 @@
             resetNoteForm(note);
             noteForm?.elements.text.focus();
         } else if (button.hasAttribute('data-sp-note-delete')) {
-            if (!window.confirm('Hapus catatan ini dari perangkat?')) return;
+            if (!window.confirm(t("Hapus catatan ini dari perangkat?"))) return;
             if (state.noteId === button.dataset.spNoteDelete) resetNoteForm();
             saveNotes(loadNotes(state.noteContext).filter(note => note.id !== button.dataset.spNoteDelete));
             noteSearch?.focus();
@@ -873,7 +876,7 @@
         ).join('') + '<colgroup><col style="width:5rem"></colgroup>');
         detailHead.innerHTML = '<tr><th rowspan="2" scope="col">No.</th>' +
             detailGroups.map(([label, fields]) => '<th colspan="' + fields.length + '" scope="colgroup">' + escapeHtml(label) + '</th>').join('') +
-            '<th class="sp-row-actions" rowspan="2" scope="col">Aksi</th></tr><tr>' +
+            ("<th class=\"sp-row-actions\" rowspan=\"2\" scope=\"col\">" + t("Aksi") + "</th></tr><tr>") +
             detailColumns.map(([, label]) => '<th scope="col">' + escapeHtml(label) + '</th>').join('') + '</tr>';
     }
     showTab(state.tab);

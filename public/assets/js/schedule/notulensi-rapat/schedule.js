@@ -1,6 +1,8 @@
 (function () {
     'use strict';
 
+    const t = window.ovhText ?? (label => label);
+
     const root = document.querySelector('[data-sn]');
     const data = window.SN_DATA;
     if (!root || !Array.isArray(data?.meetings)) return;
@@ -23,7 +25,7 @@
 
     const monthsShort = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
     const monthsLong = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    const daysLong = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const daysLong = [t("Minggu"), 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     const newId = () => 'sn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 
     function escapeHtml(value) {
@@ -70,12 +72,12 @@
             plantLabel: state.plant ? state.plant.toUpperCase() : 'SEMUA PLANT',
             totalMom: String(items.length),
             latestDate: latestParts ? latestParts.dmy : '—',
-            latestTime: latestParts ? (latestParts.dayName + ', ' + (latest.time_start || '16:00')) : 'Belum ada jadwal',
+            latestTime: latestParts ? (latestParts.dayName + ', ' + (latest.time_start || '16:00')) : t("Belum ada jadwal"),
             pdfCount: String(items.length),
         };
         all('[data-sn-stat]').forEach(node => { node.textContent = stats[node.dataset.snStat] ?? ''; });
         const badge = find('[data-sn-plant-badge]');
-        if (badge) badge.textContent = state.plant || 'Semua Plant';
+        if (badge) badge.textContent = state.plant || t("Semua Plant");
 
         const size = 10;
         const max = Math.max(1, Math.ceil(items.length / size));
@@ -109,17 +111,17 @@
         const summary = find('[data-sn-summary]');
         if (summary) {
             summary.textContent = items.length
-                ? 'Menampilkan ' + slice.length + ' dari ' + items.length + ' notulen'
-                : '0 notulen';
+                ? t('Menampilkan :count dari :total notulen', { count: slice.length, total: items.length })
+                : t("0 notulen");
         }
         const pager = find('[data-sn-pager]');
         if (pager) {
             const pages = Array.from({ length: max }, (_, index) => index + 1);
             const makeButton = (number, label, disabled = false, current = false) =>
                 '<button type="button" data-page="' + number + '"' + (disabled ? ' disabled' : '') + (current ? ' aria-current="page"' : '') + '>' + label + '</button>';
-            pager.innerHTML = makeButton(state.page - 1, 'Sebelumnya', state.page === 1) +
+            pager.innerHTML = makeButton(state.page - 1, t("Sebelumnya"), state.page === 1) +
                 pages.map(number => makeButton(number, number, false, number === state.page)).join('') +
-                makeButton(state.page + 1, 'Berikutnya', state.page === max);
+                makeButton(state.page + 1, t("Berikutnya"), state.page === max);
             pager.onclick = event => {
                 const button = event.target.closest('button[data-page]');
                 if (!button || button.disabled) return;
@@ -141,11 +143,11 @@
 
     function renderMomItemsTable(items, startIndex) {
         if (!items.length) {
-            return '<table class="sn-mom-items-table"><thead><tr><th>No</th><th>Deskripsi</th><th>Uraian Masalah</th><th>Tindak Lanjut</th><th>Note</th><th>PIC</th></tr></thead>' +
+            return ("<table class=\"sn-mom-items-table\"><thead><tr><th>No</th><th>" + t("Deskripsi") + "</th><th>" + t("Uraian Masalah") + "</th><th>" + t("Tindak Lanjut") + "</th><th>Note</th><th>PIC</th></tr></thead>") +
                 '<tbody><tr><td colspan="6" style="text-align:center;color:#777">Belum ada butir pembahasan.</td></tr></tbody></table>';
         }
         return '<table class="sn-mom-items-table"><thead><tr>' +
-            '<th>No</th><th>Deskripsi</th><th>Uraian Masalah</th><th>Tindak Lanjut</th><th>Note</th><th>PIC</th>' +
+            ("<th>No</th><th>" + t("Deskripsi") + "</th><th>" + t("Uraian Masalah") + "</th><th>" + t("Tindak Lanjut") + "</th><th>Note</th><th>PIC</th>") +
             '</tr></thead><tbody>' +
             items.map((row, index) =>
                 '<tr>' +
@@ -164,7 +166,7 @@
         return '<div class="sn-mom-frame">' +
             '<div class="sn-mom-frame-head">' + escapeHtml(label) + '</div>' +
             '<div class="sn-mom-frame-body' + (tall ? ' sn-mom-frame-body--tall' : '') + '">' +
-                (src ? '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(label) + '">' : '<span>Belum ada foto</span>') +
+                (src ? '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(label) + '">' : ("<span>" + t("Belum ada foto") + "</span>")) +
             '</div>' +
         '</div>';
     }
@@ -187,13 +189,13 @@
                     '<td colspan="3" class="sn-mom-doc-title">' + escapeHtml(meeting.title) + '</td>' +
                 '</tr>' +
                 '<tr><td class="sn-mom-label">Hari/Tanggal</td><td class="sn-mom-colon">:</td><td>' + escapeHtml(parts.full) + '</td></tr>' +
-                '<tr><td class="sn-mom-label">Pukul</td><td class="sn-mom-colon">:</td><td>' + escapeHtml(meeting.time_label) + '</td></tr>' +
+                ("<tr><td class=\"sn-mom-label\">" + t("Pukul") + "</td><td class=\"sn-mom-colon\">:</td><td>") + escapeHtml(meeting.time_label) + '</td></tr>' +
                 '<tr><td class="sn-mom-label">Tempat</td><td class="sn-mom-colon">:</td><td>' + escapeHtml(meeting.location) + '</td></tr>' +
                 '<tr><td class="sn-mom-label">Agenda</td><td class="sn-mom-colon">:</td><td colspan="2"><ul class="sn-mom-list">' + agendaList + '</ul></td></tr>' +
-                '<tr><td class="sn-mom-label">Pimpinan Rapat</td><td class="sn-mom-colon">:</td><td colspan="2">' + escapeHtml(meeting.leader) + '</td></tr>' +
-                '<tr><td class="sn-mom-label">Notulis</td><td class="sn-mom-colon">:</td><td colspan="2">' + escapeHtml(meeting.secretary) + '</td></tr>' +
+                ("<tr><td class=\"sn-mom-label\">" + t("Pimpinan Rapat") + "</td><td class=\"sn-mom-colon\">:</td><td colspan=\"2\">") + escapeHtml(meeting.leader) + '</td></tr>' +
+                ("<tr><td class=\"sn-mom-label\">" + t("Notulis") + "</td><td class=\"sn-mom-colon\">:</td><td colspan=\"2\">") + escapeHtml(meeting.secretary) + '</td></tr>' +
             '</table>' +
-            '<h3 class="sn-mom-hse-title">Informasi HSE</h3>' +
+            ("<h3 class=\"sn-mom-hse-title\">" + t("Informasi HSE") + "</h3>") +
             '<div class="sn-mom-hse-box"><ul class="sn-mom-list">' + hseList + '</ul></div>' +
             renderMomItemsTable(page1Items, 0) +
             '<span class="sn-mom-page-num">1</span>' +
@@ -214,11 +216,11 @@
             momHeaderHtml() +
             '<h3 class="sn-mom-lampiran-title">LAMPIRAN</h3>' +
             '<section class="sn-mom-attach-sec"><h4>A. Dokumentasi Rapat</h4>' +
-                renderAttachmentFrame('Foto 1', attach.foto1) +
-                renderAttachmentFrame('Foto 2', attach.foto2) +
+                renderAttachmentFrame(t("Foto 1"), attach.foto1) +
+                renderAttachmentFrame(t("Foto 2"), attach.foto2) +
             '</section>' +
             '<section class="sn-mom-attach-sec"><h4>B. Daftar Hadir Rapat</h4>' +
-                renderAttachmentFrame('Foto Daftar Hadir', attach.daftar_hadir, true) +
+                renderAttachmentFrame(t("Foto Daftar Hadir"), attach.daftar_hadir, true) +
             '</section>' +
             '<span class="sn-mom-page-num">3</span>' +
         '</article>';
@@ -235,8 +237,8 @@
         const label = find('[data-sn-preview-page-label]');
         const zoomLabel = find('[data-sn-zoom-label]');
         const stack = find('[data-sn-preview-pages]');
-        if (badge) badge.textContent = 'Halaman ' + state.previewPage + ' / 3';
-        if (label) label.textContent = 'Halaman ' + state.previewPage + ' dari 3';
+        if (badge) badge.textContent = t('Halaman :page / :total', { page: state.previewPage, total: 3 });
+        if (label) label.textContent = t('Halaman :page dari :total', { page: state.previewPage, total: 3 });
         if (zoomLabel) zoomLabel.textContent = state.zoom + '%';
         if (stack) stack.style.transform = 'scale(' + (state.zoom / 100) + ')';
     }
@@ -330,7 +332,7 @@
             title: 'RAPAT KOORDINASI OVERHAUL ' + plantDefault.toUpperCase(),
             description: 'Rapat Koordinasi Overhaul',
             location: 'Ruang Rapat CCR Lantai 2',
-            agenda: ['Progres Overhaul', 'Hal-hal urgent lainnya'],
+            agenda: [t("Progres Overhaul"), t("Hal-hal urgent lainnya")],
             leader: '',
             secretary: '',
             hse: data.defaultHse || [],
@@ -364,7 +366,7 @@
         };
         ['foto1', 'foto2', 'daftar_hadir'].forEach(key => {
             const statusEl = find('[data-sn-photo-status="' + key + '"]');
-            if (statusEl) statusEl.textContent = state.editAttachments[key] ? 'Foto siap ditampilkan di PDF' : 'Belum ada foto';
+            if (statusEl) statusEl.textContent = state.editAttachments[key] ? t("Foto siap ditampilkan di PDF") : t("Belum ada foto");
         });
 
         if (editRowsBody) editRowsBody.innerHTML = '';
@@ -373,7 +375,7 @@
         const heading = find('[data-sn-edit-heading]');
         const meta = find('[data-sn-edit-meta]');
         const error = find('[data-sn-edit-error]');
-        if (heading) heading.textContent = existing ? 'Ubah Notulen Rapat' : 'Tambah Notulen Rapat';
+        if (heading) heading.textContent = existing ? t("Ubah Notulen Rapat") : t("Tambah Notulen Rapat");
         if (meta) {
             const parts = parseDateParts(record.date);
             meta.textContent = record.title + ' · ' + parts.dayName + ', ' + parts.dmy + ' · ' + record.time_label;
@@ -423,11 +425,11 @@
         const error = find('[data-sn-edit-error]');
         let message = '';
         if (!payload.title || !payload.date || !payload.description || !payload.location) {
-            message = 'Lengkapi Judul Rapat, Tanggal, Deskripsi, dan Tempat rapat.';
+            message = t("Lengkapi Judul Rapat, Tanggal, Deskripsi, dan Tempat rapat.");
         } else if (!payload.leader || !payload.secretary) {
-            message = 'Isi nama Pimpinan Rapat dan Notulis.';
+            message = t("Isi nama Pimpinan Rapat dan Notulis.");
         } else if (!payload.agenda.length) {
-            message = 'Isi minimal satu poin Agenda rapat.';
+            message = t("Isi minimal satu poin Agenda rapat.");
         }
         if (error) {
             error.textContent = message;
@@ -447,7 +449,7 @@
         }
         dialog('edit')?.close();
         renderDashboard();
-        window.Swal?.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Notulen rapat disimpan di halaman ini.', timer: 2000, showConfirmButton: false });
+        window.Swal?.fire({ toast: true, position: 'top-end', icon: 'success', title: t("Notulen rapat disimpan di halaman ini."), timer: 2000, showConfirmButton: false });
         if (openPreviewAfter) openPreview(saved);
     }
 

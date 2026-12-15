@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Detail Template Form Commissioning')
-@section('page_title', 'Template Form Commissioning')
+@section('title', __('Detail Template Form Commissioning'))
+@section('page_title', __('Template Form Commissioning'))
 
 @section('content')
     @php
@@ -71,7 +71,7 @@
                             <td>{{ $row['item'] ?? '-' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="2" class="text-muted">Tidak ada item check.</td></tr>
+                        <tr><td colspan="2" class="text-muted">{{ __('Tidak ada item check.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -28,7 +28,7 @@
     $amountFields = ['price', 'total', 'price_approved', 'approvedTotal'];
 @endphp
 
-<div class="sb-scroll" id="sb-rekap-detail" data-sb-detail-table tabindex="0" role="region" aria-label="Rincian lengkap ajuan barang" hidden>
+<div class="sb-scroll" id="sb-rekap-detail" data-sb-detail-table tabindex="0" role="region" aria-label="{{ __('Rincian lengkap ajuan barang') }}" hidden>
     <table class="sb-table sb-table--wide">
         <colgroup><col class="sb-col-index"></colgroup>
         @foreach ($detailGroups as $columns)
@@ -43,15 +43,15 @@
             <tr>
                 <th rowspan="2" scope="col">No.</th>
                 @foreach ($detailGroups as $label => $columns)
-                    <th colspan="{{ count($columns) }}" scope="colgroup">{{ $label }}</th>
+                    <th colspan="{{ count($columns) }}" scope="colgroup">{{ __($label) }}</th>
                 @endforeach
-                <th rowspan="2" scope="col" class="sb-row-note">Catatan</th>
-                <th rowspan="2" scope="col" class="sb-row-edit">Ubah</th>
+                <th rowspan="2" scope="col" class="sb-row-note">{{ __('Catatan') }}</th>
+                <th rowspan="2" scope="col" class="sb-row-edit">{{ __('Ubah') }}</th>
             </tr>
             <tr>
                 @foreach ($detailGroups as $columns)
                     @foreach ($columns as $field => $label)
-                        <th scope="col" data-sb-detail-field="{{ $field }}" @class(['sb-number' => in_array($field, $amountFields, true)])>{{ $label }}</th>
+                        <th scope="col" data-sb-detail-field="{{ $field }}" @class(['sb-number' => in_array($field, $amountFields, true)])>{{ __($label) }}</th>
                     @endforeach
                 @endforeach
             </tr>

@@ -10,14 +10,14 @@
     </a>
     <a href="{{ route($routePrefix.'.edit', $template) }}" class="aqc-action-btn {{ $template->status === 'draft' ? 'aqc-action-btn--primary' : '' }}">
         <i class="bi bi-pencil" aria-hidden="true"></i>
-        <span>{{ $template->status === 'draft' ? 'Review & Rapikan' : 'Review/Edit' }}</span>
+        <span>{{ __($template->status === 'draft' ? 'Review & Rapikan' : 'Review/Edit') }}</span>
     </a>
     <div class="dropdown">
         <button class="aqc-action-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            Lainnya
+            {{ __('Lainnya') }}
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
-            <li><a class="dropdown-item" href="{{ route($routePrefix.'.show', $template) }}">Detail</a></li>
+            <li><a class="dropdown-item" href="{{ route($routePrefix.'.show', $template) }}">{{ __('Detail') }}</a></li>
             <li>
                 <form action="{{ route($routePrefix.'.duplicate', $template) }}" method="POST">
                     @csrf
@@ -29,7 +29,7 @@
                     <form action="{{ route($routePrefix.'.toggle-status', $template) }}" method="POST">
                         @csrf
                         @method('PATCH')
-                        <button type="submit" class="dropdown-item">Nonaktifkan</button>
+                        <button type="submit" class="dropdown-item">{{ __('Nonaktifkan') }}</button>
                     </form>
                 </li>
             @else
@@ -37,16 +37,16 @@
                     <form action="{{ route($routePrefix.'.publish', $template) }}" method="POST">
                         @csrf
                         @method('PATCH')
-                        <button type="submit" class="dropdown-item">Publish / Aktifkan</button>
+                        <button type="submit" class="dropdown-item">{{ __('Publish / Aktifkan') }}</button>
                     </form>
                 </li>
             @endif
             <li><hr class="dropdown-divider"></li>
             <li>
-                <form action="{{ route($routePrefix.'.destroy', $template) }}" method="POST" onsubmit="return confirm('Hapus template ini?')">
+                <form action="{{ route($routePrefix.'.destroy', $template) }}" method="POST" data-confirm-message="{{ __('Hapus template ini?') }}" onsubmit="return confirm(this.dataset.confirmMessage)">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="dropdown-item text-danger">Hapus</button>
+                    <button type="submit" class="dropdown-item text-danger">{{ __('Hapus') }}</button>
                 </form>
             </li>
         </ul>

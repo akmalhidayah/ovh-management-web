@@ -55,7 +55,7 @@
     <div class="content-card mb-3">
         <div class="row g-3">
             <div class="col-12 col-md-4">
-                <label class="form-label">Kode Form</label>
+                <label class="form-label">{{ __('Kode Form') }}</label>
                 <div class="input-group">
                     <span class="input-group-text">QCR-</span>
                     <input type="text" name="code" class="form-control @error('code') is-invalid @enderror" value="{{ $codeManualValue }}" placeholder="BC">
@@ -64,16 +64,16 @@
                 @error('code')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-12 col-md-8">
-                <label class="form-label">Nama Template</label>
-                <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $template->name) }}" required placeholder="Contoh: Standard QCR Penggantian Belt Conveyor">
+                <label class="form-label">{{ __('Nama Template') }}</label>
+                <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $template->name) }}" required placeholder="{{ __('Contoh: Standard QCR Penggantian Belt Conveyor') }}">
                 @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-12 col-md-3">
-                <label class="form-label">Kategori</label>
+                <label class="form-label">{{ __('Kategori') }}</label>
                 <input type="text" name="category" class="form-control" value="{{ old('category', $template->category ?? 'QC') }}" placeholder="QC">
             </div>
             <div class="col-6 col-md-3">
-                <label class="form-label">Versi</label>
+                <label class="form-label">{{ __('Versi') }}</label>
                 <input type="text" name="version" class="form-control" value="{{ old('version', $template->version ?? '1.0') }}">
             </div>
             <div class="col-6 col-md-3">
@@ -85,7 +85,7 @@
                 </select>
             </div>
             <div class="col-12 col-md-3">
-                <label class="form-label">Template Type / Jenis Template</label>
+                <label class="form-label">{{ __('Template Type / Jenis Template') }}</label>
                 <select name="template_type" class="form-select" data-template-type>
                     @foreach ($typeOptions as $value => $label)
                         <option value="{{ $value }}" @selected($selectedType === $value)>{{ $label }}</option>
@@ -93,8 +93,8 @@
                 </select>
             </div>
             <div class="col-12">
-                <label class="form-label">Deskripsi</label>
-                <textarea name="description" rows="3" class="form-control" placeholder="Ringkasan penggunaan template">{{ old('description', $template->description) }}</textarea>
+                <label class="form-label">{{ __('Deskripsi') }}</label>
+                <textarea name="description" rows="3" class="form-control" placeholder="{{ __('Ringkasan penggunaan template') }}">{{ old('description', $template->description) }}</textarea>
             </div>
         </div>
     </div>
@@ -102,7 +102,7 @@
     <div class="content-card mb-3">
         <div class="card-heading">
             <h2>Header</h2>
-            <span class="text-muted small">Terkunci</span>
+            <span class="text-muted small">{{ __('Terkunci') }}</span>
         </div>
         <div class="qc-info-grid">
             @php
@@ -126,11 +126,11 @@
     <div class="content-card" data-general-editor>
         <div class="card-heading align-items-center">
             <div>
-                <h2>Body QC Umum</h2>
-                <div class="text-muted small">Atur row default tabel QC Umum.</div>
+                <h2>{{ __('Body QC Umum') }}</h2>
+                <div class="text-muted small">{{ __('Atur row default tabel QC Umum.') }}</div>
             </div>
             <button type="button" class="btn btn-primary btn-sm" data-add-general-row>
-                <i class="bi bi-plus-lg me-1"></i>Tambah Row
+                <i class="bi bi-plus-lg me-1"></i>{{ __('Tambah Row') }}
             </button>
         </div>
 
@@ -138,17 +138,17 @@
             <table class="table table-bordered align-middle mb-0">
                 <thead class="table-light text-center">
                     <tr>
-                        <th style="width: 70px;">Urutan</th>
-                        <th>Item Pengecekan</th>
-                        <th>Standar</th>
+                        <th style="width: 70px;">{{ __('Urutan') }}</th>
+                        <th>{{ __('Item Pengecekan') }}</th>
+                        <th>{{ __('Standar') }}</th>
                         <th colspan="2">Status</th>
-                        <th>Catatan</th>
-                        <th style="width: 90px;">Aksi</th>
+                        <th>{{ __('Catatan') }}</th>
+                        <th style="width: 90px;">{{ __('Aksi') }}</th>
                     </tr>
                     <tr>
                         <th></th>
-                        <th class="fw-normal fst-italic">Mengikuti Jenis Alat</th>
-                        <th class="fw-normal fst-italic">Mengikuti Jenis Alat</th>
+                        <th class="fw-normal fst-italic">{{ __('Mengikuti Jenis Alat') }}</th>
+                        <th class="fw-normal fst-italic">{{ __('Mengikuti Jenis Alat') }}</th>
                         <th>Ok</th>
                         <th>Not Ok</th>
                         <th></th>
@@ -159,12 +159,12 @@
                     @foreach ($generalRows as $index => $row)
                         <tr data-general-row>
                             <td><input type="number" name="general_rows[{{ $index }}][urutan]" class="form-control form-control-sm" value="{{ $row['urutan'] ?? $loop->iteration }}"></td>
-                            <td><input type="text" name="general_rows[{{ $index }}][item_pengecekan]" class="form-control form-control-sm" value="{{ $row['item_pengecekan'] ?? '' }}" placeholder="Item Pengecekan"></td>
-                            <td><input type="text" name="general_rows[{{ $index }}][standar]" class="form-control form-control-sm" value="{{ $row['standar'] ?? '' }}" placeholder="Standar"></td>
+                            <td><input type="text" name="general_rows[{{ $index }}][item_pengecekan]" class="form-control form-control-sm" value="{{ $row['item_pengecekan'] ?? '' }}" placeholder="{{ __('Item Pengecekan') }}"></td>
+                            <td><input type="text" name="general_rows[{{ $index }}][standar]" class="form-control form-control-sm" value="{{ $row['standar'] ?? '' }}" placeholder="{{ __('Standar') }}"></td>
                             <td class="text-center"><input type="checkbox" disabled></td>
                             <td class="text-center"><input type="checkbox" disabled></td>
-                            <td><input type="text" class="form-control form-control-sm" disabled placeholder="Diisi user"></td>
-                            <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row>Hapus</button></td>
+                            <td><input type="text" class="form-control form-control-sm" disabled placeholder="{{ __('Diisi user') }}"></td>
+                            <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row>{{ __('Hapus') }}</button></td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -175,8 +175,8 @@
     <div class="content-card" data-welding-editor>
         <div class="card-heading">
             <div>
-                <h2>Body QC Welding</h2>
-                <div class="text-muted small">Metode QC dan pengecekan ke tampil otomatis di form user. Admin hanya menyiapkan row default tabel.</div>
+                <h2>{{ __('Body QC Welding') }}</h2>
+                <div class="text-muted small">{{ __('Metode QC dan pengecekan ke tampil otomatis di form user. Admin hanya menyiapkan row default tabel.') }}</div>
             </div>
         </div>
 
@@ -184,12 +184,12 @@
             <table class="table table-bordered align-middle mb-0">
                 <tbody>
                     <tr>
-                        <td class="fw-semibold" style="width: 140px;">Metode QC</td>
+                        <td class="fw-semibold" style="width: 140px;">{{ __('Metode QC') }}</td>
                         @foreach (FixedQcTemplate::defaultMethods() as $method)
                             <td class="text-center fw-semibold">{{ $method }}</td>
                         @endforeach
                         <td class="border-0" style="width: 80px;"></td>
-                        <td class="fw-semibold" style="width: 160px;">Pengecekan ke:</td>
+                        <td class="fw-semibold" style="width: 160px;">{{ __('Pengecekan ke:') }}</td>
                         @foreach (FixedQcTemplate::defaultCheckSteps() as $step)
                             <td class="text-center fw-semibold">{{ $step }}</td>
                         @endforeach
@@ -210,21 +210,21 @@
         </div>
 
         <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-            <strong>Tabel Welder</strong>
-            <button type="button" class="btn btn-outline-primary btn-sm" data-add-welder-row>Tambah Row Welder</button>
+            <strong>{{ __('Tabel Welder') }}</strong>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-add-welder-row>{{ __('Tambah Row Welder') }}</button>
         </div>
         <div class="table-responsive mb-4">
             <table class="table table-bordered align-middle mb-0">
                 <thead class="table-light text-center">
                     <tr>
                         <th style="width: 70px;">No</th>
-                        <th>Nama Welder</th>
-                        <th>Posisi Pengelasan</th>
-                        <th>Diameter Electrode</th>
+                        <th>{{ __('Nama Welder') }}</th>
+                        <th>{{ __('Posisi Pengelasan') }}</th>
+                        <th>{{ __('Diameter Electrode') }}</th>
                         <th>Electrode/Filter</th>
                         <th>Amper</th>
-                        <th>Keterangan</th>
-                        <th style="width: 90px;">Aksi</th>
+                        <th>{{ __('Keterangan') }}</th>
+                        <th style="width: 90px;">{{ __('Aksi') }}</th>
                     </tr>
                 </thead>
                 <tbody data-welder-row-list>
@@ -237,7 +237,7 @@
                             <td><input type="text" name="welding_welder_rows[{{ $index }}][electrode_filter]" class="form-control form-control-sm" value="{{ $row['electrode_filter'] ?? '' }}"></td>
                             <td><input type="text" name="welding_welder_rows[{{ $index }}][amper]" class="form-control form-control-sm" value="{{ $row['amper'] ?? '' }}"></td>
                             <td><input type="text" name="welding_welder_rows[{{ $index }}][keterangan]" class="form-control form-control-sm" value="{{ $row['keterangan'] ?? '' }}"></td>
-                            <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row>Hapus</button></td>
+                            <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row>{{ __('Hapus') }}</button></td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -245,20 +245,20 @@
         </div>
 
         <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-            <strong>Tabel Hasil QC Welding</strong>
-            <button type="button" class="btn btn-outline-primary btn-sm" data-add-result-row>Tambah Row Hasil</button>
+            <strong>{{ __('Tabel Hasil QC Welding') }}</strong>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-add-result-row>{{ __('Tambah Row Hasil') }}</button>
         </div>
         <div class="table-responsive">
             <table class="table table-bordered align-middle mb-0">
                 <thead class="table-light text-center">
                     <tr>
                         <th style="width: 70px;">No</th>
-                        <th>Deskripsi</th>
-                        <th>Baik</th>
-                        <th>Perlu Perbaikan</th>
-                        <th>Tidak Layak</th>
-                        <th>Keterangan</th>
-                        <th style="width: 90px;">Aksi</th>
+                        <th>{{ __('Deskripsi') }}</th>
+                        <th>{{ __('Baik') }}</th>
+                        <th>{{ __('Perlu Perbaikan') }}</th>
+                        <th>{{ __('Tidak Layak') }}</th>
+                        <th>{{ __('Keterangan') }}</th>
+                        <th style="width: 90px;">{{ __('Aksi') }}</th>
                     </tr>
                 </thead>
                 <tbody data-result-row-list>
@@ -270,7 +270,7 @@
                             <td class="text-center"><input type="checkbox" disabled></td>
                             <td class="text-center"><input type="checkbox" disabled></td>
                             <td><input type="text" name="welding_result_rows[{{ $index }}][keterangan]" class="form-control form-control-sm" value="{{ $row['keterangan'] ?? '' }}"></td>
-                            <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row>Hapus</button></td>
+                            <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm" data-remove-row>{{ __('Hapus') }}</button></td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -283,10 +283,10 @@
     <div class="content-card" data-locked-body-editor>
         <div class="card-heading">
             <div>
-                <h2>Body Form Fixed</h2>
-                <div class="text-muted small">Kolom dan isi tabel mengikuti format QC yang diberikan. Admin mengatur nama dan judul approval.</div>
+                <h2>{{ __('Body Form Fixed') }}</h2>
+                <div class="text-muted small">{{ __('Kolom dan isi tabel mengikuti format QC yang diberikan. Admin mengatur nama dan judul approval.') }}</div>
             </div>
-            <span class="badge text-bg-secondary">Terkunci</span>
+            <span class="badge text-bg-secondary">{{ __('Terkunci') }}</span>
         </div>
         <div data-castable-summary>
             @include('admin.template-form-qc.partials.fixed-castable-locked-body')
@@ -298,16 +298,16 @@
 
     <div class="content-card mt-3">
         <div class="card-heading">
-            <h2>Catatan</h2>
-            <span class="text-muted small">Terkunci</span>
+            <h2>{{ __('Catatan') }}</h2>
+            <span class="text-muted small">{{ __('Terkunci') }}</span>
         </div>
-        <textarea class="form-control" rows="4" placeholder="Catatan diisi oleh user QC" disabled></textarea>
+        <textarea class="form-control" rows="4" placeholder="{{ __('Catatan diisi oleh user QC') }}" disabled></textarea>
     </div>
 
     <div class="content-card mt-3">
         <div class="card-heading">
-            <h2>Lampiran Foto/Gambar</h2>
-            <span class="text-muted small">Terkunci</span>
+            <h2>{{ __('Lampiran Foto/Gambar') }}</h2>
+            <span class="text-muted small">{{ __('Terkunci') }}</span>
         </div>
         <div class="row g-3">
             @foreach (['Foto Before', 'Foto After', 'Dokumen Pendukung'] as $label)
@@ -315,7 +315,7 @@
                     <div class="qc-preview-attachment-box h-100">
                         <i class="bi bi-images"></i>
                         <strong>{{ $label }}</strong>
-                        <span>Upload oleh user QC</span>
+                        <span>{{ __('Upload oleh user QC') }}</span>
                     </div>
                 </div>
             @endforeach
@@ -325,9 +325,9 @@
     <div class="content-card mt-3">
         <div class="card-heading">
             <h2>Approval Footer</h2>
-            <span class="text-muted small">Terkunci</span>
+            <span class="text-muted small">{{ __('Terkunci') }}</span>
         </div>
-        <p class="text-muted">Baru bisa ter approve jika form sudah terisi semua & Final Check sudah tercentang:</p>
+        <p class="text-muted">{{ __('Baru bisa ter approve jika form sudah terisi semua & Final Check sudah tercentang:') }}</p>
         <label class="d-inline-flex align-items-center gap-2 mb-3">
             <input type="checkbox" disabled>
             <strong>Final Check</strong>
@@ -384,7 +384,7 @@
                                name="approval_defaults[{{ $column['key'] }}][name]"
                                class="form-control mt-2"
                                value="{{ old("approval_defaults.{$column['key']}.name", $approvalName) }}"
-                               placeholder="Nama penanda tangan"
+                               placeholder="{{ __('Nama penanda tangan') }}"
                                @disabled($selectedType !== $approvalType)>
                         <input type="date" class="form-control mt-2" disabled>
                         <span>{{ ($column['role'] ?? null) === 'QC Inspektor' ? 'Tanda tangan user QC' : 'Tanda tangan terkunci' }}</span>
@@ -395,7 +395,7 @@
     </div>
 
     <div class="d-flex flex-wrap justify-content-end gap-2">
-        <a href="{{ route('admin.template-form-qc.index') }}" class="btn btn-outline-secondary">Batal</a>
+        <a href="{{ route('admin.template-form-qc.index') }}" class="btn btn-outline-secondary">{{ __('Batal') }}</a>
         <button type="submit" class="btn btn-primary">{{ $submitLabel }}</button>
     </div>
 </form>

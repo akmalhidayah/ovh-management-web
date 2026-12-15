@@ -2,8 +2,11 @@
 (function () {
     'use strict';
 
+    const t = window.ovhText ?? (label => label);
+    const dateLocale = document.documentElement.lang === 'en' ? 'en-GB' : 'id-ID';
+
     var COLORS = { barang: '#102a4c', jasa: '#19a69b', capex: '#ecd3a8' };
-    var LABELS = { barang: 'Barang', jasa: 'Jasa', capex: 'Capex' };
+    var LABELS = { barang: t("Barang"), jasa: t("Jasa"), capex: 'Capex' };
 
     // Plugin kecil untuk menulis nilai persen di atas setiap batang.
     var valueLabelPlugin = {
@@ -115,7 +118,7 @@
         }
         var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
         try {
-            return new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }).format(date);
+            return new Intl.DateTimeFormat(dateLocale, { day: '2-digit', month: 'long', year: 'numeric' }).format(date);
         } catch (error) {
             return iso;
         }
@@ -130,17 +133,17 @@
     function confirmDelete() {
         if (window.Swal && typeof window.Swal.fire === 'function') {
             return window.Swal.fire({
-                title: 'Hapus catatan?',
-                text: 'Catatan yang dihapus tidak dapat dikembalikan.',
+                title: t("Hapus catatan?"),
+                text: t("Catatan yang dihapus tidak dapat dikembalikan."),
                 icon: 'warning',
                 showCancelButton: true,
-                confirmButtonText: 'Hapus',
+                confirmButtonText: t("Hapus"),
                 cancelButtonText: 'Batal',
                 confirmButtonColor: '#d62f3c'
             }).then(function (result) { return result.isConfirmed; });
         }
 
-        return Promise.resolve(window.confirm('Hapus catatan ini?'));
+        return Promise.resolve(window.confirm(t("Hapus catatan ini?")));
     }
 
     function initNotes() {
@@ -233,16 +236,16 @@
 
         function failureMessage(result) {
             var body = result.body || {};
-            if (result.status === 0) { return 'Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.'; }
-            if (result.status === 401 || result.status === 419) { return 'Sesi berakhir. Muat ulang halaman lalu coba lagi.'; }
-            if (result.status === 403) { return 'Anda tidak memiliki akses untuk mengubah informasi.'; }
-            if (result.status === 404) { return 'Catatan tidak ditemukan atau sudah dihapus.'; }
-            if (result.status === 429) { return 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.'; }
+            if (result.status === 0) { return t("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi."); }
+            if (result.status === 401 || result.status === 419) { return t("Sesi berakhir. Muat ulang halaman lalu coba lagi."); }
+            if (result.status === 403) { return t("Anda tidak memiliki akses untuk mengubah informasi."); }
+            if (result.status === 404) { return t("Catatan tidak ditemukan atau sudah dihapus."); }
+            if (result.status === 429) { return t("Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi."); }
             if (result.status === 422 && body.errors) {
                 var first = Object.keys(body.errors)[0];
                 return body.errors[first][0];
             }
-            return body.message || 'Terjadi kesalahan pada server. Silakan coba lagi.';
+            return body.message || t("Terjadi kesalahan pada server. Silakan coba lagi.");
         }
 
         function reload() {
@@ -269,7 +272,7 @@
             if (!latest.length) {
                 var empty = document.createElement('li');
                 empty.className = 'adash-info-empty';
-                empty.textContent = 'Belum ada informasi.';
+                empty.textContent = t("Belum ada informasi.");
                 newsList.appendChild(empty);
                 return;
             }
@@ -383,7 +386,7 @@
             if (list.length === 0) {
                 var emptyRow = document.createElement('tr');
                 emptyRow.className = 'is-empty';
-                var emptyCell = makeCell('', state.query ? 'Tidak ada catatan yang cocok dengan pencarian.' : 'Belum ada catatan.');
+                var emptyCell = makeCell('', state.query ? t("Tidak ada catatan yang cocok dengan pencarian.") : t("Belum ada catatan."));
                 emptyCell.colSpan = 4;
                 emptyRow.appendChild(emptyCell);
                 rowsBody.appendChild(emptyRow);
@@ -406,8 +409,8 @@
                 var actionCell = makeCell('is-action');
                 var actions = document.createElement('div');
                 actions.className = 'adash-notes-row-actions';
-                actions.appendChild(makeIconButton('edit', 'bi-pencil', 'Ubah catatan', note.id));
-                actions.appendChild(makeIconButton('delete', 'bi-trash3', 'Hapus catatan', note.id));
+                actions.appendChild(makeIconButton('edit', 'bi-pencil', t("Ubah catatan"), note.id));
+                actions.appendChild(makeIconButton('delete', 'bi-trash3', t("Hapus catatan"), note.id));
                 actionCell.appendChild(actions);
                 row.appendChild(actionCell);
                 rowsBody.appendChild(row);
@@ -426,8 +429,8 @@
 
             if (summary) {
                 summary.textContent = list.length === 0
-                    ? 'Menampilkan 0 catatan'
-                    : 'Menampilkan ' + (start + 1) + ' - ' + (start + pageItems.length) + ' dari ' + list.length + ' catatan';
+                    ? t("Menampilkan 0 catatan")
+                    : t('Menampilkan :start–:end dari :total catatan', { start: start + 1, end: start + pageItems.length, total: list.length });
             }
 
             if (pager) {
@@ -454,11 +457,11 @@
                     }
                     pager.appendChild(button);
                 };
-                addPage('', state.page - 1, { icon: 'bi-chevron-left', disabled: state.page <= 1, ariaLabel: 'Halaman sebelumnya' });
+                addPage('', state.page - 1, { icon: 'bi-chevron-left', disabled: state.page <= 1, ariaLabel: t("Halaman sebelumnya") });
                 for (var p = 1; p <= totalPages; p++) {
                     addPage(String(p), p, { active: p === state.page });
                 }
-                addPage('', state.page + 1, { icon: 'bi-chevron-right', disabled: state.page >= totalPages, ariaLabel: 'Halaman berikutnya' });
+                addPage('', state.page + 1, { icon: 'bi-chevron-right', disabled: state.page >= totalPages, ariaLabel: t("Halaman berikutnya") });
             }
         }
 
@@ -489,11 +492,11 @@
             var rows = list.map(function (note, index) {
                 return '<tr><td class="c">' + (index + 1) + '</td><td class="c">' + escapeHtml(formatDate(note.date)) +
                     '</td><td>' + escapeHtml(sourceOf(note.context).title) + '</td><td>' + escapeHtml(note.text) + '</td></tr>';
-            }).join('') || '<tr><td colspan="4" class="c">Belum ada catatan.</td></tr>';
+            }).join('') || ("<tr><td colspan=\"4\" class=\"c\">" + t("Belum ada catatan.") + "</td></tr>");
 
             var printWindow = window.open('', '_blank');
             if (!printWindow) {
-                showError('Jendela cetak diblokir browser. Izinkan pop-up lalu coba lagi.');
+                showError(t("Jendela cetak diblokir browser. Izinkan pop-up lalu coba lagi."));
                 return;
             }
 
@@ -505,7 +508,7 @@
                 '.c{text-align:center;white-space:nowrap}th.c{text-align:center}@media print{th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>' +
                 '</head><body><h1>Informasi / Catatan Overhaul PT Semen Tonasa</h1><p>Dicetak ' + escapeHtml(formatDate(todayIso())) +
                 (asPdf ? ' &middot; Pilih "Simpan sebagai PDF" pada dialog cetak' : '') + '</p>' +
-                '<table><thead><tr><th class="c">No</th><th class="c">Tanggal</th><th>Kategori</th><th>Informasi/Catatan</th></tr></thead><tbody>' +
+                ("<table><thead><tr><th class=\"c\">No</th><th class=\"c\">" + t("Tanggal") + "</th><th>" + t("Kategori") + "</th><th>" + t("Informasi/Catatan") + "</th></tr></thead><tbody>") +
                 rows + '</tbody></table></body></html>'
             );
             printWindow.document.close();
@@ -535,7 +538,7 @@
             textInput.classList.toggle('is-invalid', !text);
             if (!date || !text) {
                 invalid = true;
-                showError('Tanggal dan catatan wajib diisi.');
+                showError(t("Tanggal dan catatan wajib diisi."));
             } else if (text.length > MAX_LENGTH) {
                 invalid = true;
                 textInput.classList.add('is-invalid');

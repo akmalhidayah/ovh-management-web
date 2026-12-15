@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Template Form Commissioning')
-@section('page_title', 'Template Form Commissioning')
+@section('title', __('Template Form Commissioning'))
+@section('page_title', __('Template Form Commissioning'))
 
 @section('content')
     @php
@@ -21,14 +21,14 @@
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show aqc-alert mb-0" role="alert">
                 {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ __('Tutup') }}"></button>
             </div>
         @endif
 
-        <x-aqc-title title="Template Form Commissioning">
+        <x-aqc-title title="{{ __('Template Form Commissioning') }}">
             <a href="{{ route('admin.template-form-commissioning.create') }}" class="aqc-btn aqc-btn--teal">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                <span>Buat Template Manual</span>
+                <span>{{ __('Buat Template Manual') }}</span>
             </a>
         </x-aqc-title>
 
@@ -36,11 +36,11 @@
 
         <section class="aqc-card aqc-table-card">
             <div class="aqc-template-toolbar">
-                <nav class="aqc-chips" aria-label="Filter status template">
+                <nav class="aqc-chips" aria-label="{{ __('Filter status template') }}">
                     @foreach ($tabs as $value => $tab)
                         <a href="{{ route('admin.template-form-commissioning.index', array_filter(['status' => $value === 'all' ? null : $value, 'search' => request('search')])) }}"
                            class="aqc-chip {{ $currentStatus === $value ? 'is-active' : '' }}" @if ($currentStatus === $value) aria-current="page" @endif>
-                            <span>{{ $tab['label'] }}</span>
+                            <span>{{ __($tab['label']) }}</span>
                             <span class="aqc-chip-count">{{ $tab['count'] }}</span>
                         </a>
                     @endforeach
@@ -50,7 +50,7 @@
                         <input type="hidden" name="status" value="{{ $currentStatus }}">
                     @endif
                     <i class="bi bi-search" aria-hidden="true"></i>
-                    <input type="search" name="search" value="{{ request('search') }}" class="aqc-input" placeholder="Cari kode, nama template, atau kategori" aria-label="Cari template">
+                    <input type="search" name="search" value="{{ request('search') }}" class="aqc-input" placeholder="{{ __('Cari kode, nama template, atau kategori') }}" aria-label="{{ __('Cari template') }}">
                 </form>
             </div>
 
@@ -58,11 +58,11 @@
                 <table class="aqc-table aqc-template-table">
                     <thead>
                         <tr>
-                            <th scope="col">Nama Template</th>
-                            <th scope="col">Kategori</th>
+                            <th scope="col">{{ __('Nama Template') }}</th>
+                            <th scope="col">{{ __('Kategori') }}</th>
                             <th scope="col">Status</th>
-                            <th scope="col">Terakhir Diubah</th>
-                            <th scope="col" class="is-end">Aksi</th>
+                            <th scope="col">{{ __('Terakhir Diubah') }}</th>
+                            <th scope="col" class="is-end">{{ __('Aksi') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -78,10 +78,10 @@
                                         <span class="aqc-template-code {{ $template->code ? '' : 'is-empty' }}">{{ $template->code ?: 'Tanpa kode' }}</span>
                                         <span class="sep">{{ $rowsCount }} item check</span>
                                         <span class="sep">Versi {{ $template->version }}</span>
-                                        <span class="sep">Template Manual</span>
+                                        <span class="sep">{{ __('Template Manual') }}</span>
                                     </div>
                                     @if ($template->status === 'draft')
-                                        <div class="aqc-template-note">Perlu direview sebelum digunakan.</div>
+                                        <div class="aqc-template-note">{{ __('Perlu direview sebelum digunakan.') }}</div>
                                     @endif
                                 </td>
                                 <td class="aqc-category">{{ $template->category ?: '-' }}</td>
@@ -96,7 +96,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="is-empty">Belum ada template Form Commissioning.</td>
+                                <td colspan="5" class="is-empty">{{ __('Belum ada template Form Commissioning.') }}</td>
                             </tr>
                         @endforelse
                     </tbody>

@@ -1,16 +1,16 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Edit Template Form Commissioning')
-@section('page_title', 'Edit Template Form Commissioning')
+@section('title', __('Edit Template Form Commissioning'))
+@section('page_title', __('Edit Template Form Commissioning'))
 
 @section('content')
     <div class="page-header">
         <div>
-            <h1>Edit Template Form Commissioning</h1>
+            <h1>{{ __('Edit Template Form Commissioning') }}</h1>
             <p>{{ $template->name }}</p>
         </div>
         <div class="page-actions">
-            <a href="{{ route('admin.template-form-commissioning.index') }}" class="btn btn-outline-secondary">Kembali</a>
+            <a href="{{ route('admin.template-form-commissioning.index') }}" class="btn btn-outline-secondary">{{ __('Kembali') }}</a>
             <a href="{{ route('admin.template-form-commissioning.preview', $template) }}" class="btn btn-outline-primary">
                 <i class="bi bi-eye me-1"></i>Preview
             </a>

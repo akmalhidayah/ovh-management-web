@@ -23,11 +23,11 @@
 @endonce
 
 @if ($aqcTabs->count() > 1)
-    <nav class="aqc-tabs" aria-label="Navigasi QC & Commissioning">
+    <nav class="aqc-tabs" aria-label="{{ __('Navigasi QC & Commissioning') }}">
         @foreach ($aqcTabs as $tab)
             @php $isActive = request()->routeIs(...$tab['active']); @endphp
             <a href="{{ route($tab['route']) }}" class="aqc-tab {{ $isActive ? 'is-active' : '' }}" @if ($isActive) aria-current="page" @endif>
-                {{ $tab['label'] }}
+                {{ __($tab['label']) }}
             </a>
         @endforeach
     </nav>

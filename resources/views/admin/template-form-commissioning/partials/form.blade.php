@@ -42,7 +42,7 @@
     <div class="content-card">
         <div class="row g-3">
             <div class="col-12 col-md-4">
-                <label class="form-label">Kode Form</label>
+                <label class="form-label">{{ __('Kode Form') }}</label>
                 <div class="input-group">
                     <span class="input-group-text">COM-</span>
                     <input type="text" name="code" class="form-control @error('code') is-invalid @enderror" value="{{ $codeManualValue }}" placeholder="MTR">
@@ -51,12 +51,12 @@
                 @error('code')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-12 col-md-8">
-                <label class="form-label">Nama Template</label>
-                <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $template->name) }}" required placeholder="Contoh: Motor & Gearbox Commissioning">
+                <label class="form-label">{{ __('Nama Template') }}</label>
+                <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $template->name) }}" required placeholder="{{ __('Contoh: Motor & Gearbox Commissioning') }}">
                 @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
-            <div class="col-12 col-md-4"><label class="form-label">Kategori</label><input type="text" name="category" class="form-control" value="{{ old('category', $template->category ?? 'Commissioning') }}"></div>
-            <div class="col-6 col-md-4"><label class="form-label">Versi</label><input type="text" name="version" class="form-control" value="{{ old('version', $template->version ?? '1.0') }}"></div>
+            <div class="col-12 col-md-4"><label class="form-label">{{ __('Kategori') }}</label><input type="text" name="category" class="form-control" value="{{ old('category', $template->category ?? 'Commissioning') }}"></div>
+            <div class="col-6 col-md-4"><label class="form-label">{{ __('Versi') }}</label><input type="text" name="version" class="form-control" value="{{ old('version', $template->version ?? '1.0') }}"></div>
             <div class="col-6 col-md-4">
                 <label class="form-label">Status</label>
                 <select name="status" class="form-select">
@@ -65,15 +65,15 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-12"><label class="form-label">Deskripsi</label><textarea name="description" rows="3" class="form-control">{{ old('description', $template->description) }}</textarea></div>
+            <div class="col-12"><label class="form-label">{{ __('Deskripsi') }}</label><textarea name="description" rows="3" class="form-control">{{ old('description', $template->description) }}</textarea></div>
         </div>
     </div>
 
     <div class="content-card">
         <div class="card-heading">
             <div>
-                <h2>Informasi Umum / Header</h2>
-                <div class="text-muted small">Urutan mengikuti form QC. Name Equipment dipilih user dari master data, field lain otomatis terisi.</div>
+                <h2>{{ __('Informasi Umum / Header') }}</h2>
+                <div class="text-muted small">{{ __('Urutan mengikuti form QC. Name Equipment dipilih user dari master data, field lain otomatis terisi.') }}</div>
             </div>
         </div>
         <div class="row g-3">
@@ -95,7 +95,7 @@
         <div class="card-heading">
             <div>
                 <h2>Motor Test Report</h2>
-                <div class="text-muted small">Susunan mengikuti tabel form commissioning. Label kolom bisa diedit, row test bisa ditambah atau dihapus.</div>
+                <div class="text-muted small">{{ __('Susunan mengikuti tabel form commissioning. Label kolom bisa diedit, row test bisa ditambah atau dihapus.') }}</div>
             </div>
         </div>
         <input type="text" name="labels[motor_title]" class="form-control fw-semibold mb-2" value="{{ $labels['motor_title'] }}">
@@ -107,7 +107,7 @@
                             <th>
                                 <input type="hidden" name="motor_rating_fields[{{ $index }}][key]" value="{{ $field['key'] }}">
                                 <input type="text" name="motor_rating_fields[{{ $index }}][label]" class="form-control form-control-sm text-center fw-semibold" value="{{ $field['label'] }}">
-                                <input type="text" name="motor_rating_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="Satuan">
+                                <input type="text" name="motor_rating_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="{{ __('Satuan') }}">
                             </th>
                         @endforeach
                         <th class="bg-dark text-white" colspan="4">RMS Vibration velocity - ISO 10816-1</th>
@@ -132,11 +132,11 @@
                                 <th rowspan="2">
                                     <input type="hidden" name="motor_test_fields[{{ $index }}][key]" value="{{ $field['key'] }}">
                                     <input type="text" name="motor_test_fields[{{ $index }}][label]" class="form-control form-control-sm text-center fw-semibold" value="{{ $field['label'] }}">
-                                    <input type="text" name="motor_test_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="Satuan">
+                                    <input type="text" name="motor_test_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="{{ __('Satuan') }}">
                                 </th>
                             @endif
                         @endforeach
-                        <th rowspan="2" style="width: 96px;">Aksi</th>
+                        <th rowspan="2" style="width: 96px;">{{ __('Aksi') }}</th>
                     </tr>
                     <tr>
                         @foreach ($motorTestFields as $index => $field)
@@ -144,7 +144,7 @@
                                 <th>
                                     <input type="hidden" name="motor_test_fields[{{ $index }}][key]" value="{{ $field['key'] }}">
                                     <input type="text" name="motor_test_fields[{{ $index }}][label]" class="form-control form-control-sm text-center fw-semibold" value="{{ $field['label'] }}">
-                                    <input type="text" name="motor_test_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="Satuan">
+                                    <input type="text" name="motor_test_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="{{ __('Satuan') }}">
                                 </th>
                             @elseif (in_array($field['key'], ['starting_current', 'time', 'remarks'], true))
                                 <input type="hidden" name="motor_test_fields[{{ $index }}][key]" value="{{ $field['key'] }}">
@@ -158,15 +158,15 @@
                             @foreach ($motorTestFields as $field)
                                 <td><input type="hidden" name="motor_test_rows[{{ $index }}][no]" value="{{ $row['no'] ?? $loop->parent->iteration }}"></td>
                             @endforeach
-                            <td><button type="button" class="btn btn-sm btn-outline-danger" data-remove-row>Hapus</button></td>
+                            <td><button type="button" class="btn btn-sm btn-outline-danger" data-remove-row>{{ __('Hapus') }}</button></td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
         <div class="commissioning-template-table-action d-flex justify-content-between align-items-center gap-2">
-            <div class="text-muted small">Tambah baris jika form membutuhkan pengukuran motor lebih banyak.</div>
-            <button type="button" class="btn btn-primary" data-add-motor-row><i class="bi bi-plus-lg me-1"></i>Tambah Row Motor</button>
+            <div class="text-muted small">{{ __('Tambah baris jika form membutuhkan pengukuran motor lebih banyak.') }}</div>
+            <button type="button" class="btn btn-primary" data-add-motor-row><i class="bi bi-plus-lg me-1"></i>{{ __('Tambah Row Motor') }}</button>
         </div>
     </div>
 
@@ -174,7 +174,7 @@
         <div class="card-heading">
             <div>
                 <h2>Gearbox Test Report</h2>
-                <div class="text-muted small">Susunan mengikuti tabel gearbox pada form. Label kolom bisa diedit, row test bisa ditambah atau dihapus.</div>
+                <div class="text-muted small">{{ __('Susunan mengikuti tabel gearbox pada form. Label kolom bisa diedit, row test bisa ditambah atau dihapus.') }}</div>
             </div>
         </div>
         <input type="text" name="labels[gearbox_title]" class="form-control fw-semibold mb-2" value="{{ $labels['gearbox_title'] }}">
@@ -186,7 +186,7 @@
                             <th>
                                 <input type="hidden" name="gearbox_rating_fields[{{ $index }}][key]" value="{{ $field['key'] }}">
                                 <input type="text" name="gearbox_rating_fields[{{ $index }}][label]" class="form-control form-control-sm text-center fw-semibold" value="{{ $field['label'] }}">
-                                <input type="text" name="gearbox_rating_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="Satuan">
+                                <input type="text" name="gearbox_rating_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="{{ __('Satuan') }}">
                             </th>
                         @endforeach
                     </tr>
@@ -203,11 +203,11 @@
                                 <th rowspan="2">
                                     <input type="hidden" name="gearbox_test_fields[{{ $index }}][key]" value="{{ $field['key'] }}">
                                     <input type="text" name="gearbox_test_fields[{{ $index }}][label]" class="form-control form-control-sm text-center fw-semibold" value="{{ $field['label'] }}">
-                                    <input type="text" name="gearbox_test_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="Satuan">
+                                    <input type="text" name="gearbox_test_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="{{ __('Satuan') }}">
                                 </th>
                             @endif
                         @endforeach
-                        <th rowspan="2" style="width: 96px;">Aksi</th>
+                        <th rowspan="2" style="width: 96px;">{{ __('Aksi') }}</th>
                     </tr>
                     <tr>
                         @foreach ($gearboxTestFields as $index => $field)
@@ -215,7 +215,7 @@
                                 <th>
                                     <input type="hidden" name="gearbox_test_fields[{{ $index }}][key]" value="{{ $field['key'] }}">
                                     <input type="text" name="gearbox_test_fields[{{ $index }}][label]" class="form-control form-control-sm text-center fw-semibold" value="{{ $field['label'] }}">
-                                    <input type="text" name="gearbox_test_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="Satuan">
+                                    <input type="text" name="gearbox_test_fields[{{ $index }}][unit]" class="form-control form-control-sm text-center mt-1" value="{{ $field['unit'] ?? '' }}" placeholder="{{ __('Satuan') }}">
                                 </th>
                             @elseif (in_array($field['key'], ['time', 'temperature', 'remarks'], true))
                                 <input type="hidden" name="gearbox_test_fields[{{ $index }}][key]" value="{{ $field['key'] }}">
@@ -229,15 +229,15 @@
                             @foreach ($gearboxTestFields as $field)
                                 <td><input type="hidden" name="gearbox_test_rows[{{ $index }}][no]" value="{{ $row['no'] ?? $loop->parent->iteration }}"></td>
                             @endforeach
-                            <td><button type="button" class="btn btn-sm btn-outline-danger" data-remove-row>Hapus</button></td>
+                            <td><button type="button" class="btn btn-sm btn-outline-danger" data-remove-row>{{ __('Hapus') }}</button></td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
         <div class="commissioning-template-table-action d-flex justify-content-between align-items-center gap-2">
-            <div class="text-muted small">Tambah baris jika form membutuhkan pengukuran gearbox lebih banyak.</div>
-            <button type="button" class="btn btn-primary" data-add-gearbox-row><i class="bi bi-plus-lg me-1"></i>Tambah Row Gearbox</button>
+            <div class="text-muted small">{{ __('Tambah baris jika form membutuhkan pengukuran gearbox lebih banyak.') }}</div>
+            <button type="button" class="btn btn-primary" data-add-gearbox-row><i class="bi bi-plus-lg me-1"></i>{{ __('Tambah Row Gearbox') }}</button>
         </div>
     </div>
 
@@ -245,7 +245,7 @@
         <div class="card-heading">
             <div>
                 <h2>Equipment Check Data</h2>
-                <div class="text-muted small">Item check bisa diedit dari tabel ini. Kolom Check, Result, dan Remark akan diisi oleh user.</div>
+                <div class="text-muted small">{{ __('Item check bisa diedit dari tabel ini. Kolom Check, Result, dan Remark akan diisi oleh user.') }}</div>
             </div>
         </div>
         <input type="text" name="labels[equipment_check_title]" class="form-control fw-semibold mb-2 text-center" value="{{ $labels['equipment_check_title'] }}">
@@ -258,7 +258,7 @@
                         <th rowspan="2" style="width: 90px;">Check</th>
                         <th colspan="3">Result</th>
                         <th rowspan="2">Remark</th>
-                        <th rowspan="2" style="width: 96px;">Aksi</th>
+                        <th rowspan="2" style="width: 96px;">{{ __('Aksi') }}</th>
                     </tr>
                     <tr><th>YES</th><th>NO</th><th>NA</th></tr>
                 </thead>
@@ -272,33 +272,33 @@
                             <td></td>
                             <td></td>
                             <td></td>
-                            <td><button type="button" class="btn btn-sm btn-outline-danger" data-remove-row>Hapus</button></td>
+                            <td><button type="button" class="btn btn-sm btn-outline-danger" data-remove-row>{{ __('Hapus') }}</button></td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         </div>
         <div class="commissioning-template-table-action d-flex justify-content-between align-items-center gap-2">
-            <div class="text-muted small">Tambah item checklist sesuai kebutuhan template.</div>
-            <button type="button" class="btn btn-primary" data-add-check-row><i class="bi bi-plus-lg me-1"></i>Tambah Row Equipment Check</button>
+            <div class="text-muted small">{{ __('Tambah item checklist sesuai kebutuhan template.') }}</div>
+            <button type="button" class="btn btn-primary" data-add-check-row><i class="bi bi-plus-lg me-1"></i>{{ __('Tambah Row Equipment Check') }}</button>
         </div>
     </div>
 
     <div class="content-card">
         <div class="card-heading">
             <div>
-                <h2>Notes & Dokumentasi</h2>
-                <div class="text-muted small">Area isian user di bagian bawah form commissioning.</div>
+                <h2>{{ __('Notes & Dokumentasi') }}</h2>
+                <div class="text-muted small">{{ __('Area isian user di bagian bawah form commissioning.') }}</div>
             </div>
         </div>
         <div class="row g-3">
             <div class="col-12 col-lg-7">
-                <label class="form-label">Label Notes</label>
+                <label class="form-label">{{ __('Label Notes') }}</label>
                 <input type="text" name="labels[note_label]" class="form-control fw-semibold" value="{{ $labels['note_label'] }}">
                 <div class="border mt-2" style="min-height: 96px;"></div>
             </div>
             <div class="col-12 col-lg-5">
-                <label class="form-label">Label Dokumentasi</label>
+                <label class="form-label">{{ __('Label Dokumentasi') }}</label>
                 <input type="text" name="labels[documentation_label]" class="form-control fw-semibold" value="{{ $labels['documentation_label'] }}">
                 <div class="border mt-2" style="min-height: 96px;"></div>
             </div>
@@ -309,7 +309,7 @@
         <div class="card-heading">
             <div>
                 <h2>Approval Footer</h2>
-                <div class="text-muted small">Struktur approval dikunci dan selalu muncul di bagian bawah form commissioning.</div>
+                <div class="text-muted small">{{ __('Struktur approval dikunci dan selalu muncul di bagian bawah form commissioning.') }}</div>
             </div>
         </div>
         <div class="row g-3">
@@ -319,8 +319,8 @@
                     <div class="qc-approval-box is-locked h-100">
                         <small>{{ $column['group'] }}</small>
                         <strong>{{ $column['label'] }}</strong>
-                        <input type="text" name="approval_defaults[{{ $column['key'] }}][name]" class="form-control mt-3" value="{{ old("approval_defaults.{$column['key']}.name", $approvalName) }}" placeholder="Nama penanda tangan">
-                        <span><i class="bi bi-lock me-1"></i>Terkunci</span>
+                        <input type="text" name="approval_defaults[{{ $column['key'] }}][name]" class="form-control mt-3" value="{{ old("approval_defaults.{$column['key']}.name", $approvalName) }}" placeholder="{{ __('Nama penanda tangan') }}">
+                        <span><i class="bi bi-lock me-1"></i>{{ __('Terkunci') }}</span>
                     </div>
                 </div>
             @endforeach
@@ -328,7 +328,7 @@
     </div>
 
     <div class="d-flex justify-content-end gap-2">
-        <a href="{{ route('admin.template-form-commissioning.index') }}" class="btn btn-outline-secondary">Batal</a>
+        <a href="{{ route('admin.template-form-commissioning.index') }}" class="btn btn-outline-secondary">{{ __('Batal') }}</a>
         <button class="btn btn-primary">{{ $submitLabel }}</button>
     </div>
 </form>

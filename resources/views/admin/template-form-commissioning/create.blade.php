@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Buat Template Form Commissioning')
-@section('page_title', 'Buat Template Form Commissioning')
+@section('title', __('Buat Template Form Commissioning'))
+@section('page_title', __('Buat Template Form Commissioning'))
 
 @section('content')
     @include('admin.template-form-commissioning.partials.form', [

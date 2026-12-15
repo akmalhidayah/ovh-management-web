@@ -3,16 +3,14 @@
     $currentLanguage = app()->getLocale();
 @endphp
 
-<div class="dropdown" data-interface-language>
-    <button class="btn {{ $buttonClass }}" type="button" data-bs-toggle="dropdown" aria-expanded="false"
-        aria-label="{{ __('Bahasa') }} ({{ $languages[$currentLanguage] ?? $currentLanguage }})" title="{{ __('Bahasa') }}">
-        <i class="bi bi-translate" aria-hidden="true"></i>
-    </button>
-    <form class="dropdown-menu dropdown-menu-end" method="POST" action="{{ route('preferences.language') }}">
-        @csrf
-        @foreach ($languages as $code => $label)
-            <button type="submit" class="dropdown-item @if ($code === $currentLanguage) active @endif" name="locale" value="{{ $code }}"
-                lang="{{ $code }}" @if ($code === $currentLanguage) aria-current="true" @endif>{{ $label }}</button>
-        @endforeach
-    </form>
-</div>
+<form class="ovh-language-switch" data-interface-language method="POST" action="{{ route('preferences.language') }}"
+    role="group" aria-label="{{ __('Bahasa') }}">
+    @csrf
+    @foreach ($languages as $code => $label)
+        <button type="submit" name="locale" value="{{ $code }}" lang="{{ $code }}" title="{{ $label }}"
+            aria-label="{{ $label }}" aria-pressed="{{ $code === $currentLanguage ? 'true' : 'false' }}">
+            <span class="ovh-language-flag" aria-hidden="true">{{ $code === 'id' ? '🇮🇩' : '🇬🇧' }}</span>
+            <span class="ovh-language-code" aria-hidden="true">{{ strtoupper($code) }}</span>
+        </button>
+    @endforeach
+</form>

@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Preview Template Form Commissioning')
-@section('page_title', 'Template Form Commissioning')
+@section('title', __('Preview Template Form Commissioning'))
+@section('page_title', __('Template Form Commissioning'))
 
 @section('content')
     @php
@@ -12,10 +12,10 @@
     <div class="page-header template-preview-header">
         <div>
             <h1>{{ $template->name }}</h1>
-            <p>Preview template commissioning manual dengan struktur terarah.</p>
+            <p>{{ __('Preview template commissioning manual dengan struktur terarah.') }}</p>
         </div>
         <div class="page-actions">
-            <a href="{{ route('admin.template-form-commissioning.index') }}" class="btn btn-outline-secondary">Kembali</a>
+            <a href="{{ route('admin.template-form-commissioning.index') }}" class="btn btn-outline-secondary">{{ __('Kembali') }}</a>
             <a href="{{ route('admin.template-form-commissioning.edit', $template) }}" class="btn btn-outline-primary">
                 <i class="bi bi-pencil me-1"></i>Edit Template
             </a>
@@ -48,7 +48,7 @@
 
         @if ($template->status === 'draft')
             <div class="alert alert-warning">
-                Template ini masih draft. Review dan publish agar bisa digunakan user Commissioning.
+                {{ __('Template ini masih draft. Review dan publish agar bisa digunakan user Commissioning.') }}
             </div>
         @endif
 

@@ -1,0 +1,36 @@
+.ovh-language-switch {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: .14rem;
+    padding: .16rem;
+    border: 1px solid #d5e1eb;
+    border-radius: 99px;
+    background: #eef3f7;
+}
+
+.ovh-language-switch button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .26rem;
+    min-width: 2.15rem;
+    min-height: 2rem;
+    padding: .1rem .4rem;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: #324762;
+    font-size: .65rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.ovh-language-switch button[aria-pressed="true"] { background: #142d4d; color: #fff; }
+.ovh-language-switch button[aria-pressed="false"]:hover { background: #dce8f2; }
+.ovh-language-switch button:focus-visible { outline: 2px solid #087c79; outline-offset: 2px; }
+.ovh-language-flag { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: .92rem; }
+
+@media (max-width: 767.98px) {
+    .ovh-language-code { display: none; }
+    .ovh-language-switch button { min-width: 1.82rem; padding-inline: .22rem; }
+}

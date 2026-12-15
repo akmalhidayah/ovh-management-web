@@ -25,7 +25,7 @@
         <input type="hidden" name="approval_progress" value="{{ $filters['approval_progress'] ?? 'all' }}">
         <div class="aqc-toolbar-fields">
             <label class="aqc-inline-field">
-                <span>Tahun</span>
+                <span>{{ __('Tahun') }}</span>
                 <select class="aqc-select aqc-select--soft" name="year">
                     @foreach ($filterOptions['years'] as $year)
                         <option value="{{ $year }}" @selected($filters['year'] == $year)>{{ $year }}</option>
@@ -35,7 +35,7 @@
             <label class="aqc-inline-field">
                 <span>Plant</span>
                 <select class="aqc-select aqc-select--soft" name="plant">
-                    <option value="all">Semua Plant</option>
+                    <option value="all">{{ __('Semua Plant') }}</option>
                     @foreach ($filterOptions['plants'] as $plant)
                         <option value="{{ $plant }}" @selected($filters['plant'] == $plant)>{{ $plant }}</option>
                     @endforeach
@@ -44,7 +44,7 @@
             <label class="aqc-inline-field">
                 <span>Area</span>
                 <select class="aqc-select aqc-select--soft" name="area">
-                    <option value="all">Semua Area</option>
+                    <option value="all">{{ __('Semua Area') }}</option>
                     @foreach ($filterOptions['areas'] as $area)
                         <option value="{{ $area }}" @selected(($filters['area'] ?? 'all') == $area)>{{ $area }}</option>
                     @endforeach
@@ -55,7 +55,7 @@
             <span class="aqc-updated">Data diperbarui {{ now()->format('d/m/Y, H.i') }}</span>
             <button class="aqc-btn aqc-btn--navy" type="submit">
                 <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
-                <span>Segarkan</span>
+                <span>{{ __('Segarkan') }}</span>
             </button>
         </div>
     </form>
@@ -68,7 +68,7 @@
             <div class="aqc-stat">
                 <span class="aqc-stat-icon" aria-hidden="true"><i class="bi bi-wrench"></i></span>
                 <div class="min-w-0">
-                    <div class="aqc-stat-title">Peralatan</div>
+                    <div class="aqc-stat-title">{{ __('Peralatan') }}</div>
                     <div class="aqc-stat-value">
                         <strong data-count-value="{{ $inspectionMetrics['cards']['total'] }}" data-count-decimals="0">{{ number_format($inspectionMetrics['cards']['total'], 0, ',', '.') }}</strong>
                     </div>
@@ -77,7 +77,7 @@
             <div class="aqc-stat aqc-stat--teal">
                 <span class="aqc-stat-icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
                 <div class="min-w-0">
-                    <div class="aqc-stat-title">Peralatan Selesai</div>
+                    <div class="aqc-stat-title">{{ __('Peralatan Selesai') }}</div>
                     <div class="aqc-stat-value">
                         <strong data-count-value="{{ $inspectionMetrics['cards']['process'] }}" data-count-decimals="0">{{ number_format($inspectionMetrics['cards']['process'], 0, ',', '.') }}</strong>
                     </div>
@@ -86,7 +86,7 @@
             <div class="aqc-stat aqc-stat--blue">
                 <span class="aqc-stat-icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
                 <div class="min-w-0">
-                    <div class="aqc-stat-title">Peralatan Berjalan</div>
+                    <div class="aqc-stat-title">{{ __('Peralatan Berjalan') }}</div>
                     <div class="aqc-stat-value">
                         <strong data-count-value="{{ $inspectionMetrics['cards']['ongoing'] }}" data-count-decimals="0">{{ number_format($inspectionMetrics['cards']['ongoing'], 0, ',', '.') }}</strong>
                     </div>
@@ -95,7 +95,7 @@
             <div class="aqc-stat aqc-stat--steel">
                 <span class="aqc-stat-icon" aria-hidden="true"><i class="bi bi-percent"></i></span>
                 <div class="min-w-0">
-                    <div class="aqc-stat-title">Persentase</div>
+                    <div class="aqc-stat-title">{{ __('Persentase') }}</div>
                     <div class="aqc-stat-value">
                         <strong data-count-value="{{ $inspectionMetrics['cards']['percentage'] }}" data-count-decimals="1" data-count-trim="true">{{ $formatPercentage($inspectionMetrics['cards']['percentage']) }}</strong>
                         <small>%</small>
@@ -106,10 +106,10 @@
                 <div class="aqc-stat aqc-stat--slate">
                     <span class="aqc-stat-icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span>
                     <div class="min-w-0">
-                        <div class="aqc-stat-title">Formulir dengan Catatan</div>
+                        <div class="aqc-stat-title">{{ __('Formulir dengan Catatan') }}</div>
                         <div class="aqc-stat-value">
                             <strong data-count-value="{{ $inspectionMetrics['remarkForms'] ?? 0 }}" data-count-decimals="0">{{ number_format($inspectionMetrics['remarkForms'] ?? 0, 0, ',', '.') }}</strong>
-                            <small>Formulir</small>
+                            <small>{{ __('Formulir') }}</small>
                         </div>
                     </div>
                 </div>
@@ -119,16 +119,16 @@
         {{-- Rekap area + grafik --}}
         <div class="aqc-area-grid">
             <section class="aqc-card">
-                <h2 class="aqc-card-title">Rekap Peralatan per Area</h2>
+                <h2 class="aqc-card-title">{{ __('Rekap Peralatan per Area') }}</h2>
                 <div class="aqc-area-table-wrap">
                     <table class="aqc-area-table">
                         <thead>
                             <tr>
                                 <th scope="col">Area</th>
-                                <th scope="col">Peralatan</th>
-                                <th scope="col">Selesai</th>
-                                <th scope="col">Sedang Diuji</th>
-                                <th scope="col">Progres</th>
+                                <th scope="col">{{ __('Peralatan') }}</th>
+                                <th scope="col">{{ __('Selesai') }}</th>
+                                <th scope="col">{{ __('Sedang Diuji') }}</th>
+                                <th scope="col">{{ __('Progres') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -148,7 +148,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="is-empty">Belum ada master data equipment {{ $metricsLabel }} untuk filter ini.</td>
+                                    <td colspan="5" class="is-empty">{{ __('Belum ada master data equipment :type untuk filter ini.', ['type' => $metricsLabel]) }}</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -169,15 +169,15 @@
 
             <section class="aqc-chart-card">
                 <div class="aqc-chart-head">
-                    <h2>Progres per Area</h2>
+                    <h2>{{ __('Progres per Area') }}</h2>
                     <ul class="aqc-legend">
-                        <li><span class="is-done"></span>Selesai 100%</li>
-                        <li><span class="is-partial"></span>Sedang berjalan</li>
-                        <li><span class="is-zero"></span>Belum dimulai</li>
+                        <li><span class="is-done"></span>{{ __('Selesai 100%') }}</li>
+                        <li><span class="is-partial"></span>{{ __('Sedang berjalan') }}</li>
+                        <li><span class="is-zero"></span>{{ __('Belum dimulai') }}</li>
                     </ul>
                 </div>
                 <div class="aqc-chart-wrap">
-                    <canvas data-qc-area-progress-chart='@json($inspectionMetrics['chart'])' role="img" aria-label="Grafik progres {{ $metricsLabel }} per area"></canvas>
+                    <canvas data-qc-area-progress-chart='@json($inspectionMetrics['chart'])' role="img" aria-label="{{ __('Grafik progres :type per area', ['type' => $metricsLabel]) }}"></canvas>
                 </div>
             </section>
         </div>
@@ -190,9 +190,9 @@
             <input type="hidden" name="plant" value="{{ $filters['plant'] }}">
             <input type="hidden" name="area" value="{{ $filters['area'] ?? 'all' }}">
             <label class="aqc-field">
-                <span>Status Tabel</span>
+                <span>{{ __('Status Tabel') }}</span>
                 <select class="aqc-select" name="work_status">
-                    <option value="all" @selected(($filters['work_status'] ?? 'all') === 'all')>Semua Status</option>
+                    <option value="all" @selected(($filters['work_status'] ?? 'all') === 'all')>{{ __('Semua Status') }}</option>
                     <option value="close" @selected(($filters['work_status'] ?? 'all') === 'close')>Close</option>
                     <option value="ongoing" @selected(($filters['work_status'] ?? 'all') === 'ongoing')>On Going</option>
                 </select>
@@ -200,31 +200,31 @@
             <label class="aqc-field">
                 <span>Approval Tabel</span>
                 <select class="aqc-select" name="approval_progress">
-                    <option value="all" @selected(($filters['approval_progress'] ?? 'all') === 'all')>Semua Approval</option>
-                    <option value="none" @selected(($filters['approval_progress'] ?? 'all') === 'none')>Belum submit</option>
+                    <option value="all" @selected(($filters['approval_progress'] ?? 'all') === 'all')>{{ __('Semua Approval') }}</option>
+                    <option value="none" @selected(($filters['approval_progress'] ?? 'all') === 'none')>{{ __('Belum submit') }}</option>
                     @foreach ($filterOptions['approvalProgress'] as $approvalProgress)
-                        <option value="{{ $approvalProgress['key'] }}" @selected(($filters['approval_progress'] ?? 'all') === $approvalProgress['key'])>{{ $approvalProgress['label'] }}</option>
+                        <option value="{{ $approvalProgress['key'] }}" @selected(($filters['approval_progress'] ?? 'all') === $approvalProgress['key'])>{{ __($approvalProgress['label']) }}</option>
                     @endforeach
                 </select>
             </label>
             <label class="aqc-field">
-                <span>Urutkan Tabel</span>
+                <span>{{ __('Urutkan Tabel') }}</span>
                 <select class="aqc-select" name="sort">
-                    <option value="default" @selected(($filters['sort'] ?? 'default') === 'default')>Bawaan</option>
-                    <option value="name_asc" @selected(($filters['sort'] ?? 'default') === 'name_asc')>Nama A-Z</option>
-                    <option value="name_desc" @selected(($filters['sort'] ?? 'default') === 'name_desc')>Nama Z-A</option>
-                    <option value="area_asc" @selected(($filters['sort'] ?? 'default') === 'area_asc')>Area A-Z</option>
-                    <option value="area_desc" @selected(($filters['sort'] ?? 'default') === 'area_desc')>Area Z-A</option>
+                    <option value="default" @selected(($filters['sort'] ?? 'default') === 'default')>{{ __('Bawaan') }}</option>
+                    <option value="name_asc" @selected(($filters['sort'] ?? 'default') === 'name_asc')>{{ __('Nama A-Z') }}</option>
+                    <option value="name_desc" @selected(($filters['sort'] ?? 'default') === 'name_desc')>{{ __('Nama Z-A') }}</option>
+                    <option value="area_asc" @selected(($filters['sort'] ?? 'default') === 'area_asc')>{{ __('Area A-Z') }}</option>
+                    <option value="area_desc" @selected(($filters['sort'] ?? 'default') === 'area_desc')>{{ __('Area Z-A') }}</option>
                 </select>
             </label>
             <div class="aqc-field aqc-field--search">
-                <label for="aqcTableSearch">Cari Tabel</label>
+                <label for="aqcTableSearch">{{ __('Cari Tabel') }}</label>
                 <div class="aqc-search-row">
                     <div class="aqc-search">
                         <i class="bi bi-search" aria-hidden="true"></i>
-                        <input type="search" id="aqcTableSearch" class="aqc-input" name="search" value="{{ $filters['search'] }}" placeholder="Formulir / peralatan / area">
+                        <input type="search" id="aqcTableSearch" class="aqc-input" name="search" value="{{ $filters['search'] }}" placeholder="{{ __('Formulir / peralatan / area') }}">
                     </div>
-                    <button class="aqc-btn aqc-btn--navy aqc-btn--icon" type="submit" aria-label="Cari"><i class="bi bi-search"></i></button>
+                    <button class="aqc-btn aqc-btn--navy aqc-btn--icon" type="submit" aria-label="{{ __('Cari') }}"><i class="bi bi-search"></i></button>
                 </div>
             </div>
         </form>
@@ -244,13 +244,13 @@
                 <thead>
                     <tr>
                         <th scope="col">No</th>
-                        <th scope="col">Jenis</th>
-                        <th scope="col">Tahun</th>
-                        <th scope="col">Lokasi</th>
-                        <th scope="col">Peralatan</th>
+                        <th scope="col">{{ __('Jenis') }}</th>
+                        <th scope="col">{{ __('Tahun') }}</th>
+                        <th scope="col">{{ __('Lokasi') }}</th>
+                        <th scope="col">{{ __('Peralatan') }}</th>
                         <th scope="col">Status</th>
                         <th scope="col">Approval</th>
-                        <th scope="col" class="is-end">Aksi</th>
+                        <th scope="col" class="is-end">{{ __('Aksi') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -316,7 +316,7 @@
                                         @endif
                                     </span>
                                     <span class="aqc-actor-text">
-                                        <span class="aqc-actor-name" title="{{ $submission->user_name ?: 'Belum ada submitter' }}">{{ $submission->user_name ?: 'Belum ada submitter' }}</span>
+                                        <span class="aqc-actor-name" title="{{ $submission->user_name ?: __('Belum ada submitter') }}">{{ $submission->user_name ?: __('Belum ada submitter') }}</span>
                                         <span class="aqc-actor-kind">{{ $submission->type_label }}</span>
                                     </span>
                                 </div>
@@ -340,7 +340,7 @@
                                         <span>{{ $submission->submitted_at?->format('d M Y H:i') ?: '-' }}</span>
                                     @else
                                         <span>{{ $submission->functional_location ?? '-' }}</span>
-                                        <span>{{ $submission->equipment_no ?? 'ID equipment belum ada' }}</span>
+                                        <span>{{ $submission->equipment_no ?? __('ID equipment belum ada') }}</span>
                                     @endif
                                 </div>
                             </td>
@@ -350,8 +350,8 @@
                                             data-inspection-status-select
                                             data-update-url="{{ $submission->inspection_status_update_url }}"
                                             data-has-digital-form="{{ $submission->form_number ? 'true' : 'false' }}"
-                                            aria-label="Status equipment">
-                                        <option value="" @selected(! in_array($submission->work_status ?? null, ['close', 'ongoing'], true))>Pilih Status</option>
+                                            aria-label="{{ __('Status equipment') }}">
+                                        <option value="" @selected(! in_array($submission->work_status ?? null, ['close', 'ongoing'], true))>{{ __('Pilih Status') }}</option>
                                         <option value="close" @selected(($submission->work_status ?? null) === 'close')>Close</option>
                                         <option value="ongoing" @selected(($submission->work_status ?? null) === 'ongoing')>On Going</option>
                                     </select>
@@ -374,7 +374,7 @@
                                         aria-label="Detail Approval {{ $approvalStatusTitle }}"
                                     >
                                         <span class="admin-approval-status-main">
-                                            {{ $activeApprovalStep ? 'Aktif: '.$activeApprovalStepLabel : $approvalStatusLabel }}
+                                            {{ $activeApprovalStep ? __('Aktif: :step', ['step' => $activeApprovalStepLabel]) : __($approvalStatusLabel) }}
                                         </span>
                                         @if ($approvalTotalSteps > 0)
                                             <span class="aqc-approval-progress">
@@ -385,7 +385,7 @@
                                     </button>
                                 @elseif ($submission->status && $submission->status !== 'draft')
                                     <span class="admin-approval-status-trigger is-{{ $submission->status }} {{ $approvalProgressClass }}">
-                                        <span class="admin-approval-status-main">{{ $approvalStatusLabel }}</span>
+                                        <span class="admin-approval-status-main">{{ __($approvalStatusLabel) }}</span>
                                         @if ($approvalTotalSteps > 0)
                                             <span class="aqc-approval-progress">
                                                 <span class="aqc-approval-bar" aria-hidden="true"><span style="width: {{ $approvalPercent }}%"></span></span>
@@ -395,7 +395,7 @@
                                     </span>
                                 @else
                                     <span class="admin-approval-status-trigger admin-approval-progress-none">
-                                        <span class="admin-approval-status-main">Belum submit</span>
+                                        <span class="admin-approval-status-main">{{ __('Belum submit') }}</span>
                                     </span>
                                 @endif
                             </td>
@@ -422,8 +422,8 @@
                                                 data-reset-inspection-status-button
                                                 data-update-url="{{ $submission->inspection_status_update_url }}"
                                                 data-equipment-label="{{ $submission->equipment ?: 'equipment ini' }}"
-                                                title="Reset Status Equipment"
-                                                aria-label="Reset Status Equipment">
+                                                title="{{ __('Reset Status Equipment') }}"
+                                                aria-label="{{ __('Reset Status Equipment') }}">
                                             <i class="bi bi-arrow-counterclockwise"></i>
                                         </button>
                                     @endif
@@ -439,7 +439,7 @@
                                               data-submission-kind="{{ $submission->type_label }}">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="aqc-icon-btn aqc-icon-btn--danger admin-inspection-icon-btn" title="Kelola Submission" aria-label="Kelola Submission">
+                                            <button type="submit" class="aqc-icon-btn aqc-icon-btn--danger admin-inspection-icon-btn" title="{{ __('Kelola Submission') }}" aria-label="{{ __('Kelola Submission') }}">
                                                 <i class="bi bi-trash3"></i>
                                             </button>
                                         </form>
@@ -450,7 +450,7 @@
                     @empty
                         <tr>
                             <td colspan="8" class="is-empty">
-                                {{ $filters['type'] === 'commissioning' ? 'Belum ada master data equipment untuk filter ini.' : 'Belum ada submission untuk filter ini.' }}
+                                {{ __($filters['type'] === 'commissioning' ? 'Belum ada master data equipment untuk filter ini.' : 'Belum ada submission untuk filter ini.') }}
                             </td>
                         </tr>
                     @endforelse
@@ -476,7 +476,7 @@
                             <h5 class="modal-title" id="{{ $remarksModalId }}Label">Remarks {{ $submission->form_number }}</h5>
                             <div class="admin-remarks-modal-subtitle">{{ $submission->equipment ?: '-' }} &middot; {{ $submission->area ?: '-' }}</div>
                         </div>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}"></button>
                     </div>
                     <div class="modal-body">
                         <div class="admin-remarks-list">
@@ -502,7 +502,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="aqc-btn aqc-btn--outline" data-bs-dismiss="modal">Tutup</button>
+                        <button type="button" class="aqc-btn aqc-btn--outline" data-bs-dismiss="modal">{{ __('Tutup') }}</button>
                     </div>
                 </div>
             </div>
@@ -718,7 +718,7 @@
                         const previousValue = select.dataset.previousValue ?? '';
 
                         if (select.value === 'close' && select.dataset.hasDigitalForm !== 'true') {
-                            const confirmed = confirm('Belum ada form commissioning digital untuk equipment ini. Jika dilanjutkan, status akan Close dan tersimpan ke riwayat. Lanjutkan?');
+                            const confirmed = confirm(window.ovhText('Belum ada form commissioning digital untuk equipment ini. Jika dilanjutkan, status akan Close dan tersimpan ke riwayat. Lanjutkan?'));
 
                             if (!confirmed) {
                                 select.value = previousValue;
@@ -740,14 +740,14 @@
                             });
 
                             if (!response.ok) {
-                                throw new Error('Gagal memperbarui status.');
+                                throw new Error(window.ovhText('Gagal memperbarui status.'));
                             }
 
                             window.location.reload();
                         } catch (error) {
                             select.value = previousValue;
                             select.disabled = false;
-                            alert(error.message || 'Gagal memperbarui status.');
+                            alert(error.message || window.ovhText('Gagal memperbarui status.'));
                         }
                     });
 
@@ -761,18 +761,18 @@
 
                         if (window.Swal) {
                             const result = await window.Swal.fire({
-                                title: 'Reset status equipment?',
-                                text: `Equipment ${label} akan dikembalikan ke status belum dipakai dan bisa dipilih lagi di form Commissioning.`,
+                                title: window.ovhText('Reset status equipment?'),
+                                text: window.ovhText('Equipment :label akan dikembalikan ke status belum dipakai dan bisa dipilih lagi di form Commissioning.', { label }),
                                 icon: 'warning',
                                 showCancelButton: true,
-                                confirmButtonText: 'Ya, reset',
-                                cancelButtonText: 'Batal',
+                                confirmButtonText: window.ovhText('Ya, reset'),
+                                cancelButtonText: window.ovhText('Batal'),
                                 confirmButtonColor: '#f59e0b',
                             });
 
                             confirmed = result.isConfirmed;
                         } else {
-                            confirmed = confirm(`Reset status equipment ${label} agar bisa dipakai lagi?`);
+                            confirmed = confirm(window.ovhText('Reset status equipment :label agar bisa dipakai lagi?', { label }));
                         }
 
                         if (!confirmed) {
@@ -793,7 +793,7 @@
                             });
 
                             if (!response.ok) {
-                                throw new Error('Gagal reset status equipment.');
+                                throw new Error(window.ovhText('Gagal reset status equipment.'));
                             }
 
                             window.location.reload();
@@ -803,13 +803,13 @@
                             if (window.Swal) {
                                 window.Swal.fire({
                                     icon: 'error',
-                                    title: 'Reset gagal',
-                                    text: error.message || 'Silakan coba lagi.',
+                                    title: window.ovhText('Reset gagal'),
+                                    text: error.message || window.ovhText('Silakan coba lagi.'),
                                 });
                                 return;
                             }
 
-                            alert(error.message || 'Gagal reset status equipment.');
+                            alert(error.message || window.ovhText('Gagal reset status equipment.'));
                         }
                     });
                 });
@@ -853,23 +853,23 @@
                 form.addEventListener('submit', async function (event) {
                     event.preventDefault();
 
-                    const label = form.dataset.deleteLabel || 'submission ini';
+                    const label = form.dataset.deleteLabel || window.ovhText('submission ini');
                     const kind = form.dataset.submissionKind || 'submission';
                     const canRestore = form.dataset.canRestore === 'true';
                     let confirmed = false;
 
                     if (window.Swal) {
                         const result = await window.Swal.fire({
-                            title: canRestore ? 'Kelola submission?' : 'Hapus submission?',
+                            title: canRestore ? window.ovhText('Kelola submission?') : window.ovhText('Hapus submission?'),
                             text: canRestore
-                                ? `${kind} ${label} bisa dihapus permanen atau dikembalikan ke draft agar user bisa edit ulang.`
-                                : `Submission ${label} akan dihapus permanen beserta attachment dan data approval terkait.`,
+                                ? window.ovhText(':kind :label bisa dihapus permanen atau dikembalikan ke draft agar user bisa edit ulang.', { kind, label })
+                                : window.ovhText('Submission :label akan dihapus permanen beserta attachment dan data approval terkait.', { label }),
                             icon: 'warning',
                             showCancelButton: true,
                             showDenyButton: canRestore,
-                            confirmButtonText: 'Ya, hapus permanen',
-                            denyButtonText: 'Kembalikan ke draft',
-                            cancelButtonText: 'Batal',
+                            confirmButtonText: window.ovhText('Ya, hapus permanen'),
+                            denyButtonText: window.ovhText('Kembalikan ke draft'),
+                            cancelButtonText: window.ovhText('Batal'),
                             confirmButtonColor: '#dc3545',
                             denyButtonColor: '#2563eb',
                         });
@@ -881,12 +881,12 @@
                             return;
                         }
                     } else {
-                        if (canRestore && window.confirm(`Kembalikan ${kind} ${label} ke draft? Tekan Cancel untuk lanjut ke pilihan hapus.`)) {
+                        if (canRestore && window.confirm(window.ovhText('Kembalikan :kind :label ke draft? Tekan Cancel untuk lanjut ke pilihan hapus.', { kind, label }))) {
                             submitAdminSubmissionRestore(form);
                             return;
                         }
 
-                        confirmed = window.confirm(`Hapus permanen submission ${label}?`);
+                        confirmed = window.confirm(window.ovhText('Hapus permanen submission :label?', { label }));
                     }
 
                     if (confirmed) {

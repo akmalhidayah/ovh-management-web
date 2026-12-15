@@ -1,6 +1,9 @@
 (function () {
     'use strict';
 
+    const t = window.ovhText ?? (label => label);
+    const dateLocale = document.documentElement.lang === 'en' ? 'en-GB' : 'id-ID';
+
     const root = document.querySelector('[data-rop]');
     if (!root) return;
 
@@ -20,9 +23,9 @@
     const apiBase = root.dataset.ropApi;
     const canManage = () => stored.canManage === true;
     const day = 86400000;
-    const shortDate = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
-    const monthName = new Intl.DateTimeFormat('id-ID', { month: 'long', timeZone: 'UTC' });
-    const abbreviatedMonth = new Intl.DateTimeFormat('id-ID', { month: 'short', timeZone: 'UTC' });
+    const shortDate = new Intl.DateTimeFormat(dateLocale, { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const monthName = new Intl.DateTimeFormat(dateLocale, { month: 'long', timeZone: 'UTC' });
+    const abbreviatedMonth = new Intl.DateTimeFormat(dateLocale, { month: 'short', timeZone: 'UTC' });
     const numbers = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
     const date = (year, month = 0, dayOfMonth = 1) => new Date(Date.UTC(year, month, dayOfMonth)).toISOString().slice(0, 10);
     const shiftDays = (value, count) => new Date(Date.parse(value) + count * day).toISOString().slice(0, 10);
@@ -85,15 +88,15 @@
         : (stored.programs ?? []).filter((program) => programGroup(program.plant, program.area) === group);
 
     function errorMessage(status, body) {
-        if (status === 0) return 'Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.';
-        if (status === 401) return 'Sesi login berakhir. Silakan login kembali.';
+        if (status === 0) return t("Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi.");
+        if (status === 401) return t("Sesi login berakhir. Silakan login kembali.");
         if (status === 403) return body?.message && body.message !== 'This action is unauthorized.'
-            ? body.message : 'Anda tidak memiliki akses untuk mengubah data ini.';
-        if (status === 404) return 'Data tidak ditemukan atau sudah dihapus. Pilih Segarkan.';
-        if (status === 419) return 'Sesi berakhir. Muat ulang halaman lalu coba lagi.';
-        if (status === 429) return 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.';
-        if (status === 422 && body?.errors) return Object.values(body.errors).flat()[0] || 'Periksa kembali data yang diisi.';
-        return body?.message || 'Terjadi kesalahan pada server. Silakan coba lagi.';
+            ? body.message : t("Anda tidak memiliki akses untuk mengubah data ini.");
+        if (status === 404) return t("Data tidak ditemukan atau sudah dihapus. Pilih Segarkan.");
+        if (status === 419) return t("Sesi berakhir. Muat ulang halaman lalu coba lagi.");
+        if (status === 429) return t("Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.");
+        if (status === 422 && body?.errors) return Object.values(body.errors).flat()[0] || t("Periksa kembali data yang diisi.");
+        return body?.message || t("Terjadi kesalahan pada server. Silakan coba lagi.");
     }
 
     async function api(method, path, payload) {
@@ -230,7 +233,7 @@
             const marker = labels && slot.begin <= currentDate && currentDate <= slot.end;
             const offset = marker ? 100 * (Date.parse(currentDate) - Date.parse(slot.begin))
                 / (Date.parse(slot.end) - Date.parse(slot.begin) + day) : null;
-            const todayBadge = marker && showTodayBadge ? '<span class="rop-today-badge">Hari Ini</span>' : '';
+            const todayBadge = marker && showTodayBadge ? ("<span class=\"rop-today-badge\">" + t("Hari Ini") + "</span>") : '';
             return `<td class="rop-slot${monthStart ? ' is-month-start' : ''}${on ? ' is-' + status : ''}${marker ? ' is-today' : ''}"
                 ${on ? `title="${escape(title)}"` : ''}${marker ? ` style="--rop-today:${offset}%"` : ''}>${last && labels ? `<span class="rop-bar-label${index > slots.length - edgeThreshold ? ' is-at-end' : ''}">${escape(title)}</span>` : ''}${todayBadge}</td>`;
         }).join('');
@@ -271,8 +274,8 @@
             return overhaul ? full : `<abbr title="${full}">${abbreviatedMonth.format(time)}</abbr>`;
         }, 'rop-month');
         const fixed = overhaul
-            ? '<th rowspan="3" scope="col">No.</th><th rowspan="3" scope="col">Pabrik</th><th rowspan="3" scope="col">Area</th>'
-            : '<th rowspan="3" scope="col">No.</th><th rowspan="3" scope="col">Deskripsi</th><th rowspan="3" scope="col">PIC</th>';
+            ? ("<th rowspan=\"3\" scope=\"col\">No.</th><th rowspan=\"3\" scope=\"col\">" + t("Pabrik") + "</th><th rowspan=\"3\" scope=\"col\">Area</th>")
+            : ("<th rowspan=\"3\" scope=\"col\">No.</th><th rowspan=\"3\" scope=\"col\">" + t("Deskripsi") + "</th><th rowspan=\"3\" scope=\"col\">PIC</th>");
         const body = overhaul
             ? entries.map(([, areas], index) => timelineRows([...areas.values()], slots, offset + index + 1, index === entries.length - 1)).join('')
             : timelineRows(entries.map((row, index) => ({ ...row, number: offset + index + 1 })), slots, null, true);
@@ -281,9 +284,9 @@
         return `<table class="rop-chart ${overhaul ? 'rop-chart--overhaul' : 'rop-chart--procurement'}" style="--rop-chart-min:${minWidth}px">
             <colgroup><col class="rop-col-no"><col class="rop-col-name"><col class="rop-col-area"><col class="rop-col-status"></colgroup>
             <colgroup span="${slots.length}"></colgroup><colgroup><col class="rop-col-days"></colgroup>
-            <thead><tr>${fixed}<th rowspan="3" scope="col">Status</th>${years}<th rowspan="3" scope="col">Total<br>Hari</th></tr>
+            <thead><tr>${fixed}<th rowspan="3" scope="col">Status</th>${years}<th rowspan="3" scope="col">Total<br>${t("Hari")}</th></tr>
             <tr>${months}</tr><tr>${slots.map(({ label }) => `<th class="rop-week" scope="col">${label}</th>`).join('')}</tr></thead>
-            <tbody>${body || emptyRow(slots.length + 5, 'Belum ada jadwal untuk tahun dan revisi ini.')}</tbody>
+            <tbody>${body || emptyRow(slots.length + 5, t("Belum ada jadwal untuk tahun dan revisi ini."))}</tbody>
         </table>`;
     }
 
@@ -313,25 +316,25 @@
 
         return `<table class="rop-chart rop-chart--calendar">
             <colgroup><col class="rop-col-no"><col class="rop-col-name"><col class="rop-col-area"><col class="rop-col-status"></colgroup><colgroup span="${calendarYears}"></colgroup>
-            <thead><tr><th rowspan="2" scope="col">No.</th><th rowspan="2" scope="col">Pabrik</th><th rowspan="2" scope="col">Area</th><th rowspan="2" scope="col">P/A</th>
-                <th colspan="${calendarYears}" scope="colgroup">Tahun</th></tr>
+            <thead><tr><th rowspan="2" scope="col">No.</th><th rowspan="2" scope="col">${t("Pabrik")}</th><th rowspan="2" scope="col">Area</th><th rowspan="2" scope="col">P/A</th>
+                <th colspan="${calendarYears}" scope="colgroup">${t("Tahun")}</th></tr>
                 <tr>${years.map((year) => `<th class="rop-month${year === view().year ? ' is-selected-year' : ''}" scope="col">${year}</th>`).join('')}</tr></thead>
-            <tbody>${body || emptyRow(calendarYears + 4, 'Belum ada jadwal overhaul untuk rentang tahun ini.')}</tbody></table>`;
+            <tbody>${body || emptyRow(calendarYears + 4, t("Belum ada jadwal overhaul untuk rentang tahun ini."))}</tbody></table>`;
     }
 
     const emptyRow = (columns, message) => `<tr><td class="rop-empty" colspan="${columns}">${message}</td></tr>`;
 
     function pagination(current, total, attribute, compact = false) {
-        const previous = compact ? icon('chevron-left') : 'Sebelumnya';
-        const next = compact ? icon('chevron-right') : 'Berikutnya';
+        const previous = compact ? icon('chevron-left') : t("Sebelumnya");
+        const next = compact ? icon('chevron-right') : t("Berikutnya");
         return `<button type="button" class="rop-btn" ${attribute}="${current - 1}" aria-label="Halaman sebelumnya"${current === 1 ? ' disabled' : ''}>${previous}</button>
             ${Array.from({ length: total }, (_, index) => `<button type="button" class="rop-btn" ${attribute}="${index + 1}"
-                aria-label="Halaman ${index + 1}"${index + 1 === current ? ' aria-current="page"' : ''}>${index + 1}</button>`).join('')}
+                aria-label="${t('Halaman :page', { page: index + 1 })}"${index + 1 === current ? ' aria-current="page"' : ''}>${index + 1}</button>`).join('')}
             <button type="button" class="rop-btn" ${attribute}="${current + 1}" aria-label="Halaman berikutnya"${current === total ? ' disabled' : ''}>${next}</button>`;
     }
 
     function pageSummary(total, offset, visible, unit) {
-        return total ? `Menampilkan ${offset + 1}–${offset + visible} dari ${total} ${unit}` : `0 ${unit}`;
+        return total ? t('Menampilkan :start–:end dari :total :unit', { start: offset + 1, end: offset + visible, total, unit: t(unit) }) : `0 ${unit}`;
     }
 
     function renderChart() {
@@ -402,7 +405,7 @@
         const stamp = find('[data-rop-timestamp]');
         stamp.hidden = !stored.updated;
         stamp.textContent = stored.updated
-            ? 'Diperbarui ' + new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(stored.updated))
+            ? 'Diperbarui ' + new Intl.DateTimeFormat(dateLocale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(stored.updated))
             : '';
     }
 
@@ -422,10 +425,10 @@
             const compact = card?.classList.contains('rop-notes--compact');
             list.hidden = Boolean(compact && !items.length);
             list.innerHTML = items.map(({ text }) => `<li>${escape(text)}</li>`).join('')
-                || (compact ? '' : '<li class="rop-list-empty">Belum ada catatan.</li>');
+                || (compact ? '' : ("<li class=\"rop-list-empty\">" + t("Belum ada catatan.") + "</li>"));
             const countEl = card?.querySelector('[data-rop-notes-count]');
             const totalEl = card?.querySelector('[data-rop-notes-total]');
-            if (countEl) countEl.textContent = `Menampilkan ${items.length} dari ${allItems.length} catatan`;
+            if (countEl) countEl.textContent = t('Menampilkan :count dari :total catatan', { count: items.length, total: allItems.length });
             if (totalEl) totalEl.textContent = String(allItems.length);
         });
 
@@ -444,7 +447,7 @@
         programPlant = matchedPlant ?? plants[0] ?? '';
         const areas = programAreas();
         if (programArea && !areas.some((area) => normalizeKey(area) === normalizeKey(programArea))) programArea = '';
-        find('[data-rop-program-plant]').innerHTML = plants.length ? options(plants, programPlant) : '<option value="">Belum ada pabrik</option>';
+        find('[data-rop-program-plant]').innerHTML = plants.length ? options(plants, programPlant) : ("<option value=\"\">" + t("Belum ada pabrik") + "</option>");
         find('[data-rop-program-plant]').disabled = !plants.length;
         find('[data-rop-program-areas]').innerHTML = `<span>Area</span>${areas.map((area) =>
             `<button type="button" data-rop-program-area="${escape(area)}" aria-pressed="${normalizeKey(area) === normalizeKey(programArea)}">${escape(area)}</button>`).join('')}`;
@@ -478,13 +481,13 @@
     let records;
 
     const editButton = (action, id, text = 'Edit') => `<button type="button" class="rop-btn rop-btn--icon rop-btn--edit" ${action}="${escape(id)}" aria-label="${text}">${icon('pencil')}</button>`;
-    const deleteButton = (action, id, text = 'Hapus') => `<button type="button" class="rop-btn rop-btn--icon rop-btn--delete" ${action}="${escape(id)}" aria-label="${text}">${icon('trash3')}</button>`;
+    const deleteButton = (action, id, text = t("Hapus")) => `<button type="button" class="rop-btn rop-btn--icon rop-btn--delete" ${action}="${escape(id)}" aria-label="${text}">${icon('trash3')}</button>`;
     const input = (field, value, label, type = 'text') => `<input type="${type}" ${type === 'text' ? 'maxlength="160"' : 'min="1900-01-01" max="2199-12-31"'}
         data-rop-field="${field}" value="${escape(value)}" aria-label="${label}"${type === 'text' ? ` placeholder="${label}"` : ''}>`;
     const lockedDateInput = (value, label) => `<input type="date" min="1900-01-01" max="2199-12-31"
         data-rop-field="end" value="${escape(value)}" aria-label="${label}"
         title="Terisi dan terkunci otomatis dari Tanggal Mulai dan Hari" readonly tabindex="-1">`;
-    const daysInput = (value, allowDecimal = false, label = 'Jumlah hari rencana') => `<input type="number" min="1" max="3660"
+    const daysInput = (value, allowDecimal = false, label = t("Jumlah hari rencana")) => `<input type="number" min="1" max="3660"
         step="${allowDecimal ? '0.01' : '1'}" inputmode="${allowDecimal ? 'decimal' : 'numeric'}"
         data-rop-field="days" value="${escape(value)}" aria-label="${label}" placeholder="Hari" class="rop-days-input">`;
     const parsePlanDays = (value, allowDecimal = false) => {
@@ -517,13 +520,13 @@
             target, changes: new Map(), edit: null, extraYears: 0,
         };
         find('[data-rop-dialog-title]').textContent = mode === 'plan'
-            ? 'Buat Jadwal Baru' : calendar || active !== 'overhaul' ? 'Update Gantt Chart' : 'Update Jadwal';
+            ? t("Buat Jadwal Baru") : calendar || active !== 'overhaul' ? 'Update Gantt Chart' : t("Update Jadwal");
         find('[data-rop-dialog-description]').textContent = mode === 'plan'
-            ? calendar ? 'Susun jadwal rencana overhaul per tahun.' : active === 'overhaul'
-                ? 'Kelola rencana overhaul per pabrik dan area.' : `Susun jadwal rencana pengadaan ${active}.`
-            : calendar ? 'Catat tanggal pelaksanaan sebenarnya per tahun.'
-                : active === 'overhaul' ? 'Perbarui jadwal aktual overhaul per pabrik dan area.'
-                    : 'Catat tanggal pelaksanaan sebenarnya. Deviasi dihitung otomatis.';
+            ? calendar ? t("Susun jadwal rencana overhaul per tahun.") : active === 'overhaul'
+                ? t("Kelola rencana overhaul per pabrik dan area.") : `Susun jadwal rencana pengadaan ${active}.`
+            : calendar ? t("Catat tanggal pelaksanaan sebenarnya per tahun.")
+                : active === 'overhaul' ? t("Perbarui jadwal aktual overhaul per pabrik dan area.")
+                    : t("Catat tanggal pelaksanaan sebenarnya. Deviasi dihitung otomatis.");
         editorMessage.textContent = '';
         if (target) beginEdit(String(target.year), false);
         renderEditor();
@@ -539,7 +542,7 @@
     // Alasan penyimpanan diblokir di sisi klien (server tetap memeriksa ulang). String kosong = boleh simpan.
     const editorLockReason = () => {
         if (editor.calendar) {
-            if (editor.mode === 'actual' && !editorGroup().size) return 'Buat rencana jadwal overhaul terlebih dahulu melalui Buat Jadwal.';
+            if (editor.mode === 'actual' && !editorGroup().size) return t("Buat rencana jadwal overhaul terlebih dahulu melalui Buat Jadwal.");
             if (editor.revision !== 'latest') {
                 for (const year of editor.changes.keys()) {
                     const latest = latestRevision('overhaul', year);
@@ -548,7 +551,7 @@
                     }
                 }
             }
-            return editor.plant?.trim() && editor.area?.trim() ? '' : 'Isi pabrik dan area untuk disunting.';
+            return editor.plant?.trim() && editor.area?.trim() ? '' : t("Isi pabrik dan area untuk disunting.");
         }
         const latest = latestRevision(editor.kind, editor.year);
         if (latest !== null && editor.revision < latest) {
@@ -556,7 +559,7 @@
         }
         const next = latest === null ? 0 : latest + 1;
         if (editor.revision > next) return `Nomor revisi berikutnya untuk tahun ${editor.year} adalah ${next}.`;
-        if (editor.mode === 'actual' && latest === null) return 'Buat rencana jadwal tahun ini terlebih dahulu melalui Buat Jadwal.';
+        if (editor.mode === 'actual' && latest === null) return t("Buat rencana jadwal tahun ini terlebih dahulu melalui Buat Jadwal.");
         return '';
     };
 
@@ -571,14 +574,14 @@
             const plantAreaFields = group.size
                 ? select('plant', 'Pabrik', options([...group.keys()], editor.plant))
                     + select('area', 'Area', options([...(group.get(editor.plant)?.keys() ?? [])], editor.area))
-                : `<label>Pabrik<input type="text" maxlength="160" list="rop-plant-options" value="${escape(editor.plant ?? '')}" data-rop-calendar-input="plant" placeholder="Nama pabrik"></label>
+                : `<label>${t("Pabrik")}<input type="text" maxlength="160" list="rop-plant-options" value="${escape(editor.plant ?? '')}" data-rop-calendar-input="plant" placeholder="Nama pabrik"></label>
                    <label>Area<input type="text" maxlength="160" list="rop-area-options" value="${escape(editor.area ?? '')}" data-rop-calendar-input="area" placeholder="Nama area"></label>`;
             const calRevs = calendarRevisions(editor.first);
             const maxRev = calRevs.at(-1) ?? 0;
             const planRevs = [...new Set([...calRevs, maxRev + 1])].sort((a, b) => a - b);
             const revisionField = editor.mode === 'plan'
-                ? select('revision', 'Revisi', `<option value="latest"${editor.revision === 'latest' ? ' selected' : ''}>Terbaru</option>` + options(planRevs, editor.revision))
-                : `<label>Revisi<span class="rop-readonly-wrap"><input value="${editor.revision === 'latest' ? 'Terbaru' : escape(editor.revision)}" readonly>${icon('lock')}</span></label>`;
+                ? select('revision', t("Revisi"), `<option value="latest"${editor.revision === 'latest' ? ' selected' : ''}>Terbaru</option>` + options(planRevs, editor.revision))
+                : `<label>${t("Revisi")}<span class="rop-readonly-wrap"><input value="${editor.revision === 'latest' ? 'Terbaru' : escape(editor.revision)}" readonly>${icon('lock')}</span></label>`;
             editorFilters.innerHTML = icon('calendar4-week')
                 + plantAreaFields
                 + `<label>P/A<span class="rop-readonly-wrap"><input value="${editor.mode === 'plan' ? 'Plan (P)' : 'Actual (A)'}" readonly>${icon('lock')}</span></label>`
@@ -594,37 +597,37 @@
         const latestRev = latestRevision(editor.kind, editor.year);
         const maxStepRev = editor.mode === 'plan' ? (latestRev === null ? 0 : latestRev + 1) : (latestRev ?? 0);
         const revision = overhaul
-            ? `<label>Revisi<span class="rop-stepper">
+            ? `<label>${t("Revisi")}<span class="rop-stepper">
                 <input type="number" min="0" max="99" step="1" value="${editor.revision}" data-rop-editor-filter="revision">
                 <button type="button" class="rop-stepper-btn" data-rop-revision-step="-1" aria-label="Kurangi nomor revisi"${editor.revision <= 0 ? ' disabled' : ''}>−</button>
                 <button type="button" class="rop-stepper-btn" data-rop-revision-step="1" aria-label="Tambah nomor revisi"${editor.revision >= maxStepRev ? ' disabled' : ''}>+</button>
                </span></label>`
             : editor.mode === 'plan'
-                ? `<label>Revisi<input type="number" min="0" max="99" step="1" value="${editor.revision}" data-rop-editor-filter="revision"></label>`
-                : select('revision', 'Revisi', options(revisions(editor.kind, editor.year, editor.revision), editor.revision));
-        editorFilters.innerHTML = icon('calendar4-week') + select('year', 'Tahun', options(availableYears, editor.year)) + revision;
+                ? `<label>${t("Revisi")}<input type="number" min="0" max="99" step="1" value="${editor.revision}" data-rop-editor-filter="revision"></label>`
+                : select('revision', t("Revisi"), options(revisions(editor.kind, editor.year, editor.revision), editor.revision));
+        editorFilters.innerHTML = icon('calendar4-week') + select('year', t("Tahun"), options(availableYears, editor.year)) + revision;
         const next = latestRevision(editor.kind, editor.year) === null ? 0 : latestRevision(editor.kind, editor.year) + 1;
         const previousYearRevision = latestRevision(editor.kind, editor.year - 1);
         // PPT: "Memakai data/jadwal tahun sebelumnya sebagai referensi bila perlu".
         if (editor.mode === 'plan' && editor.revision === next && previousYearRevision !== null) {
             editorFilters.insertAdjacentHTML('beforeend', `<button type="button" class="rop-btn rop-btn--outline" data-rop-copy-year>
-                ${icon('copy')} Salin dari ${editor.year - 1}</button>`);
+                ${icon('copy')} ${t('Salin dari :year', { year: editor.year - 1 })}</button>`);
         }
         editorFilters.classList.remove('is-calendar');
         if (overhaul) editorFilters.insertAdjacentHTML('beforeend', '<span data-rop-overhaul-total></span>');
     }
 
     function editActions(id, editing) {
-        if (editing) return `<button type="button" class="rop-btn rop-btn--teal" data-rop-row-save>Simpan</button>
+        if (editing) return `<button type="button" class="rop-btn rop-btn--teal" data-rop-row-save>${t("Simpan")}</button>
             <button type="button" class="rop-btn rop-btn--icon" data-rop-row-cancel aria-label="Batal edit baris">${icon('x-lg')}</button>`;
-        return editButton('data-rop-row-edit', id, 'Edit baris') + deleteButton('data-rop-row-delete', id, 'Hapus baris');
+        return editButton('data-rop-row-edit', id, t("Edit baris")) + deleteButton('data-rop-row-delete', id, t("Hapus baris"));
     }
 
     function dateFields(edit, lockEnd = false) {
         const endInput = lockEnd
-            ? lockedDateInput(edit.end, 'Tanggal selesai rencana (otomatis)')
-            : input('end', edit.end, 'Tanggal selesai', 'date');
-        return `<div class="rop-date-fields">${input('start', edit.start, 'Tanggal mulai', 'date')}<span>–</span>${endInput}</div>`;
+            ? lockedDateInput(edit.end, t("Tanggal selesai rencana (otomatis)"))
+            : input('end', edit.end, t("Tanggal selesai"), 'date');
+        return `<div class="rop-date-fields">${input('start', edit.start, t("Tanggal mulai"), 'date')}<span>–</span>${endInput}</div>`;
     }
 
     function renderCalendarEditor() {
@@ -639,7 +642,7 @@
                 ? (editing
                     ? lockedDateInput(editor.edit.end, `Tanggal selesai rencana ${year} (otomatis)`)
                     : `<span class="rop-locked-cell">${icon('lock-fill')} ${period.end ? escape(formattedDate(period.end)) : 'Otomatis'}</span>`)
-                : (editing ? input('end', editor.edit.end, 'Tanggal selesai', 'date') : display(period.end, 'Tanggal selesai', 'end'));
+                : (editing ? input('end', editor.edit.end, t("Tanggal selesai"), 'date') : display(period.end, t("Tanggal selesai"), 'end'));
             const daysCell = plan
                 ? (editing
                     ? daysInput(editor.edit.days, true, `Jumlah hari rencana ${year}`)
@@ -647,13 +650,13 @@
                         aria-label="Jumlah hari rencana ${year}">${badge(duration(period))} ${icon('pencil')}</button>`)
                 : `${badge(duration(period))} <small>otomatis</small>`;
             return `<tr${editing ? ' class="is-editing"' : ''}><th scope="row">${year}</th>
-                <td>${editing ? input('start', editor.edit.start, 'Tanggal mulai', 'date') : display(period.start, 'Tanggal mulai', 'start')}</td>
+                <td>${editing ? input('start', editor.edit.start, t("Tanggal mulai"), 'date') : display(period.start, t("Tanggal mulai"), 'start')}</td>
                 <td>${endCell}</td>
                 <td data-rop-row-days>${daysCell}</td>
                 <td class="rop-row-actions">${editActions(year, editing)}</td></tr>`;
         });
         editorTable.innerHTML = `<table class="rop-editor-table rop-editor-table--calendar"><thead>
-            <tr><th scope="col">Tahun</th><th scope="col">Mulai</th><th scope="col">${plan ? 'Selesai (Terkunci)' : 'Selesai'}</th><th scope="col">Hari</th><th scope="col">Aksi</th></tr>
+            <tr><th scope="col">${t("Tahun")}</th><th scope="col">Mulai</th><th scope="col">${plan ? 'Selesai (Terkunci)' : 'Selesai'}</th><th scope="col">${t("Hari")}</th><th scope="col">${t("Aksi")}</th></tr>
             </thead><tbody>${rows.join('')}</tbody></table>`;
     }
 
@@ -667,14 +670,14 @@
         const total = draft.reduce((sum, row) => sum + (duration(row[editor.mode]) ?? 0), 0);
         const totalDisplay = find('[data-rop-overhaul-total]');
         if (totalDisplay) {
-            totalDisplay.innerHTML = `<span>${draft.length} baris · Total ${numbers.format(total)} hari</span>${add('Tambah Data')}`;
+            totalDisplay.innerHTML = `<span>${draft.length} baris · Total ${numbers.format(total)} hari</span>${add(t("Tambah Data"))}`;
         }
         summary.hidden = overhaul;
-        summary.innerHTML = overhaul ? '' : `<span>${draft.length} kegiatan</span>${plan ? add('Tambahkan') : ''}`;
+        summary.innerHTML = overhaul ? '' : `<span>${draft.length} kegiatan</span>${plan ? add(t("Tambahkan")) : ''}`;
 
-        const identityHeader = overhaul ? '<th scope="col">Pabrik</th><th scope="col">Area</th>' : '<th scope="col">Deskripsi</th>';
-        const lockedHeader = !overhaul && !plan ? '<th scope="col">Rencana (Terkunci)</th><th scope="col">Hari</th>' : '';
-        const dateHeader = plan ? 'Rencana (Mulai – Selesai Terkunci)' : overhaul ? 'Aktual (Mulai – Selesai)' : 'Realisasi (Mulai – Selesai)';
+        const identityHeader = overhaul ? ("<th scope=\"col\">" + t("Pabrik") + "</th><th scope=\"col\">Area</th>") : ("<th scope=\"col\">" + t("Deskripsi") + "</th>");
+        const lockedHeader = !overhaul && !plan ? ("<th scope=\"col\">Rencana (Terkunci)</th><th scope=\"col\">" + t("Hari") + "</th>") : '';
+        const dateHeader = plan ? t("Rencana (Mulai – Selesai Terkunci)") : overhaul ? 'Aktual (Mulai – Selesai)' : 'Realisasi (Mulai – Selesai)';
         const deviationHeader = !overhaul && !plan ? '<th scope="col">Deviasi</th>' : '';
         const body = rows.map((row, index) => {
             const edit = editor.edit?.id === row.id ? editor.edit : null;
@@ -687,12 +690,12 @@
                 ? `<td>${editIdentity ? input('plant', edit.row.plant, 'Pabrik') : `<span class="rop-plant-badge">${escape(row.plant)}</span>`}</td>
                    <th scope="row">${editIdentity ? input('area', edit.row.area, 'Area') : escape(row.area)}</th>`
                 : `<th scope="row" class="rop-description">${edit && plan
-                    ? `<div class="rop-description-fields">${input('name', edit.row.name, 'Deskripsi')}${input('pic', edit.row.pic, 'PIC')}`
+                    ? `<div class="rop-description-fields">${input('name', edit.row.name, t("Deskripsi"))}${input('pic', edit.row.pic, 'PIC')}`
                         + '</div>' : escape(row.name)}</th>`;
             const locked = lockedHeader ? `<td class="rop-locked">${escape(formattedRange(row.plan))}</td><td>${badge(planned)}</td>` : '';
             const deviationCell = deviationHeader ? `<td>${deviation === null ? '—'
                 : `<span class="rop-deviation ${deviation > 0 ? 'is-late' : ''}">${deviation > 0 ? '+' : ''}${deviation} hari</span>`}</td>` : '';
-            const shownDates = dates.start || dates.days !== null ? escape(formattedRange(dates)) : '<span class="rop-muted">Belum dimulai</span>';
+            const shownDates = dates.start || dates.days !== null ? escape(formattedRange(dates)) : ("<span class=\"rop-muted\">" + t("Belum dimulai") + "</span>");
             return `<tr${edit ? ' class="is-editing"' : ''}><td>${index + 1}</td>${identity}${locked}
                 <td>${edit ? dateFields(edit, plan) : overhaul ? `<button type="button" class="rop-btn rop-date-button" data-rop-row-edit="${escape(row.id)}" data-rop-date-focus="start">${shownDates} ${icon('calendar3')}</button>` : shownDates}</td>
                 <td data-rop-row-days>${edit && plan ? daysInput(edit.days, false) : (days === null && dates.start ? '<span class="rop-running">Berjalan</span>' : badge(days))}</td>
@@ -700,9 +703,9 @@
         }).join('');
         const columns = overhaul ? 6 : plan ? 5 : 8;
         editorTable.innerHTML = `<table class="rop-editor-table ${overhaul ? 'rop-editor-table--overhaul' : 'rop-editor-table--procurement'}">
-            <thead><tr><th scope="col">No.</th>${identityHeader}${lockedHeader}<th scope="col">${dateHeader}</th><th scope="col">Hari</th>
-                ${deviationHeader}<th scope="col">Aksi</th></tr></thead>
-            <tbody>${body || emptyRow(columns, plan || overhaul ? 'Gunakan tombol tambah untuk membuat baris jadwal.' : 'Buat rencana jadwal untuk tahun dan revisi ini terlebih dahulu.')}</tbody></table>`;
+            <thead><tr><th scope="col">No.</th>${identityHeader}${lockedHeader}<th scope="col">${dateHeader}</th><th scope="col">${t("Hari")}</th>
+                ${deviationHeader}<th scope="col">${t("Aksi")}</th></tr></thead>
+            <tbody>${body || emptyRow(columns, plan || overhaul ? t("Gunakan tombol tambah untuk membuat baris jadwal.") : t("Buat rencana jadwal untuk tahun dan revisi ini terlebih dahulu."))}</tbody></table>`;
     }
 
     function renderEditor() {
@@ -716,23 +719,23 @@
         const info = find('[data-rop-editor-info]');
         info.hidden = !editor.calendar && editor.kind !== 'overhaul';
         info.classList.toggle('is-calendar', editor.calendar);
-        info.innerHTML = `<span>${icon('info-lg')}</span><div><strong>Informasi</strong><p>${
+        info.innerHTML = `<span>${icon('info-lg')}</span><div><strong>${t("Informasi")}</strong><p>${
             editor.mode === 'plan'
                 ? (editor.calendar
-                    ? 'Isi jumlah hari rencana (dan tanggal mulai bila sudah ditentukan). Tanggal selesai terisi serta terkunci otomatis.'
-                    : 'Isi jumlah hari dan tanggal mulai rencana. Tanggal selesai terisi serta terkunci otomatis.')
-                : 'Isi tanggal pelaksanaan di lapangan. Jumlah hari dihitung otomatis dari tanggal aktual.'
+                    ? t("Isi jumlah hari rencana (dan tanggal mulai bila sudah ditentukan). Tanggal selesai terisi serta terkunci otomatis.")
+                    : t("Isi jumlah hari dan tanggal mulai rencana. Tanggal selesai terisi serta terkunci otomatis."))
+                : t("Isi tanggal pelaksanaan di lapangan. Jumlah hari dihitung otomatis dari tanggal aktual.")
         }</p></div>`;
         find('[data-rop-reset]').hidden = !editor.calendar && editor.kind !== 'overhaul';
         const procurement = !editor.calendar && editor.kind !== 'overhaul';
         const save = find('[data-rop-save]');
         const lockReason = editorLockReason();
-        save.textContent = procurement && editor.mode === 'plan' ? 'Simpan Jadwal' : 'Simpan';
+        save.textContent = procurement && editor.mode === 'plan' ? t("Simpan Jadwal") : t("Simpan");
         save.disabled = lockReason !== '' || busy;
         find('[data-rop-editor-hint]').textContent = lockReason
             || (!procurement ? '' : editor.mode === 'plan'
                 ? `Jadwal akan disimpan sebagai rencana revisi ${editor.revision}. Isi Hari dan Tanggal Mulai; Tanggal Selesai terisi otomatis.`
-                : 'Ubah tanggal rencana melalui Buat Jadwal.');
+                : t("Ubah tanggal rencana melalui Buat Jadwal."));
         updateEditingDays();
     }
 
@@ -793,11 +796,11 @@
             return false;
         };
         const invalidDate = all('input[type="date"]:not([readonly])', editorTable).find((field) => !field.validity.valid);
-        if (invalidDate) return label('Periksa tanggal yang dimasukkan.', invalidDate.dataset.ropField);
+        if (invalidDate) return label(t("Periksa tanggal yang dimasukkan."), invalidDate.dataset.ropField);
         if (!calendar && kind === 'overhaul' && (!row.plant.trim() || !row.area.trim())) {
-            return label('Isi nama pabrik dan area.', !row.plant.trim() ? 'plant' : 'area');
+            return label(t("Isi nama pabrik dan area."), !row.plant.trim() ? 'plant' : 'area');
         }
-        if (!calendar && kind !== 'overhaul' && !row.name.trim()) return label('Isi deskripsi kegiatan.', 'name');
+        if (!calendar && kind !== 'overhaul' && !row.name.trim()) return label(t("Isi deskripsi kegiatan."), 'name');
 
         let nextPeriod;
         if (mode === 'plan') {
@@ -808,17 +811,17 @@
             } else {
                 if (planDays === null) {
                     return label(
-                        calendar ? 'Isi jumlah hari rencana minimal 1 hari.' : 'Isi jumlah hari rencana (bilangan bulat minimal 1 hari).',
+                        calendar ? t("Isi jumlah hari rencana minimal 1 hari.") : t("Isi jumlah hari rencana (bilangan bulat minimal 1 hari)."),
                         'days'
                     );
                 }
-                if (!calendar && !start) return label('Isi tanggal mulai rencana.', 'start');
+                if (!calendar && !start) return label(t("Isi tanggal mulai rencana."), 'start');
                 if (start && (calendar || kind === 'overhaul') && yearOf(start) !== year) {
                     return label(`Tanggal mulai harus berada pada tahun ${year}.`, 'start');
                 }
                 if (start) {
                     const computedEnd = computePlanEnd(start, planDays, calendar);
-                    if (yearOf(computedEnd) > 2199) return label('Tanggal selesai melewati batas tahun 2199.', 'days');
+                    if (yearOf(computedEnd) > 2199) return label(t("Tanggal selesai melewati batas tahun 2199."), 'days');
                     nextPeriod = range(start, computedEnd);
                 } else {
                     nextPeriod = range('', '', planDays);
@@ -827,9 +830,9 @@
         } else {
             const previous = row.actual;
             if ((!start && end) || (start && end && end < start)) {
-                return label('Tanggal mulai harus diisi dan tidak boleh melewati tanggal selesai.', 'start');
+                return label(t("Tanggal mulai harus diisi dan tidak boleh melewati tanggal selesai."), 'start');
             }
-            if (isNew && !start) return label('Isi tanggal mulai aktual.', 'start');
+            if (isNew && !start) return label(t("Isi tanggal mulai aktual."), 'start');
             if (start && (calendar || kind === 'overhaul') && yearOf(start) !== year) {
                 return label(`Tanggal mulai harus berada pada tahun ${year}.`, 'start');
             }
@@ -840,7 +843,7 @@
         if (!calendar && kind === 'overhaul') {
             const normalize = (text) => text.trim().toLocaleLowerCase('id');
             const duplicate = rows.find((other) => other.id !== row.id && normalize(other.plant) === normalize(row.plant) && normalize(other.area) === normalize(row.area));
-            if (duplicate) return label('Pabrik dan area ini sudah ada pada jadwal.', 'area');
+            if (duplicate) return label(t("Pabrik dan area ini sudah ada pada jadwal."), 'area');
             const known = [...editorPlants(year).entries()].find(([plant]) => normalize(plant) === normalize(row.plant));
             row.plant = known?.[0] ?? row.plant.trim();
             const areaName = [...(known?.[1].keys() ?? [])].find((area) => normalize(area) === normalize(row.area));
@@ -876,13 +879,13 @@
         const row = calendar ? matchingArea(rows) : rows.find((item) => item.id === id);
         if (!row) {
             rerenderEdit();
-            editorMessage.textContent = 'Baris ini belum memiliki tanggal.';
+            editorMessage.textContent = t("Baris ini belum memiliki tanggal.");
             return;
         }
         if (kind !== 'overhaul' && mode === 'plan') {
             if (row.actual.start) {
                 rerenderEdit();
-                editorMessage.textContent = 'Hapus tanggal realisasi kegiatan ini sebelum menghapus rencananya.';
+                editorMessage.textContent = t("Hapus tanggal realisasi kegiatan ini sebelum menghapus rencananya.");
                 return;
             }
             editor.changes.set(year, rows.filter((item) => item.id !== row.id));
@@ -891,7 +894,7 @@
             const hasDates = updated.plan.start || updated.actual.start || updated.plan.days !== null || updated.actual.days !== null;
             editor.changes.set(year, hasDates ? rows.map((item) => item.id === row.id ? updated : item) : rows.filter((item) => item.id !== row.id));
         }
-        editorMessage.textContent = 'Baris diubah. Simpan untuk menerapkan perubahan.';
+        editorMessage.textContent = t("Baris diubah. Simpan untuk menerapkan perubahan.");
         rerenderEdit();
     }
 
@@ -902,11 +905,11 @@
             : ['year', 'revision'].includes(name) ? Number(control.value) : control.value;
         if (!control.checkValidity() || control.value === '') {
             renderEditorFilters();
-            editorMessage.textContent = 'Masukkan nomor revisi antara 0 dan 99.';
+            editorMessage.textContent = t("Masukkan nomor revisi antara 0 dan 99.");
             return;
         }
         if (value === editor[name]) return;
-        if ((editor.edit || editor.changes.size) && !window.confirm('Buang perubahan yang belum disimpan?')) {
+        if ((editor.edit || editor.changes.size) && !window.confirm(t("Buang perubahan yang belum disimpan?"))) {
             renderEditorFilters();
             return;
         }
@@ -934,7 +937,7 @@
         const source = editor.year - 1;
         const latest = latestRevision(editor.kind, source);
         if (latest === null) return;
-        if ((editor.edit || editor.changes.size) && !window.confirm('Ganti isi modal dengan jadwal tahun sebelumnya?')) return;
+        if ((editor.edit || editor.changes.size) && !window.confirm(t("Ganti isi modal dengan jadwal tahun sebelumnya?"))) return;
         editor.edit = null;
         editor.changes.set(editor.year, scheduleRows(editor.kind, source, latest).map((row) => {
             const shiftedStart = shiftYear(row.plan.start, 1);
@@ -948,7 +951,7 @@
                 actual: range(),
             };
         }));
-        editorMessage.textContent = `Jadwal disalin dari tahun ${source} (revisi ${latest}); tanggal rencana digeser 1 tahun. Periksa lalu simpan.`;
+        editorMessage.textContent = t('Jadwal disalin dari tahun :year (revisi :revision); tanggal rencana digeser 1 tahun. Periksa lalu simpan.', { year: source, revision: latest });
         rerenderEdit();
     }
 
@@ -957,7 +960,7 @@
         const latest = latestRevision(editor.kind, editor.year);
         if (latest === null || editor.revision !== latest + 1) return;
         editor.changes.set(editor.year, clone(scheduleRows(editor.kind, editor.year, latest)));
-        editorMessage.textContent = `Revisi ${editor.revision} disalin dari revisi ${latest}. Ubah seperlunya lalu simpan.`;
+        editorMessage.textContent = t('Revisi :revision disalin dari revisi :source. Ubah seperlunya lalu simpan.', { revision: editor.revision, source: latest });
     }
 
     const serializePeriod = ({ start, end, days } = {}, withComputedDays = false) => ({
@@ -1031,7 +1034,7 @@
             all('[data-rop-calendar-year]').find(({ dataset }) => dataset.ropCalendarYear === year
                 && dataset.ropCalendarPlant === plant && dataset.ropCalendarArea === area && dataset.ropCalendarMode === editor.mode)?.focus();
         }
-        announce(result.body?.message || 'Jadwal tersimpan.');
+        announce(result.body?.message || t("Jadwal tersimpan."));
     }
 
     const recordForm = find('[data-rop-record-form]');
@@ -1045,8 +1048,8 @@
     const programPlantInput = recordForm.elements.namedItem('program_plant');
     const programAreaInput = recordForm.elements.namedItem('program_area');
     const programItems = find('[data-rop-program-items]');
-    const statusLabels = { menunggu: 'Menunggu', dikonfirmasi: 'Dikonfirmasi' };
-    const contextLabels = { overhaul: 'Overhaul', barang: 'Barang', jasa: 'Jasa' };
+    const statusLabels = { menunggu: 'Menunggu', dikonfirmasi: t("Dikonfirmasi") };
+    const contextLabels = { overhaul: 'Overhaul', barang: t("Barang"), jasa: t("Jasa") };
     const maxProgramItems = 20;
 
     function recordGroup() {
@@ -1072,8 +1075,8 @@
         const confirm = !notes && record.status !== 'dikonfirmasi'
             ? `<button type="button" class="rop-btn rop-btn--icon rop-btn--confirm" data-rop-record-confirm="${escape(record.id)}" aria-label="Konfirmasi program kerja" title="Konfirmasi">${icon('check2')}</button>`
             : '';
-        return `<td class="rop-row-actions">${editButton('data-rop-record-edit', record.id, notes ? 'Edit catatan' : 'Edit program kerja')}
-            ${deleteButton('data-rop-record-delete', record.id, notes ? 'Hapus catatan' : 'Hapus program kerja')}${confirm}</td>`;
+        return `<td class="rop-row-actions">${editButton('data-rop-record-edit', record.id, notes ? t("Edit catatan") : t("Edit program kerja"))}
+            ${deleteButton('data-rop-record-delete', record.id, notes ? t("Hapus catatan") : t("Hapus program kerja"))}${confirm}</td>`;
     }
 
     function statusBadge(record) {
@@ -1098,13 +1101,13 @@
                 <th scope="row" class="rop-description">${escape(record.text)}${record.year ? `<small class="rop-record-year">Tahun ${escape(record.year)}</small>` : ''}</th>
                 <td>${statusBadge(record)}</td>${recordActions(record, false)}</tr>`).join('');
         const head = notes
-            ? '<th scope="col">No</th><th scope="col">Tanggal</th><th scope="col">Informasi/Catatan</th>'
-            : '<th scope="col">No</th><th scope="col">Pabrik</th><th scope="col">Area</th><th scope="col">Program Kerja</th><th scope="col">Status</th>';
+            ? ("<th scope=\"col\">No</th><th scope=\"col\">" + t("Tanggal") + "</th><th scope=\"col\">" + t("Informasi/Catatan") + "</th>")
+            : ("<th scope=\"col\">No</th><th scope=\"col\">" + t("Pabrik") + "</th><th scope=\"col\">Area</th><th scope=\"col\">" + t("Program Kerja") + "</th><th scope=\"col\">Status</th>");
         const columns = (notes ? 3 : 5) + (manage ? 1 : 0);
         const filtered = recordSearch.value.trim() || (!notes && recordStatus.value);
         find('[data-rop-record-table]').innerHTML = `<table class="rop-editor-table rop-record-table${notes ? '' : ' rop-record-table--programs'}">
-            <thead><tr>${head}${manage ? '<th scope="col">Aksi</th>' : ''}</tr></thead>
-            <tbody>${rows || emptyRow(columns, filtered ? 'Tidak ada hasil pencarian.' : 'Belum ada data.')}</tbody></table>`;
+            <thead><tr>${head}${manage ? ("<th scope=\"col\">" + t("Aksi") + "</th>") : ''}</tr></thead>
+            <tbody>${rows || emptyRow(columns, filtered ? t("Tidak ada hasil pencarian.") : t("Belum ada data."))}</tbody></table>`;
         find('[data-rop-record-summary]').textContent = pageSummary(list.length, offset, visible.length, notes ? 'catatan' : 'program kerja');
         find('[data-rop-record-pages]').innerHTML = pagination(records.page, pageCount, 'data-rop-record-page', true);
     }
@@ -1148,12 +1151,12 @@
         const manage = canManage() && !viewOnly;
         records = { kind, page: 1, edit: null, viewOnly };
         find('[data-rop-record-title]').textContent = notes
-            ? (manage ? 'Kelola Informasi / Catatan' : 'Semua Catatan Penting')
-            : (manage ? 'Kelola Program Kerja' : 'Daftar Program Kerja');
+            ? (manage ? t("Kelola Informasi / Catatan") : t("Semua Catatan Penting"))
+            : (manage ? t("Kelola Program Kerja") : t("Daftar Program Kerja"));
         find('[data-rop-record-description]').textContent = notes
             ? `Daftar informasi dan catatan penting tab ${contextLabels[notesGroup(active)]}.`
-            : 'Rencana kerja mayor setiap pabrik dan area.';
-        find('[data-rop-record-new] span').textContent = notes ? 'Tambahkan Catatan' : 'Tambahkan Program Kerja';
+            : t("Rencana kerja mayor setiap pabrik dan area.");
+        find('[data-rop-record-new] span').textContent = notes ? t("Tambahkan Catatan") : t("Tambahkan Program Kerja");
         find('[data-rop-record-date-label]').hidden = !notes;
         find('[data-rop-record-text-label]').hidden = !notes;
         find('[data-rop-record-count]').hidden = !notes;
@@ -1169,7 +1172,7 @@
         find('[data-rop-record-layout]').classList.toggle('is-readonly', !manage);
         if (!notes) populateDatalists();
         recordSearch.value = '';
-        recordSearch.placeholder = notes ? 'Cari informasi atau catatan...' : 'Cari program kerja, pabrik, atau area...';
+        recordSearch.placeholder = notes ? t("Cari informasi atau catatan...") : t("Cari program kerja, pabrik, atau area...");
         resetRecord();
         renderRecords();
         recordsDialog.showModal();
@@ -1188,8 +1191,8 @@
         const editing = records.edit;
         if (records.kind === 'notes') {
             const text = recordText.value.trim();
-            if (!recordDate.value) return { error: 'Isi tanggal catatan.', field: recordDate };
-            if (!text) return { error: 'Isi catatan sebelum menyimpan.', field: recordText };
+            if (!recordDate.value) return { error: t("Isi tanggal catatan."), field: recordDate };
+            if (!text) return { error: t("Isi catatan sebelum menyimpan."), field: recordText };
             return { payload: { note_date: recordDate.value, body: text, ...(editing ? {} : { context: recordGroup() }) } };
         }
 
@@ -1197,10 +1200,10 @@
         const plant = programPlantInput.value.trim();
         const area = programAreaInput.value.trim();
         const items = programItemValues().map((value) => value.trim()).filter(Boolean);
-        if (!Number.isInteger(year) || year < 2000 || year > 2199) return { error: 'Isi tahun antara 2000 dan 2199.', field: programYear };
-        if (!plant) return { error: 'Isi nama pabrik.', field: programPlantInput };
-        if (!area) return { error: 'Isi nama area.', field: programAreaInput };
-        if (!items.length) return { error: 'Isi minimal satu pekerjaan.', field: find('[data-rop-program-item]', programItems) };
+        if (!Number.isInteger(year) || year < 2000 || year > 2199) return { error: t("Isi tahun antara 2000 dan 2199."), field: programYear };
+        if (!plant) return { error: t("Isi nama pabrik."), field: programPlantInput };
+        if (!area) return { error: t("Isi nama area."), field: programAreaInput };
+        if (!items.length) return { error: t("Isi minimal satu pekerjaan."), field: find('[data-rop-program-item]', programItems) };
         return { payload: editing ? { year, plant, area, description: items[0] } : { year, plant, area, descriptions: items } };
     }
 
@@ -1253,7 +1256,7 @@
         renderRecords();
         renderOverview();
         renderFilters();
-        recordNotice(result.body?.message || 'Perubahan tersimpan.');
+        recordNotice(result.body?.message || t("Perubahan tersimpan."));
     });
     recordSearch.addEventListener('input', () => {
         records.page = 1;
@@ -1263,7 +1266,7 @@
     async function deleteRecord(id) {
         if (busy || !canManage()) return;
         const notes = records.kind === 'notes';
-        if (!window.confirm(notes ? 'Hapus catatan ini?' : 'Hapus program kerja ini?')) return;
+        if (!window.confirm(notes ? t("Hapus catatan ini?") : t("Hapus program kerja ini?"))) return;
 
         busy = true;
         recordNotice('Menghapus…');
@@ -1281,7 +1284,7 @@
         renderRecords();
         renderOverview();
         renderFilters();
-        recordNotice(!reload.ok ? reload.message : result.ok ? (notes ? 'Catatan dihapus.' : 'Program kerja dihapus.') : result.message);
+        recordNotice(!reload.ok ? reload.message : result.ok ? (notes ? t("Catatan dihapus.") : t("Program kerja dihapus.")) : result.message);
         find('[data-rop-record-new]').focus();
     }
 
@@ -1306,7 +1309,7 @@
         renderRecords();
         renderOverview();
         renderFilters();
-        recordNotice(result.body?.message || 'Program kerja dikonfirmasi.');
+        recordNotice(result.body?.message || t("Program kerja dikonfirmasi."));
     }
 
     // ---------------------------------------------------------------------
@@ -1314,9 +1317,9 @@
     // ---------------------------------------------------------------------
     const revisionsDialog = find('[data-rop-revisions]');
     const revisionsView = { kind: 'overhaul', year: 2027, compare: null };
-    const dateTimeFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+    const dateTimeFormat = new Intl.DateTimeFormat(dateLocale, { dateStyle: 'medium', timeStyle: 'short' });
     const formatDateTime = (value) => value ? dateTimeFormat.format(new Date(value)) : '—';
-    const kindLabels = { overhaul: 'Overhaul', barang: 'Barang', jasa: 'Jasa' };
+    const kindLabels = { overhaul: 'Overhaul', barang: t("Barang"), jasa: t("Jasa") };
     const diffLabels = { added: 'Ditambah', removed: 'Dihapus', changed: 'Berubah', same: 'Tetap' };
 
     function revisionNumbers(kind, year) {
@@ -1372,28 +1375,28 @@
             const count = scheduleRows(kind, year, number).length;
             const status = number === latest
                 ? '<span class="rop-status-badge is-dikonfirmasi">Terbaru</span>'
-                : '<span class="rop-status-badge is-locked">Terkunci</span>';
+                : ("<span class=\"rop-status-badge is-locked\">" + t("Terkunci") + "</span>");
             const action = number > 0
                 ? `<button type="button" class="rop-btn" data-rop-compare-revision="${number}" aria-pressed="${number === compare}">Bandingkan</button>`
                 : '<span class="rop-muted">Jadwal awal</span>';
             return `<tr${number === compare ? ' class="is-editing"' : ''}><th scope="row">Revisi ${number}</th>
-                <td>${escape(formatDateTime(info.createdAt))}<small class="rop-record-year">${escape(info.createdBy || 'Data awal sistem')}</small></td>
-                <td>${escape(formatDateTime(info.updatedAt))}<small class="rop-record-year">${escape(info.updatedBy || info.createdBy || 'Data awal sistem')}</small></td>
+                <td>${escape(formatDateTime(info.createdAt))}<small class="rop-record-year">${escape(info.createdBy || t("Data awal sistem"))}</small></td>
+                <td>${escape(formatDateTime(info.updatedAt))}<small class="rop-record-year">${escape(info.updatedBy || info.createdBy || t("Data awal sistem"))}</small></td>
                 <td>${count} baris</td><td>${status}</td><td>${action}</td></tr>`;
         }).join('');
         find('[data-rop-revisions-list]').innerHTML = `<table class="rop-editor-table rop-revision-table"><thead><tr>
-            <th scope="col">Revisi</th><th scope="col">Dibuat</th><th scope="col">Terakhir Diubah</th><th scope="col">Isi</th>
-            <th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
-            <tbody>${rows || emptyRow(6, 'Belum ada jadwal untuk tahun ini.')}</tbody></table>`;
+            <th scope="col">${t("Revisi")}</th><th scope="col">Dibuat</th><th scope="col">${t("Terakhir Diubah")}</th><th scope="col">Isi</th>
+            <th scope="col">Status</th><th scope="col">${t("Aksi")}</th></tr></thead>
+            <tbody>${rows || emptyRow(6, t("Belum ada jadwal untuk tahun ini."))}</tbody></table>`;
 
         const title = find('[data-rop-compare-title]');
         const summary = find('[data-rop-compare-summary]');
         const table = find('[data-rop-compare-table]');
         if (compare === null || compare < 1 || !list.includes(compare) || !list.includes(compare - 1)) {
-            title.textContent = 'Perbandingan Revisi';
+            title.textContent = t("Perbandingan Revisi");
             summary.textContent = list.length > 1
-                ? 'Pilih "Bandingkan" pada salah satu revisi untuk melihat perubahan terhadap revisi sebelumnya.'
-                : 'Perbandingan tersedia setelah jadwal memiliki revisi 1 atau lebih.';
+                ? t("Pilih \"Bandingkan\" pada salah satu revisi untuk melihat perubahan terhadap revisi sebelumnya.")
+                : t("Perbandingan tersedia setelah jadwal memiliki revisi 1 atau lebih.");
             table.innerHTML = '';
             return;
         }
@@ -1411,14 +1414,14 @@
         const ordered = [...diff.filter((item) => item.type !== 'same'), ...diff.filter((item) => item.type === 'same')];
         table.innerHTML = `<table class="rop-editor-table rop-compare-table"><thead><tr>
             <th scope="col">${kind === 'overhaul' ? 'Pabrik – Area' : 'Kegiatan'}</th>
-            <th scope="col">Rencana Revisi ${compare - 1}</th><th scope="col">Hari</th>
-            <th scope="col">Rencana Revisi ${compare}</th><th scope="col">Hari</th><th scope="col">Perubahan</th></tr></thead>
+            <th scope="col">Rencana Revisi ${compare - 1}</th><th scope="col">${t("Hari")}</th>
+            <th scope="col">Rencana Revisi ${compare}</th><th scope="col">${t("Hari")}</th><th scope="col">Perubahan</th></tr></thead>
             <tbody>${ordered.map((item) => `<tr class="rop-diff-row is-${item.type}">
                 <th scope="row" class="rop-description">${escape(diffLabel(kind, item.row ?? item.old))}</th>
                 <td>${item.old ? escape(formattedRange(item.old.plan)) : '—'}</td><td>${item.old ? days(item.old.plan) : '—'}</td>
                 <td>${item.row ? escape(formattedRange(item.row.plan)) : '—'}</td><td>${item.row ? days(item.row.plan) : '—'}</td>
                 <td><span class="rop-diff is-${item.type}">${diffLabels[item.type]}</span></td></tr>`).join('')
-                || emptyRow(6, 'Tidak ada baris jadwal.')}</tbody></table>`;
+                || emptyRow(6, t("Tidak ada baris jadwal."))}</tbody></table>`;
     }
 
     function download(blob, name) {
@@ -1476,7 +1479,7 @@
     async function downloadExcel(name) {
         if (exportingExcel) return;
         exportingExcel = true;
-        announce('Menyiapkan file Excel…');
+        announce(t("Menyiapkan file Excel…"));
 
         try {
             const response = await fetch(root.dataset.ropExcelUrl, {
@@ -1495,18 +1498,18 @@
                 const failure = await response.json().catch(() => ({}));
                 const firstError = failure.errors ? Object.values(failure.errors).flat()[0] : null;
                 const message = response.status === 419
-                    ? 'Sesi berakhir. Muat ulang halaman lalu coba lagi.'
+                    ? t("Sesi berakhir. Muat ulang halaman lalu coba lagi.")
                     : response.status === 403
-                        ? 'Anda tidak memiliki akses untuk mengekspor jadwal ini.'
-                        : firstError || failure.message || 'File Excel belum dapat dibuat.';
+                        ? t("Anda tidak memiliki akses untuk mengekspor jadwal ini.")
+                        : firstError || failure.message || t("File Excel belum dapat dibuat.");
                 announce(message);
                 return;
             }
 
             download(await response.blob(), name + '.xlsx');
-            announce('File Excel berhasil diunduh.');
+            announce(t("File Excel berhasil diunduh."));
         } catch {
-            announce('File Excel belum dapat dibuat. Periksa koneksi lalu coba lagi.');
+            announce(t("File Excel belum dapat dibuat. Periksa koneksi lalu coba lagi."));
         } finally {
             exportingExcel = false;
         }
@@ -1564,11 +1567,11 @@
             : `<tr><td>${index + 1}</td><td>${escape(record.year ?? '-')}</td><td>${escape(record.plant)}</td><td>${escape(record.area)}</td>
                 <td class="rop-description">${escape(record.text)}</td><td>${escape(statusLabels[record.status] ?? 'Menunggu')}</td></tr>`).join('');
         const head = notes
-            ? '<tr><th>No</th><th>Tanggal</th><th>Catatan</th></tr>'
-            : '<tr><th>No</th><th>Tahun</th><th>Pabrik</th><th>Area</th><th>Program Kerja</th><th>Status</th></tr>';
-        table.innerHTML = `<thead>${head}</thead><tbody>${rows || `<tr><td colspan="${notes ? 3 : 6}">Belum ada data.</td></tr>`}</tbody>`;
-        printContent(notes ? `Catatan Penting – ${contextLabels[notesGroup(active)]}` : 'Program Kerja Overhaul', table,
-            'Rencana Overhaul & Pengadaan PT Semen Tonasa');
+            ? ("<tr><th>No</th><th>" + t("Tanggal") + "</th><th>" + t("Catatan") + "</th></tr>")
+            : ("<tr><th>No</th><th>" + t("Tahun") + "</th><th>" + t("Pabrik") + "</th><th>Area</th><th>" + t("Program Kerja") + "</th><th>Status</th></tr>");
+        table.innerHTML = `<thead>${head}</thead><tbody>${rows || `<tr><td colspan="${notes ? 3 : 6}">${t("Belum ada data.")}</td></tr>`}</tbody>`;
+        printContent(notes ? `Catatan Penting – ${contextLabels[notesGroup(active)]}` : t("Program Kerja Overhaul"), table,
+            t("Rencana Overhaul & Pengadaan PT Semen Tonasa"));
     }
 
     function wrapCanvasLines(ctx, text, maxWidth) {
@@ -1710,7 +1713,7 @@
 
                 if (!entries.length) {
                     drawCanvasCell(ctx, x0, tableY + headH, tableW, 64, {
-                        bg: '#fff', color: '#526681', text: 'Belum ada jadwal overhaul untuk rentang tahun ini.', font: '600 12px Inter, system-ui, sans-serif',
+                        bg: '#fff', color: '#526681', text: t("Belum ada jadwal overhaul untuk rentang tahun ini."), font: '600 12px Inter, system-ui, sans-serif',
                     });
                     return;
                 }
@@ -1825,7 +1828,7 @@
                 drawCanvasCell(ctx, x2, tableY, cols.col2, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: overhaul ? 'PABRIK' : 'DESKRIPSI', font: headFont });
                 drawCanvasCell(ctx, x3, tableY, cols.col3, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: overhaul ? 'AREA' : 'PIC', font: headFont });
                 drawCanvasCell(ctx, xSt, tableY, cols.status, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: 'STATUS', font: headFont });
-                drawCanvasCell(ctx, xTotal, tableY, cols.total, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: 'TOTAL HARI', font: headFont, lineHeight: 13 });
+                drawCanvasCell(ctx, xTotal, tableY, cols.total, headH, { bg: '#102444', color: '#fff', border: '#3c5270', text: t("TOTAL HARI"), font: headFont, lineHeight: 13 });
 
                 let sx = xSlots;
                 yearSpans.forEach((span) => {
@@ -1848,7 +1851,7 @@
 
                 if (!groups.length) {
                     drawCanvasCell(ctx, x0, tableY + headH, tableW, 64, {
-                        bg: '#fff', color: '#526681', text: 'Belum ada jadwal untuk tahun dan revisi ini.', font: '600 12px Inter, system-ui, sans-serif',
+                        bg: '#fff', color: '#526681', text: t("Belum ada jadwal untuk tahun dan revisi ini."), font: '600 12px Inter, system-ui, sans-serif',
                     });
                     return;
                 }
@@ -1983,7 +1986,7 @@
 
                 if (todayLineX !== null) {
                     ctx.font = '700 8px Inter, system-ui, sans-serif';
-                    const badgeText = 'Hari Ini';
+                    const badgeText = t("Hari Ini");
                     const badgeW = ctx.measureText(badgeText).width + 10;
                     const badgeH = 13;
                     const badgeX = Math.max(xSlots, Math.min(xTotal - badgeW, todayLineX - badgeW / 2));
@@ -2058,7 +2061,7 @@
 
         canvas.toBlob((blob) => {
             if (blob) download(blob, name + '.png');
-            else announce('Gambar belum dapat dibuat.');
+            else announce(t("Gambar belum dapat dibuat."));
         }, 'image/png');
     }
 
@@ -2067,8 +2070,8 @@
         const calendar = active === 'kalender';
         const state = view();
         const tabName = find(`[data-rop-tab="${active}"]`).textContent.trim();
-        const title = calendar ? 'Kalender Overhaul' : 'Timeline Pekerjaan – ' + tabName;
-        const revText = state.revision === 'latest' ? 'Revisi Terbaru' : `Revisi ${state.revision}`;
+        const title = calendar ? t("Kalender Overhaul") : 'Timeline Pekerjaan – ' + tabName;
+        const revText = state.revision === 'latest' ? t("Revisi Terbaru") : `Revisi ${state.revision}`;
         const subtitle = `${find('[data-rop-range-label]', panel).textContent.trim()} · ${revText}`;
         const revSlug = state.revision === 'latest' ? 'terbaru' : String(state.revision);
         const name = `rencana-${active}-${state.year}-revisi-${revSlug}`;
@@ -2083,7 +2086,7 @@
             const legend = calendar ? 'Plan = Rencana · Actual = Realisasi (Merah = Aktual > Rencana)' : 'P = Plan · A = Actual · D = Delay';
             printContent(title, holder.firstElementChild, subtitle, legend);
         } else {
-            downloadChartImage(title, subtitle, name).catch(() => announce('Gambar belum dapat dibuat.'));
+            downloadChartImage(title, subtitle, name).catch(() => announce(t("Gambar belum dapat dibuat.")));
         }
     }
 
@@ -2129,7 +2132,7 @@
         } else if ('ropReset' in action) {
             editor.changes.clear();
             editor.edit = null;
-            editorMessage.textContent = 'Perubahan di modal diatur ulang.';
+            editorMessage.textContent = t("Perubahan di modal diatur ulang.");
             rerenderEdit();
         } else if ('ropSave' in action) {
             saveSchedule();
@@ -2146,7 +2149,7 @@
             const id = editor.edit?.id;
             if ('ropRowSave' in action && !applyEdit()) return;
             editor.edit = null;
-            editorMessage.textContent = 'ropRowSave' in action ? 'Baris disimpan dalam draf.' : '';
+            editorMessage.textContent = 'ropRowSave' in action ? t("Baris disimpan dalam draf.") : '';
             rerenderEdit();
             (all('[data-rop-row-edit]', editorTable).find((item) => item.dataset.ropRowEdit === id) ?? find('[data-rop-save]')).focus();
         } else if ('ropRecordNew' in action) {
@@ -2167,7 +2170,7 @@
             button.setAttribute('aria-pressed', String(expanded));
             button.innerHTML = expanded
                 ? `${icon('fullscreen-exit')} <span>Keluar</span>`
-                : `${icon('arrows-fullscreen')} <span>Layar Penuh</span>`;
+                : `${icon('arrows-fullscreen')} <span>${t("Layar Penuh")}</span>`;
         } else if ('ropRecordManage' in action) {
             if (canManage()) openRecords(records.kind, false);
         } else if ('ropProgramItemAdd' in action) {
@@ -2296,7 +2299,7 @@
         renderFilters();
         renderChart();
         renderOverview();
-        announce(result.ok ? 'Data jadwal diperbarui dari server.' : result.message);
+        announce(result.ok ? t("Data jadwal diperbarui dari server.") : result.message);
     }
 
     ['overhaul', 'barang', 'jasa'].forEach((kind) => {
@@ -2312,7 +2315,7 @@
             renderFilters();
             renderChart();
             renderOverview();
-            announce('Data diperbarui otomatis karena ada perubahan terbaru.');
+            announce(t("Data diperbarui otomatis karena ada perubahan terbaru."));
         }
     }
     setInterval(autoRefresh, autoRefreshMs);
