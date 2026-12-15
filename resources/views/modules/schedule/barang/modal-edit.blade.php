@@ -1,11 +1,10 @@
 @php
     $copy = \App\Support\Schedule\Barang\AjuanForm::text();
     $choices = \App\Support\Schedule\Barang\AjuanForm::options($sb);
-    $barangFormLocale ??= \App\Support\Schedule\Barang\AjuanForm::DEFAULT_LOCALE;
-    $copyIndex = $barangFormLocale === 'en' ? 1 : 0;
+    $copyIndex = app()->isLocale('en') ? 1 : 0;
 @endphp
 
-<dialog class="sb-dialog sb-dialog--request" data-sb-modal="edit" aria-labelledby="sb-edit-title" lang="{{ $barangFormLocale }}">
+<dialog class="sb-dialog sb-dialog--request" data-sb-modal="edit" aria-labelledby="sb-edit-title" lang="{{ app()->getLocale() }}">
     <header class="sb-dialog-head">
         <span class="sb-dialog-icon"><i class="bi bi-pencil" aria-hidden="true"></i></span>
         <div>
@@ -13,14 +12,7 @@
             <p data-sb-edit-text="subtitle">{{ $copy['subtitle'][$copyIndex] }}</p>
         </div>
         <span class="sb-dialog-badge" data-sb-edit-mode data-sb-edit-text="add">{{ $copy['add'][$copyIndex] }}</span>
-        <label class="sb-edit-language">
-            <span class="visually-hidden" data-sb-edit-text="language">{{ $copy['language'][$copyIndex] }}</span>
-            <select data-sb-edit-language data-save-url="{{ route('admin.schedule.barang.form-language', [], false) }}">
-                <option value="id" lang="id" @selected($barangFormLocale === 'id')>Indonesia</option>
-                <option value="en" lang="en" @selected($barangFormLocale === 'en')>English</option>
-            </select>
-        </label>
-        <button type="button" class="sb-icon-btn sb-close" data-sb-close data-sb-edit-label="close" aria-label="{{ $copy['close'][$copyIndex] }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        <button type="button" class="sb-icon-btn sb-close" data-sb-close aria-label="{{ $copy['close'][$copyIndex] }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </header>
 
     <form class="sb-edit-form" data-sb-edit-form novalidate>
@@ -29,7 +21,6 @@
                 <span><span class="sb-manual-mark" aria-hidden="true">*</span> <span data-sb-edit-text="manual">{{ $copy['manual'][$copyIndex] }}</span></span>
                 <span data-sb-edit-text="automatic">{{ $copy['automatic'][$copyIndex] }}</span>
             </p>
-            <p class="sb-form-error" data-sb-edit-language-error role="alert" hidden></p>
             <section class="sb-edit-section sb-edit-section--tint">
                 <h3 data-sb-edit-text="bom_section">{{ $copy['bom_section'][$copyIndex] }}</h3>
                 <div class="sb-input-grid">

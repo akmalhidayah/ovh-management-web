@@ -11,7 +11,7 @@
     <div class="container-xxl">
         <div class="inspector-topbar-shell">
             <div class="d-flex align-items-center gap-3 min-w-0">
-                <button class="btn inspector-icon-btn d-xl-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#userRoleMobileMenu" aria-controls="userRoleMobileMenu" aria-label="Buka menu user">
+                <button class="btn inspector-icon-btn d-xl-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#userRoleMobileMenu" aria-controls="userRoleMobileMenu" aria-label="{{ __('Buka menu user') }}">
                     <i class="bi bi-list"></i>
                 </button>
 
@@ -26,11 +26,11 @@
                 </a>
             </div>
 
-            <nav class="inspector-nav d-none d-xl-flex" aria-label="Navigasi role user">
+            <nav class="inspector-nav d-none d-xl-flex" aria-label="{{ __('Navigasi role user') }}">
                 @foreach ($roleUi['nav'] as $item)
                     <a href="{{ route($item['route']) }}" class="inspector-nav-link {{ request()->routeIs($item['route']) ? 'active' : '' }}">
                         <i class="bi {{ $item['icon'] }}"></i>
-                        <span>{{ $item['label'] }}</span>
+                        <span>{{ __($item['label']) }}</span>
                     </a>
                 @endforeach
             </nav>
@@ -38,11 +38,11 @@
             <div class="inspector-topbar-tools">
                 <div class="inspector-search user-topbar-search d-none d-xxl-flex">
                     <i class="bi bi-search"></i>
-                    <input type="search" class="form-control" placeholder="Cari...">
+                    <input type="search" class="form-control" placeholder="{{ __('Cari...') }}">
                 </div>
 
                 <div class="dropdown">
-                    <button class="btn inspector-icon-btn position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifikasi">
+                    <button class="btn inspector-icon-btn position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ __('Notifikasi') }}">
                         <i class="bi bi-bell"></i>
                         @if ($notificationCount > 0)
                             <span class="user-notification-badge">{{ $notificationCount > 99 ? '99+' : $notificationCount }}</span>
@@ -51,13 +51,13 @@
                     <div class="dropdown-menu dropdown-menu-end user-notification-menu">
                         <div class="user-notification-head">
                             <div>
-                                <strong>Notifikasi</strong>
-                                <span>{{ $notificationCount }} belum dibaca dari {{ $notificationTotal }} notifikasi</span>
+                                <strong>{{ __('Notifikasi') }}</strong>
+                                <span>{{ __(':count belum dibaca dari :total notifikasi', ['count' => $notificationCount, 'total' => $notificationTotal]) }}</span>
                             </div>
                             @if ($notificationCount > 0)
                                 <form method="POST" action="{{ route('user.'.$roleUi['role'].'.notifications.read-all') }}">
                                     @csrf
-                                    <button type="submit" class="user-notification-read-all">Tandai dibaca</button>
+                                    <button type="submit" class="user-notification-read-all">{{ __('Tandai dibaca') }}</button>
                                 </form>
                             @endif
                         </div>
@@ -73,13 +73,15 @@
                                         <small>{{ $item['meta'] }}</small>
                                     @endif
                                 </span>
-                                <span class="user-notification-state">{{ ! empty($item['is_read']) ? 'Dibaca' : 'Baru' }}</span>
+                                <span class="user-notification-state">{{ ! empty($item['is_read']) ? __('Dibaca') : __('Baru') }}</span>
                             </a>
                         @empty
-                            <div class="user-notification-empty">Belum ada notifikasi baru.</div>
+                            <div class="user-notification-empty">{{ __('Belum ada notifikasi baru.') }}</div>
                         @endforelse
                     </div>
                 </div>
+
+                @include('partials.interface-language', ['buttonClass' => 'inspector-icon-btn'])
 
                 <div class="dropdown">
                     <button class="btn inspector-user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -97,14 +99,14 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 inspector-dropdown">
                         <li><span class="dropdown-item-text small text-muted">{{ $currentUser->email }}</span></li>
-                        <li><a class="dropdown-item" href="{{ route('user.'.$roleUi['role'].'.profile') }}"><i class="bi bi-person-circle me-2"></i>Profil</a></li>
+                        <li><a class="dropdown-item" href="{{ route('user.'.$roleUi['role'].'.profile') }}"><i class="bi bi-person-circle me-2"></i>{{ __('Profil') }}</a></li>
                         @if ($currentUser?->hasAdminPanelAccess())
                             <li>
                                 <form method="POST" action="{{ route('access.switch') }}">
                                     @csrf
                                     <input type="hidden" name="mode" value="admin">
                                     <button class="dropdown-item" type="submit">
-                                        <i class="bi bi-display me-2"></i>Masuk Admin Monitoring
+                                        <i class="bi bi-display me-2"></i>{{ __('Masuk Admin Monitoring') }}
                                     </button>
                                 </form>
                             </li>
@@ -113,7 +115,7 @@
                         <li>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
-                                <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                                <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2"></i>{{ __('Logout') }}</button>
                             </form>
                         </li>
                     </ul>

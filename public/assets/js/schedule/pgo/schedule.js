@@ -361,7 +361,7 @@
         all('[data-sp-show]').forEach(control => { control.hidden = !control.dataset.spShow.split(' ').includes(mode); });
         const searchInput = find('[data-sp-search]');
         if (searchInput) {
-            searchInput.placeholder = mode === 'anggaran' ? 'Cari unit kerja atau pabrik' : 'Unit kerja, notifikasi, material, atau tahap';
+            searchInput.placeholder = mode === 'anggaran' ? searchInput.dataset.budgetPlaceholder : searchInput.dataset.listPlaceholder;
         }
         closeExportMenus();
         renderActive();

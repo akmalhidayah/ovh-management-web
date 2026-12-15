@@ -14,7 +14,7 @@
                 <small class="text-muted">Sistem Overhaul Management</small>
             </div>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="{{ __('Tutup') }}"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column gap-4">
         <div class="user-company-logos mobile">
@@ -25,14 +25,14 @@
 
         <div class="inspector-search">
             <i class="bi bi-search"></i>
-            <input type="search" class="form-control" placeholder="Cari halaman atau dokumen...">
+            <input type="search" class="form-control" placeholder="{{ __('Cari halaman atau dokumen...') }}">
         </div>
 
-        <nav class="d-grid gap-2" aria-label="Navigasi mobile user role">
+        <nav class="d-grid gap-2" aria-label="{{ __('Navigasi mobile user role') }}">
             @foreach ($roleUi['nav'] as $item)
                 <a href="{{ route($item['route']) }}" class="inspector-mobile-link {{ request()->routeIs($item['route']) ? 'active' : '' }}">
                     <i class="bi {{ $item['icon'] }}"></i>
-                    <span>{{ $item['label'] }}</span>
+                    <span>{{ __($item['label']) }}</span>
                 </a>
             @endforeach
         </nav>

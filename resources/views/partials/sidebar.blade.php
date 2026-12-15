@@ -188,7 +188,7 @@
                 <div class="sidebar-group {{ $isActive ? 'open' : '' }}" data-sidebar-group>
                     <button class="sidebar-link sidebar-group-toggle {{ $isActive ? 'active' : '' }}" type="button" aria-expanded="{{ $isActive ? 'true' : 'false' }}" aria-controls="{{ $groupId }}">
                         <i class="bi {{ $item['icon'] }}"></i>
-                        <span>{{ $item['label'] }}</span>
+                        <span>{{ __($item['label']) }}</span>
                         <i class="bi bi-chevron-right group-chevron" aria-hidden="true"></i>
                     </button>
                     <div class="sidebar-submenu" id="{{ $groupId }}">
@@ -203,7 +203,7 @@
                                     && ($expectedWorkType === null || $currentWorkType === $expectedWorkType);
                             @endphp
                             <a href="{{ $href }}" class="sidebar-sublink {{ $isChildActive && ! isset($child['hash']) ? 'active' : '' }}">
-                                {{ $child['label'] }}
+                                {{ __($child['label']) }}
                             </a>
                         @endforeach
                     </div>
@@ -211,7 +211,7 @@
             @else
                 <a href="{{ route($item['route']) }}" class="sidebar-link {{ $isActive ? 'active' : '' }}">
                     <i class="bi {{ $item['icon'] }}"></i>
-                    <span>{{ $item['label'] }}</span>
+                    <span>{{ __($item['label']) }}</span>
                 </a>
             @endif
         @endforeach

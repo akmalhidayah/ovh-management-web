@@ -94,9 +94,10 @@ class ScheduleBarangFrontendTest extends TestCase
                 '<option value="NO" data-sb-edit-text="bom_no">Tidak Sesuai</option>',
                 '<option value="Critical Sparepart" data-sb-edit-text="critical_spare">Suku Cadang Kritis</option>',
                 '<option value="Fire bricks" data-sb-edit-text="fire_bricks">Bata Tahan Api</option>',
-                'data-sb-edit-language', 'Manage Material Requests', 'Choose File',
+                'Manage Material Requests', 'Choose File',
                 'for="sb-drawing"',
-            ], false);
+            ], false)
+            ->assertDontSee('data-sb-edit-language', false);
     }
 
     public function test_barang_edit_form_marks_manual_fields_and_locks_automatic_fields(): void

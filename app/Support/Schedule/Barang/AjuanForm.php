@@ -4,12 +4,6 @@ namespace App\Support\Schedule\Barang;
 
 final class AjuanForm
 {
-    public const DEFAULT_LOCALE = 'id';
-
-    public const LOCALES = [self::DEFAULT_LOCALE, 'en'];
-
-    public const LOCALE_SESSION_KEY = 'schedule.barang.form_locale';
-
     public static function text(): array
     {
         return [
@@ -17,8 +11,6 @@ final class AjuanForm
             'subtitle' => ['Rincian material dan evaluasi ajuan', 'Material details and request evaluation'],
             'add' => ['Tambah Ajuan', 'New Request'],
             'edit' => ['Ubah Ajuan', 'Edit Request'],
-            'language' => ['Bahasa formulir', 'Form language'],
-            'language_error' => ['Bahasa belum tersimpan. Silakan pilih lagi.', 'The language could not be saved. Please select it again.'],
             'close' => ['Tutup kelola ajuan', 'Close request form'],
             'manual' => ['Isian manual', 'Manual entry'],
             'automatic' => ['Kolom abu-abu terisi dari data contoh atau perhitungan.', 'Grey fields are populated from sample data or calculations.'],

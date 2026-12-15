@@ -16,18 +16,18 @@
 @endpush
 
 <div class="sc" data-sc data-initial-tab="{{ $scTab }}">
-    <nav class="sc-tabs" role="tablist" aria-label="Navigasi Rencana Kerja Capex">
+    <nav class="sc-tabs" role="tablist" aria-label="{{ __('Navigasi Rencana Kerja Capex') }}">
         @foreach ($scTabs as $key => $label)
             <button type="button" role="tab" id="sc-tab-{{ $key }}" class="sc-tab"
                     aria-selected="{{ $scTab === $key ? 'true' : 'false' }}" aria-controls="sc-panel-{{ $key }}"
-                    tabindex="{{ $scTab === $key ? 0 : -1 }}" data-sc-tab="{{ $key }}">{{ $label }}</button>
+                    tabindex="{{ $scTab === $key ? 0 : -1 }}" data-sc-tab="{{ $key }}">{{ __($label) }}</button>
         @endforeach
     </nav>
 
     <div class="sc-filter">
         <div class="sc-filter-fields">
             <label class="sc-field">
-                <span>Tahun</span>
+                <span>{{ __('Tahun') }}</span>
                 <select data-sc-year>
                     @foreach ($sc['years'] as $year)
                         <option value="{{ $year }}">{{ $year }}</option>
@@ -37,22 +37,22 @@
             <label class="sc-field">
                 <span>Plant</span>
                 <select data-sc-plant>
-                    <option value="">Semua Plant</option>
+                    <option value="">{{ __('Semua Plant') }}</option>
                     @foreach ($sc['plants'] as $plant)
                         <option value="{{ $plant }}">{{ $plant }}</option>
                     @endforeach
                 </select>
             </label>
             <label class="sc-field sc-field--search" data-sc-show="list anggaran" @if ($scTab === 'dashboard') hidden @endif>
-                <span>Cari</span>
-                <input type="search" data-sc-search placeholder="Unit kerja, material, project, atau status" autocomplete="off">
+                <span>{{ __('Cari') }}</span>
+                <input type="search" data-sc-search placeholder="{{ __('Unit kerja, material, project, atau status') }}" data-list-placeholder="{{ __('Unit kerja, material, project, atau status') }}" data-budget-placeholder="{{ __('Cari unit kerja atau pabrik') }}" autocomplete="off">
             </label>
         </div>
         <div class="sc-filter-actions">
-            <span class="sc-updated">Data contoh · <time data-sc-updated>{{ $sc['updatedAt'] }}</time></span>
-            <button type="button" class="sc-btn" data-sc-refresh data-sc-show="dashboard" @if ($scTab !== 'dashboard') hidden @endif><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Segarkan</button>
-            <button type="button" class="sc-btn" data-sc-add data-sc-show="list" @if (in_array($scTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Ajuan</button>
-            <button type="button" class="sc-btn" data-sc-budget-open="add" data-sc-show="anggaran" @if ($scTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambahkan</button>
+            <span class="sc-updated">{{ __('Data contoh') }} · <time data-sc-updated>{{ $sc['updatedAt'] }}</time></span>
+            <button type="button" class="sc-btn" data-sc-refresh data-sc-show="dashboard" @if ($scTab !== 'dashboard') hidden @endif><i class="bi bi-arrow-repeat" aria-hidden="true"></i> {{ __('Segarkan') }}</button>
+            <button type="button" class="sc-btn" data-sc-add data-sc-show="list" @if (in_array($scTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Ajuan') }}</button>
+            <button type="button" class="sc-btn" data-sc-budget-open="add" data-sc-show="anggaran" @if ($scTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambahkan') }}</button>
         </div>
     </div>
 

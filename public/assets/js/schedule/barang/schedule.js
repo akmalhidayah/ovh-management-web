@@ -332,7 +332,8 @@
         });
         all('[data-sb-panel]').forEach(panel => { panel.hidden = panel.dataset.sbPanel !== key; });
         all('[data-sb-show]').forEach(control => { control.hidden = !control.dataset.sbShow.split(' ').includes(mode); });
-        find('[data-sb-search]').placeholder = mode === 'anggaran' ? 'Cari unit kerja atau pabrik' : 'Unit kerja, material, atau status';
+        const searchInput = find('[data-sb-search]');
+        searchInput.placeholder = mode === 'anggaran' ? searchInput.dataset.budgetPlaceholder : searchInput.dataset.listPlaceholder;
         closeExportMenus();
         renderActive();
         const url = new URL(window.location.href);
@@ -351,11 +352,10 @@
     const editDialog = dialog('edit');
     const editForm = find('[data-sb-edit-form]', editDialog);
     const editField = key => editForm.elements[key];
-    const editLanguage = find('[data-sb-edit-language]', editDialog);
-    const editLanguageError = find('[data-sb-edit-language-error]', editDialog);
     const editCopy = JSON.parse(find('[data-sb-edit-copy]', editDialog).textContent);
     const englishAmount = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
-    const editText = key => editCopy[key][editLanguage.value === 'en' ? 1 : 0];
+    const editIsEnglish = editDialog.lang === 'en';
+    const editText = key => editCopy[key][editIsEnglish ? 1 : 0];
     const editError = find('[data-sb-edit-error]', editForm);
     const drawingInput = find('[data-sb-drawing]', editForm);
     const drawingName = find('[data-sb-drawing-name]', editForm);
@@ -419,47 +419,8 @@
         field?.focus();
     }
 
-    function applyEditLanguage() {
-        editDialog.lang = editLanguage.value;
-        all('[data-sb-edit-text]', editDialog).forEach(node => { node.textContent = editText(node.dataset.sbEditText); });
-        all('[data-sb-edit-label]', editDialog).forEach(node => { node.setAttribute('aria-label', editText(node.dataset.sbEditLabel)); });
-        updateDocumentSelection();
-        showDrawingName();
-        renderEditError();
-        syncEditTotals();
-    }
-
-    async function saveEditLanguage() {
-        const previousLocale = editDialog.lang;
-        const locale = editLanguage.value;
-        editLanguageError.hidden = true;
-        editLanguage.disabled = true;
-        applyEditLanguage();
-
-        try {
-            const response = await fetch(editLanguage.dataset.saveUrl, {
-                method: 'POST',
-                headers: {
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
-                },
-                body: JSON.stringify({ locale }),
-            });
-
-            if (response.status !== 204) throw new Error('Form language was not saved');
-        } catch {
-            editLanguage.value = previousLocale;
-            applyEditLanguage();
-            editLanguageError.textContent = editText('language_error');
-            editLanguageError.hidden = false;
-        } finally {
-            editLanguage.disabled = false;
-        }
-    }
-
     function syncEditTotals() {
-        const formatter = editLanguage.value === 'en' ? englishAmount : amountFormatter;
+        const formatter = editIsEnglish ? englishAmount : amountFormatter;
         const qty = editField('qty').value;
         const price = editField('price').value;
         const approvedQty = editField('qty_approved').value;
@@ -486,11 +447,13 @@
             }
             field.value = value;
         });
-        find('[data-sb-edit-mode]', editDialog).dataset.sbEditText = row ? 'edit' : 'add';
+        find('[data-sb-edit-mode]', editDialog).textContent = editText(row ? 'edit' : 'add');
         find('[data-sb-draft]').hidden = Boolean(row && row.status !== 'Pending');
         editIssue = null;
         fillDocumentSelection(row?.documents);
-        applyEditLanguage();
+        showDrawingName();
+        renderEditError();
+        syncEditTotals();
         openDialog('edit');
     }
 
@@ -884,7 +847,6 @@
         renderEditError();
     });
     find('[data-sb-draft]', editForm).addEventListener('click', () => saveEdit(true));
-    editLanguage.addEventListener('change', saveEditLanguage);
     documentList.addEventListener('change', updateDocumentSelection);
     Object.keys(catalogFields).forEach(key => editField(key).addEventListener('input', () => fillCatalogFields(key)));
     ['qty', 'price', 'qty_approved', 'price_approved', 'status'].forEach(field => editField(field).addEventListener('input', syncEditTotals));

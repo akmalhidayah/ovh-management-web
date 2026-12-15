@@ -11,9 +11,9 @@
 @endphp
 
 @extends('layouts.dashboard')
-@section('title', $workTypeLabel)
-@section('page_title', $workTypeLabel)
-@section('breadcrumb_parent', 'Rencana Kerja')
+@section('title', __($workTypeLabel))
+@section('page_title', __($workTypeLabel))
+@section('breadcrumb_parent', __('Rencana Kerja'))
 @if (in_array($workType, ['barang', 'jasa', 'capex'], true))
     @section('hide_breadcrumb', '1')
 @endif

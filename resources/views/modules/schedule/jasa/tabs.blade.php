@@ -17,18 +17,18 @@
 @endpush
 
 <div class="sj" data-sj data-initial-tab="{{ $sjTab }}">
-    <nav class="sj-tabs" role="tablist" aria-label="Navigasi Rencana Kerja Jasa">
+    <nav class="sj-tabs" role="tablist" aria-label="{{ __('Navigasi Rencana Kerja Jasa') }}">
         @foreach ($sjTabs as $key => $label)
             <button type="button" role="tab" id="sj-tab-{{ $key }}" class="sj-tab"
                     aria-selected="{{ $sjTab === $key ? 'true' : 'false' }}" aria-controls="sj-panel-{{ $key }}"
-                    tabindex="{{ $sjTab === $key ? 0 : -1 }}" data-sj-tab="{{ $key }}">{{ $label }}</button>
+                    tabindex="{{ $sjTab === $key ? 0 : -1 }}" data-sj-tab="{{ $key }}">{{ __($label) }}</button>
         @endforeach
     </nav>
 
     <div class="sj-filter">
         <div class="sj-filter-fields">
             <label class="sj-field">
-                <span>Tahun</span>
+                <span>{{ __('Tahun') }}</span>
                 <select data-sj-year>
                     @foreach ($sj['years'] as $year)
                         <option value="{{ $year }}">{{ $year }}</option>
@@ -38,22 +38,22 @@
             <label class="sj-field">
                 <span>Plant</span>
                 <select data-sj-plant>
-                    <option value="">Semua Plant</option>
+                    <option value="">{{ __('Semua Plant') }}</option>
                     @foreach ($sj['plants'] as $plant)
                         <option value="{{ $plant }}">{{ $plant }}</option>
                     @endforeach
                 </select>
             </label>
             <label class="sj-field sj-field--search" data-sj-show="list anggaran" @if ($sjTab === 'dashboard') hidden @endif>
-                <span>Cari</span>
-                <input type="search" data-sj-search placeholder="Unit kerja, pekerjaan, atau proses pengadaan" autocomplete="off">
+                <span>{{ __('Cari') }}</span>
+                <input type="search" data-sj-search placeholder="{{ __('Unit kerja, pekerjaan, atau proses pengadaan') }}" data-list-placeholder="{{ __('Unit kerja, pekerjaan, atau proses pengadaan') }}" data-budget-placeholder="{{ __('Cari unit kerja atau pabrik') }}" autocomplete="off">
             </label>
         </div>
         <div class="sj-filter-actions">
-            <span class="sj-updated">Data contoh · <time data-sj-updated>{{ $sj['updatedAt'] }}</time></span>
-            <button type="button" class="sj-btn" data-sj-refresh data-sj-show="dashboard" @if ($sjTab !== 'dashboard') hidden @endif><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Segarkan</button>
-            <button type="button" class="sj-btn" data-sj-add data-sj-show="list" @if (in_array($sjTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Ajuan</button>
-            <button type="button" class="sj-btn" data-sj-budget-open="add" data-sj-show="anggaran" @if ($sjTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambahkan</button>
+            <span class="sj-updated">{{ __('Data contoh') }} · <time data-sj-updated>{{ $sj['updatedAt'] }}</time></span>
+            <button type="button" class="sj-btn" data-sj-refresh data-sj-show="dashboard" @if ($sjTab !== 'dashboard') hidden @endif><i class="bi bi-arrow-repeat" aria-hidden="true"></i> {{ __('Segarkan') }}</button>
+            <button type="button" class="sj-btn" data-sj-add data-sj-show="list" @if (in_array($sjTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Ajuan') }}</button>
+            <button type="button" class="sj-btn" data-sj-budget-open="add" data-sj-show="anggaran" @if ($sjTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambahkan') }}</button>
         </div>
     </div>
 

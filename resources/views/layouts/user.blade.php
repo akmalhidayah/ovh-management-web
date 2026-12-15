@@ -2,7 +2,7 @@
     $roleUi = $roleUi ?? \App\Support\UserRoleUiData::layout(auth()->user()?->role ?? 'qc');
 @endphp
 <!doctype html>
-<html lang="id">
+<html lang="{{ app()->getLocale() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

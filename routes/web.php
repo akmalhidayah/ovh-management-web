@@ -8,7 +8,6 @@ use App\Http\Controllers\Admin\OrganizationSectionController;
 use App\Http\Controllers\Admin\QcSubmissionController as AdminQcSubmissionController;
 use App\Http\Controllers\Admin\RencanaOverhaulController;
 use App\Http\Controllers\Admin\RencanaOverhaulExportController;
-use App\Http\Controllers\Admin\Schedule\Barang\FormLanguageController;
 use App\Http\Controllers\Admin\TemplateFormCommissioningController;
 use App\Http\Controllers\Admin\TemplateFormQcController;
 use App\Http\Controllers\Admin\UserPanelController;
@@ -18,6 +17,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\InterfaceLanguageController;
 use App\Http\Controllers\PublicApprovalController;
 use App\Http\Controllers\User\Approval\DashboardController as ApprovalDashboardController;
 use App\Http\Controllers\User\Approval\DocumentController as ApprovalDocumentController;
@@ -90,6 +90,7 @@ Route::post('/logout', [LoginController::class, 'logout'])
     ->name('logout');
 
 Route::middleware('auth')->group(function () {
+    Route::post('/preferences/language', InterfaceLanguageController::class)->name('preferences.language');
     Route::get('/choose-access', [AccessModeController::class, 'show'])->name('access.choose');
     Route::post('/choose-access', [AccessModeController::class, 'choose'])->name('access.choose.store');
     Route::post('/switch-access', [AccessModeController::class, 'switchMode'])->name('access.switch');
@@ -172,7 +173,7 @@ Route::middleware(['auth', 'usertype:admin', 'adminmenu'])->prefix('admin')->nam
         });
     });
     Route::get('/schedule', [AdminDashboardController::class, 'schedule'])->name('schedule');
-    Route::post('/schedule/barang/form-language', FormLanguageController::class)->name('schedule.barang.form-language');
+    Route::post('/schedule/barang/form-language', InterfaceLanguageController::class)->name('schedule.barang.form-language');
     Route::get('/commissioning', [AdminDashboardController::class, 'commissioning'])->name('commissioning');
     Route::get('/commissioning/submissions/{submission}/pdf', [CommissioningFormController::class, 'pdf'])->name('commissioning.submissions.pdf')->missing($missingAdminCommissioningSubmission);
     Route::post('/commissioning/submissions/{submission}/approval-link', [CommissioningFormController::class, 'approvalLink'])->name('commissioning.submissions.approval-link')->missing($missingAdminCommissioningSubmission);

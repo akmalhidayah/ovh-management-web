@@ -11,14 +11,14 @@
 @endpush
 
 <div class="sn" data-sn data-initial-tab="dashboard">
-    <nav class="sn-tabs" role="tablist" aria-label="Navigasi Notulensi Rapat">
+    <nav class="sn-tabs" role="tablist" aria-label="{{ __('Navigasi Notulensi Rapat') }}">
         <button type="button" role="tab" id="sn-tab-dashboard" class="sn-tab" aria-selected="true" aria-controls="sn-panel-dashboard" tabindex="0" data-sn-tab="dashboard">Dashboard</button>
     </nav>
 
     <div class="sn-filter">
         <div class="sn-filter-fields">
             <label class="sn-field">
-                <span>Tahun</span>
+                <span>{{ __('Tahun') }}</span>
                 <select data-sn-year>
                     @foreach ($sn['years'] as $year)
                         <option value="{{ $year }}">{{ $year }}</option>
@@ -28,20 +28,20 @@
             <label class="sn-field">
                 <span>Plant</span>
                 <select data-sn-plant>
-                    <option value="">Semua Plant</option>
+                    <option value="">{{ __('Semua Plant') }}</option>
                     @foreach ($sn['plants'] as $plant)
                         <option value="{{ $plant }}" @selected($plant === 'Tonasa 5')>{{ $plant }}</option>
                     @endforeach
                 </select>
             </label>
             <label class="sn-field sn-field--search">
-                <span>Cari</span>
-                <input type="search" data-sn-search placeholder="Cari rapat, agenda, pimpinan, atau notulis..." autocomplete="off">
+                <span>{{ __('Cari') }}</span>
+                <input type="search" data-sn-search placeholder="{{ __('Cari rapat, agenda, pimpinan, atau notulis...') }}" autocomplete="off">
             </label>
         </div>
         <div class="sn-filter-actions">
-            <span class="sn-updated">Data contoh · <time data-sn-updated>{{ $sn['updatedAt'] }}</time></span>
-            <button type="button" class="sn-btn" data-sn-add><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Notulen</button>
+            <span class="sn-updated">{{ __('Data contoh') }} · <time data-sn-updated>{{ $sn['updatedAt'] }}</time></span>
+            <button type="button" class="sn-btn" data-sn-add><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Notulen') }}</button>
         </div>
     </div>
 

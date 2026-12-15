@@ -7,7 +7,6 @@ use App\Models\MasterDataRecord;
 use App\Services\OverhaulPlanningService;
 use App\Support\AdminDashboardPageData;
 use App\Support\AdminInspectionSubmissionPageData;
-use App\Support\Schedule\Barang\AjuanForm;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -53,13 +52,9 @@ class DashboardController extends Controller
         return view('admin.kalender-overhaul', ['planningState' => $planning->state($request->user())]);
     }
 
-    public function schedule(Request $request): View
+    public function schedule(): View
     {
-        $locale = $request->session()->get(AjuanForm::LOCALE_SESSION_KEY);
-
-        return view('admin.schedule', [
-            'barangFormLocale' => in_array($locale, AjuanForm::LOCALES, true) ? $locale : AjuanForm::DEFAULT_LOCALE,
-        ]);
+        return view('admin.schedule');
     }
 
     public function commissioning(Request $request): View

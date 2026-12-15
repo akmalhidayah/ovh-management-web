@@ -16,18 +16,18 @@
 @endpush
 
 <div class="sb" data-sb data-initial-tab="{{ $sbTab }}">
-    <nav class="sb-tabs" role="tablist" aria-label="Navigasi Rencana Kerja Barang">
+    <nav class="sb-tabs" role="tablist" aria-label="{{ __('Navigasi Rencana Kerja Barang') }}">
         @foreach ($sbTabs as $key => $label)
             <button type="button" role="tab" id="sb-tab-{{ $key }}" class="sb-tab"
                     aria-selected="{{ $sbTab === $key ? 'true' : 'false' }}" aria-controls="sb-panel-{{ $key }}"
-                    tabindex="{{ $sbTab === $key ? 0 : -1 }}" data-sb-tab="{{ $key }}">{{ $label }}</button>
+                    tabindex="{{ $sbTab === $key ? 0 : -1 }}" data-sb-tab="{{ $key }}">{{ __($label) }}</button>
         @endforeach
     </nav>
 
     <div class="sb-filter">
         <div class="sb-filter-fields">
             <label class="sb-field">
-                <span>Tahun</span>
+                <span>{{ __('Tahun') }}</span>
                 <select data-sb-year>
                     @foreach ($sb['years'] as $year)
                         <option value="{{ $year }}">{{ $year }}</option>
@@ -37,22 +37,22 @@
             <label class="sb-field">
                 <span>Plant</span>
                 <select data-sb-plant>
-                    <option value="">Semua Plant</option>
+                    <option value="">{{ __('Semua Plant') }}</option>
                     @foreach ($sb['plants'] as $plant)
                         <option value="{{ $plant }}">{{ $plant }}</option>
                     @endforeach
                 </select>
             </label>
             <label class="sb-field sb-field--search" data-sb-show="list anggaran" @if ($sbTab === 'dashboard') hidden @endif>
-                <span>Cari</span>
-                <input type="search" data-sb-search placeholder="Unit kerja, material, atau status" autocomplete="off">
+                <span>{{ __('Cari') }}</span>
+                <input type="search" data-sb-search placeholder="{{ __('Unit kerja, material, atau status') }}" data-list-placeholder="{{ __('Unit kerja, material, atau status') }}" data-budget-placeholder="{{ __('Cari unit kerja atau pabrik') }}" autocomplete="off">
             </label>
         </div>
         <div class="sb-filter-actions">
-            <span class="sb-updated">Data contoh · <time data-sb-updated>{{ $sb['updatedAt'] }}</time></span>
-            <button type="button" class="sb-btn" data-sb-refresh data-sb-show="dashboard" @if ($sbTab !== 'dashboard') hidden @endif><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Segarkan</button>
-            <button type="button" class="sb-btn" data-sb-add data-sb-show="list" @if (in_array($sbTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Ajuan</button>
-            <button type="button" class="sb-btn" data-sb-budget-open="add" data-sb-show="anggaran" @if ($sbTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambahkan</button>
+            <span class="sb-updated">{{ __('Data contoh') }} · <time data-sb-updated>{{ $sb['updatedAt'] }}</time></span>
+            <button type="button" class="sb-btn" data-sb-refresh data-sb-show="dashboard" @if ($sbTab !== 'dashboard') hidden @endif><i class="bi bi-arrow-repeat" aria-hidden="true"></i> {{ __('Segarkan') }}</button>
+            <button type="button" class="sb-btn" data-sb-add data-sb-show="list" @if (in_array($sbTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Ajuan') }}</button>
+            <button type="button" class="sb-btn" data-sb-budget-open="add" data-sb-show="anggaran" @if ($sbTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambahkan') }}</button>
         </div>
     </div>
 

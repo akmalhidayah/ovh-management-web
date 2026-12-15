@@ -340,7 +340,8 @@
         });
         all('[data-sj-panel]').forEach(panel => { panel.hidden = panel.dataset.sjPanel !== key; });
         all('[data-sj-show]').forEach(control => { control.hidden = !control.dataset.sjShow.split(' ').includes(mode); });
-        find('[data-sj-search]').placeholder = mode === 'anggaran' ? 'Cari unit kerja atau pabrik' : 'Unit kerja, pekerjaan, atau proses pengadaan';
+        const searchInput = find('[data-sj-search]');
+        searchInput.placeholder = mode === 'anggaran' ? searchInput.dataset.budgetPlaceholder : searchInput.dataset.listPlaceholder;
         closeExportMenus();
         renderActive();
         const url = new URL(window.location.href);
