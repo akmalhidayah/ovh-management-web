@@ -25,9 +25,9 @@
     <div class="sb-scroll" data-sb-summary-table tabindex="0" role="region" aria-label="{{ $listTitles[$listKey] }}">
         <table class="sb-table sb-table--requests">
             <thead><tr>
-                <th scope="col" class="sb-number">No.</th><th scope="col">Pabrik</th><th scope="col">Unit Kerja</th>
+                <th scope="col">No.</th><th scope="col">Pabrik</th><th scope="col">Unit Kerja</th>
                 <th scope="col">No. Material Master</th><th scope="col">Deskripsi Singkat Material</th>
-                <th scope="col" class="sb-number">{{ $listKey === 'disetujui' ? 'Jumlah Disetujui' : 'Jumlah' }}</th>
+                <th scope="col">{{ $listKey === 'disetujui' ? 'Jumlah Disetujui' : 'Jumlah' }}</th>
                 <th scope="col">Satuan</th><th scope="col" class="sb-number">Harga Satuan</th><th scope="col" class="sb-number">Total Harga</th>
                 @if ($listKey === 'rekap')<th scope="col">Status Ajuan</th>@endif
                 @if ($listKey !== 'dibatalkan')<th scope="col">Tahap Ajuan</th>@endif

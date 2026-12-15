@@ -34,7 +34,6 @@
     const detailTable = find('[data-sb-detail-table] table');
     const detailHeaders = all('th[data-sb-detail-field]', detailTable);
     const detailColumns = detailHeaders.map(cell => [cell.dataset.sbDetailField, cell.textContent.trim()]);
-    const numericFields = new Set(detailHeaders.filter(cell => cell.classList.contains('sb-number')).map(cell => cell.dataset.sbDetailField));
     const amountFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
     const compactFormatter = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
     const billionFormatter = new Intl.NumberFormat('id-ID', { maximumSignificantDigits: 3 });
@@ -167,8 +166,6 @@
             if (currencyFields.has(key)) {
                 value = money(value || 0);
                 className = key === 'total' || key === 'approvedTotal' ? 'sb-number sb-strong' : 'sb-number';
-            } else if (numericFields.has(key)) {
-                className = 'sb-number';
             } else if (key === 'plant') {
                 className = 'sb-strong sb-uppercase';
             } else if (key === 'short_text') {
@@ -184,7 +181,7 @@
         }).join('');
         const count = loadNotes(row.id).length;
         const notes = 'Catatan ' + material + (count ? ' (' + count + ')' : '');
-        return '<tr><td class="sb-number">' + number + '</td>' + cells + '<td class="sb-row-note">' +
+        return '<tr><td>' + number + '</td>' + cells + '<td class="sb-row-note">' +
             actionButton('data-sb-note-open', row.id, count ? 'chat-left-text-fill' : 'chat-left-text', notes) +
             '</td><td class="sb-row-edit">' + actionButton('data-sb-edit', row.id, 'pencil', 'Ubah ' + material) + '</td></tr>';
     }

@@ -235,7 +235,7 @@
     color: var(--sb-muted);
     font-size: .72rem;
 }
-.sb-dash-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.sb-dash-charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: .9rem; }
 .sb-insight {
     display: flex;
     flex-direction: column;
@@ -262,11 +262,11 @@
 .sb-switch { display: flex; gap: .15rem; padding: .12rem; border: 1px solid #d1f2eb; border-radius: 2rem; }
 .sb-switch button { min-width: 2rem; padding: .09rem .25rem; border: 0; border-radius: 2rem; background: transparent; color: #fff; font-size: .7rem; font-weight: 750; }
 .sb-switch button[aria-pressed="true"] { color: #134f57; background: #f6fffd; }
-.sb-bars { display: grid; align-content: space-evenly; flex: 1; gap: .58rem; list-style: none; margin: 0; padding: 0; }
-.sb-bars li { display: grid; grid-template-columns: minmax(5rem, .38fr) minmax(0, 1fr) max-content; align-items: center; gap: .5rem; }
+.sb-bars { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-content: space-evenly; flex: 1; gap: .58rem .5rem; list-style: none; margin: 0; padding: 0; }
+.sb-bars li { display: grid; grid-column: 1 / -1; grid-template-columns: 5rem minmax(0, 1fr) 5.75rem; grid-template-columns: subgrid; align-items: center; gap: .5rem; }
 .sb-stage-label { font-size: .86rem; font-weight: 750; }
 .sb-stage-value { text-align: right; font-size: .98rem; font-weight: 750; font-variant-numeric: tabular-nums; }
-.sb-bar-track { height: .93rem; border-radius: .33rem; overflow: hidden; background: #033f4b58; }
+.sb-bar-track { height: 1.1rem; border-radius: .33rem; overflow: hidden; background: #033f4b58; }
 .sb-bar-track i { display: block; width: var(--sb-width); height: 100%; border-radius: inherit; background: linear-gradient(90deg, #54b3ad, #9ce7dd); }
 .sb-bars li:nth-child(2) i { background: linear-gradient(90deg, #f3dbae, #fff0d2); }
 .sb-bars li:nth-child(3) i { background: linear-gradient(90deg, #75a9d7, #d0e1f9); }
@@ -332,6 +332,7 @@
 .sb-col-note { width: var(--sb-note-width); }
 .sb-col-edit { width: var(--sb-edit-width); }
 .sb-table--wide thead tr:first-child th { border-bottom: 1px solid #bbc9dd; border-right: 1px solid #bbc9dd; }
+.sb-table--wide thead th[scope="colgroup"] { text-align: center; }
 .sb-table--wide thead tr:first-child th:nth-child(3) { background: #175072; }
 .sb-table--wide thead tr:first-child th:nth-child(4) { background: #116761; }
 .sb-table--wide thead tr:first-child th:nth-child(5) { background: #3b506f; }

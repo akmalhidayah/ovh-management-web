@@ -62,8 +62,21 @@ class ScheduleBarangFrontendTest extends TestCase
             ->assertDontSee('evaluation_note', false)
             ->assertDontSee('Catatan Evaluasi');
 
-        $this->assertMatchesRegularExpression('/data-sb-detail-field="qty_bom"\s+class="sb-number"/', (string) $view);
-        $this->assertMatchesRegularExpression('/data-sb-detail-field="equipment_id"\s+class=""/', (string) $view);
+        $html = (string) $view;
+        preg_match_all('/data-sb-detail-field="([^"]+)"\s+class="sb-number"/', $html, $rightAligned);
+
+        $this->assertSame(['price', 'total', 'price_approved', 'approvedTotal'], $rightAligned[1]);
+        $this->assertMatchesRegularExpression('/data-sb-detail-field="qty_bom"\s+class=""/', $html);
+        $this->assertMatchesRegularExpression('/data-sb-detail-field="lifetime"\s+class=""/', $html);
+    }
+
+    public function test_barang_summary_table_aligns_only_prices_to_the_right(): void
+    {
+        $html = (string) $this->view('modules.schedule.barang.ajuan-list', ['listKey' => 'rekap']);
+        $summaryTable = strstr($html, '</table>', true);
+        preg_match_all('/<th scope="col" class="sb-number">([^<]+)<\/th>/', $summaryTable, $rightAligned);
+
+        $this->assertSame(['Harga Satuan', 'Total Harga'], $rightAligned[1]);
     }
 
     public function test_barang_edit_form_uses_indonesian_labels_and_preserves_option_values(): void

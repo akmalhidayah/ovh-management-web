@@ -25,7 +25,7 @@
             'status' => 'Status Ajuan', 'stage' => 'Tahap Ajuan', 'category' => 'Kategori Ajuan',
         ],
     ];
-    $numericFields = ['qty_bom', 'lifetime', 'qty', 'delivery', 'warranty', 'price', 'total', 'qty_approved', 'price_approved', 'approvedTotal'];
+    $amountFields = ['price', 'total', 'price_approved', 'approvedTotal'];
 @endphp
 
 <div class="sb-scroll" id="sb-rekap-detail" data-sb-detail-table tabindex="0" role="region" aria-label="Rincian lengkap ajuan barang" hidden>
@@ -41,7 +41,7 @@
         <colgroup><col class="sb-col-note"><col class="sb-col-edit"></colgroup>
         <thead>
             <tr>
-                <th rowspan="2" scope="col" class="sb-number">No.</th>
+                <th rowspan="2" scope="col">No.</th>
                 @foreach ($detailGroups as $label => $columns)
                     <th colspan="{{ count($columns) }}" scope="colgroup">{{ $label }}</th>
                 @endforeach
@@ -51,7 +51,7 @@
             <tr>
                 @foreach ($detailGroups as $columns)
                     @foreach ($columns as $field => $label)
-                        <th scope="col" data-sb-detail-field="{{ $field }}" @class(['sb-number' => in_array($field, $numericFields, true)])>{{ $label }}</th>
+                        <th scope="col" data-sb-detail-field="{{ $field }}" @class(['sb-number' => in_array($field, $amountFields, true)])>{{ $label }}</th>
                     @endforeach
                 @endforeach
             </tr>
