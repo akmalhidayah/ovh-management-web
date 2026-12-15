@@ -24,23 +24,23 @@ class SchedulePlaceholderFrontendTest extends TestCase
             ), false);
     }
 
-    public function test_new_schedule_pages_show_their_title_and_active_menu_with_empty_content(): void
+    public function test_new_schedule_pages_show_their_dashboard_and_active_menu(): void
     {
         $admin = User::factory()->create(['usertype' => 'admin', 'role' => 'admin']);
         $this->actingAs($admin);
 
         foreach ([
-            'fabrikasi' => 'Rencana Kerja Fabrikasi',
-            'pgo' => 'Rencana Kerja PGO',
-            'notulensi-rapat' => 'Notulensi Rapat',
-        ] as $workType => $title) {
+            'fabrikasi' => ['Rencana Kerja Fabrikasi', 'sf'],
+            'pgo' => ['Rencana Kerja PGO', 'sp'],
+            'notulensi-rapat' => ['Notulensi Rapat', 'sn'],
+        ] as $workType => [$title, $prefix]) {
             $url = route('admin.schedule', ['work_type' => $workType]);
-            $response = $this->get($url)
+            $this->get($url)
                 ->assertOk()
                 ->assertSee('<title>'.$title.' - Overhaul PT. Semen Tonasa</title>', false)
-                ->assertSee('href="'.$url.'" class="sidebar-sublink active"', false);
-
-            $this->assertMatchesRegularExpression('/<main class="ovh-content">\s*<\/main>/', $response->getContent());
+                ->assertSee('href="'.$url.'" class="sidebar-sublink active"', false)
+                ->assertSee('data-'.$prefix.' data-initial-tab="dashboard"', false)
+                ->assertSee('/assets/js/schedule/'.$workType.'/schedule.js?v=', false);
         }
     }
 }

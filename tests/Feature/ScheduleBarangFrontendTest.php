@@ -44,6 +44,28 @@ class ScheduleBarangFrontendTest extends TestCase
         $this->assertMatchesRegularExpression('/data-sb-panel="dashboard"\s+hidden\s*>/', (string) $view);
     }
 
+    public function test_dashboard_budget_cards_display_the_miliar_unit(): void
+    {
+        $html = (string) $this->view('modules.schedule.barang.kpi-anggaran', ['compact' => true]);
+
+        $this->assertSame(3, substr_count($html, 'class="sb-kpi-unit">Miliar</small>'));
+    }
+
+    public function test_barang_detail_table_uses_indonesian_headers_and_a_catatan_column(): void
+    {
+        $view = $this->view('modules.schedule.barang.ajuan-form')->assertSee([
+            'ID Peralatan', 'QTY Peralatan (BOM)', 'Estimasi Waktu Pemakaian Suku Cadang', 'Deskripsi Material Grup',
+            'No. Notifikasi', 'No. Order', 'No. Material Master', 'Jangka Waktu Pengiriman (Bulan)',
+            'Masa Garansi (Bulan)', 'Unggah Gambar/Foto', 'Harga Perkiraan Perancang (HPP)',
+            'Tautan Pembelian E-Commerce/RFI', 'Total Harga Disetujui',
+        ])->assertSee('class="sb-row-note">Catatan</th>', false)
+            ->assertDontSee('evaluation_note', false)
+            ->assertDontSee('Catatan Evaluasi');
+
+        $this->assertMatchesRegularExpression('/data-sb-detail-field="qty_bom"\s+class="sb-number"/', (string) $view);
+        $this->assertMatchesRegularExpression('/data-sb-detail-field="equipment_id"\s+class=""/', (string) $view);
+    }
+
     public function test_schedule_overview_route_is_removed(): void
     {
         $this->assertFalse(Route::has('admin.schedule.overview'));

@@ -31,40 +31,19 @@
         ['requestedPercent', 'Persentase Ajuan'], ['requestedStatus', 'Status Ajuan'],
         ['approved', 'Disetujui'], ['approvedPercent', 'Persentase Disetujui'], ['approvedStatus', 'Status Disetujui'],
     ];
-    const detailGroups = [
-        ['BOM', [
-            ['unit', 'Unit Kerja'], ['plant_section', 'Unit Pabrik'], ['plant', 'Pabrik'],
-            ['program', 'Program Kerja'], ['functional_location', 'Lokasi Fungsional'],
-            ['equipment_description', 'Deskripsi Peralatan'], ['equipment_id', 'ID Equipment BOM'],
-            ['qty_bom', 'Qty Equipment'], ['uom_bom', 'UoM'], ['lifetime', 'Umur Pakai (Bulan)'],
-            ['usage_plan', 'Estimasi Pemakaian'], ['mat_group', 'Material Group'],
-            ['mat_group_description', 'Deskripsi Grup'], ['mrp_type', 'MRP'], ['equipment_type', 'Tipe'],
-        ]],
-        ['Spesifikasi Teknis', [
-            ['notification', 'Notifikasi'], ['order', 'Order'], ['reservation', 'No. Reservasi'],
-            ['material_no', 'No. Material'], ['short_text', 'Short Text Material'], ['long_text', 'Long Text Material'],
-            ['qty', 'Qty Kebutuhan'], ['uom', 'UoM'], ['brand_policy', 'Penggunaan Brand'], ['brand_reference', 'Referensi Brand'],
-            ['delivery', 'Pengiriman (Bulan)'], ['warranty', 'Garansi (Bulan)'], ['warranty_type', 'Jenis Garansi'],
-            ['coo', 'Bukti Asal Barang'], ['documents', 'Kelengkapan Dokumen'], ['drawing', 'Drawing / Foto'],
-        ]],
-        ['Harga Perkiraan Perancang', [
-            ['po_ref', 'PO Number'], ['po_date', 'Tanggal PO'], ['price', 'Harga Satuan'], ['link', 'Tautan Pembelian'],
-        ]],
-        ['Total Rencana Anggaran', [['qty', 'Qty'], ['total', 'Harga Total']]],
-        ['Evaluasi', [
-            ['bom_status', 'Status BOM'], ['material_category', 'Kategori Material'], ['qty_approved', 'Qty Disetujui'],
-            ['price_approved', 'Harga Satuan Disetujui'], ['approvedTotal', 'Harga Total Disetujui'],
-            ['status', 'Status Ajuan'], ['stage', 'Tahap Ajuan'], ['category', 'Kategori Ajuan'], ['evaluation_note', 'Catatan Evaluasi'],
-        ]],
-    ];
+    const detailTable = find('[data-sb-detail-table] table');
+    const detailHeaders = all('th[data-sb-detail-field]', detailTable);
+    const detailColumns = detailHeaders.map(cell => [cell.dataset.sbDetailField, cell.textContent.trim()]);
+    const numericFields = new Set(detailHeaders.filter(cell => cell.classList.contains('sb-number')).map(cell => cell.dataset.sbDetailField));
     const amountFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
     const compactFormatter = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
+    const billionFormatter = new Intl.NumberFormat('id-ID', { maximumSignificantDigits: 3 });
     const dateFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' });
     const timestampFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'short', timeStyle: 'short' });
     const currencyFields = new Set(['price', 'total', 'price_approved', 'approvedTotal']);
     const detailWidths = {
         unit: 10, program: 12, short_text: 12, long_text: 15, mat_group_description: 9,
-        equipment_description: 9, evaluation_note: 13, coo: 9, documents: 10,
+        equipment_description: 9, usage_plan: 10, link: 9, coo: 9, documents: 10,
     };
 
     function escapeHtml(value) {
@@ -75,6 +54,7 @@
 
     const money = value => 'Rp ' + amountFormatter.format(value);
     const compactMoney = value => 'Rp ' + compactFormatter.format(value);
+    const billionMoney = value => 'Rp ' + billionFormatter.format(value / 1_000_000_000);
     const sum = (items, value) => items.reduce((result, item) => result + value(item), 0);
     const total = row => Number(row.qty || 0) * Number(row.price || 0);
     const approvedTotal = row => row.status === 'Lanjut' && !row.draft
@@ -85,7 +65,6 @@
     const statusLabel = row => row.draft ? 'Draf' : approvalLabels[row.status];
     const unitKey = (plant, unit) => JSON.stringify([plant, unit.trim().toLocaleLowerCase('id-ID')]);
     const newId = prefix => prefix + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9);
-    const detailColumns = detailGroups.flatMap(([, columns]) => columns);
 
     function statusPill(label, style) {
         return '<span class="sb-pill sb-pill--' + style + '">' + escapeHtml(label) + '</span>';
@@ -148,9 +127,9 @@
     function requestColumns(key) {
         const approved = key === 'disetujui';
         const columns = [
-            ['plant', 'Pabrik'], ['unit', 'Unit Kerja'], ['material_no', 'No. Material'],
-            ['short_text', 'Short Text Material'], [approved ? 'qty_approved' : 'qty', approved ? 'Qty Disetujui' : 'Qty'],
-            ['uom', 'UoM'], [approved ? 'price_approved' : 'price', 'Harga Satuan'], [approved ? 'approvedTotal' : 'total', 'Total Harga'],
+            ['plant', 'Pabrik'], ['unit', 'Unit Kerja'], ['material_no', 'No. Material Master'],
+            ['short_text', 'Deskripsi Singkat Material'], [approved ? 'qty_approved' : 'qty', approved ? 'Jumlah Disetujui' : 'Jumlah'],
+            ['uom', 'Satuan'], [approved ? 'price_approved' : 'price', 'Harga Satuan'], [approved ? 'approvedTotal' : 'total', 'Total Harga'],
         ];
         if (key === 'rekap') columns.push(['status', 'Status Ajuan']);
         if (key !== 'dibatalkan') columns.push(['stage', 'Tahap Ajuan']);
@@ -188,7 +167,7 @@
             if (currencyFields.has(key)) {
                 value = money(value || 0);
                 className = key === 'total' || key === 'approvedTotal' ? 'sb-number sb-strong' : 'sb-number';
-            } else if (key.startsWith('qty')) {
+            } else if (numericFields.has(key)) {
                 className = 'sb-number';
             } else if (key === 'plant') {
                 className = 'sb-strong sb-uppercase';
@@ -205,9 +184,9 @@
         }).join('');
         const count = loadNotes(row.id).length;
         const notes = 'Catatan ' + material + (count ? ' (' + count + ')' : '');
-        return '<tr><td>' + number + '</td>' + cells + '<td class="sb-row-actions"><div>' +
+        return '<tr><td class="sb-number">' + number + '</td>' + cells + '<td class="sb-row-note">' +
             actionButton('data-sb-note-open', row.id, count ? 'chat-left-text-fill' : 'chat-left-text', notes) +
-            actionButton('data-sb-edit', row.id, 'pencil', 'Edit ' + material) + '</div></td></tr>';
+            '</td><td class="sb-row-edit">' + actionButton('data-sb-edit', row.id, 'pencil', 'Ubah ' + material) + '</td></tr>';
     }
 
     function renderList(key) {
@@ -302,7 +281,9 @@
         const approvedPercent = ratio(approved, planned);
 
         setStats(find('[data-sb-panel="dashboard"]'), {
-            plannedCompact: compactMoney(planned),
+            plannedBillion: billionMoney(planned),
+            requestedBillion: billionMoney(requested),
+            approvedBillion: billionMoney(approved),
             requestedCompact: compactMoney(requested),
             approvedCompact: compactMoney(approved),
             approvedPercent: planned ? percent(approvedPercent) : '—',
@@ -327,8 +308,8 @@
         const stageTotal = sum(stages, stage => stage.value);
         const max = Math.max(...stages.map(stage => stage.value), 0);
         find('[data-sb-stages]').innerHTML = stages.map(stage =>
-            '<li><span>' + escapeHtml(stage.label) + '</span><span class="sb-bar-track" aria-hidden="true"><i style="--sb-width:' +
-            ratio(stage.value, state.stageMode === 'money' ? max : stageTotal) + '%"></i></span><strong>' +
+            '<li><strong class="sb-stage-label">' + escapeHtml(stage.label) + '</strong><span class="sb-bar-track" aria-hidden="true"><i style="--sb-width:' +
+            ratio(stage.value, state.stageMode === 'money' ? max : stageTotal) + '%"></i></span><strong class="sb-stage-value">' +
             (state.stageMode === 'money' ? compactMoney(stage.value) : percent(ratio(stage.value, stageTotal))) + '</strong></li>'
         ).join('');
 
@@ -811,16 +792,12 @@
         renderNoteManager();
     });
 
-    const detailHead = find('[data-sb-detail-head]');
-    const columnWidth = field => detailWidths[field] ?? (currencyFields.has(field) ? 8.5 : 6.25);
-    const detailWidth = 8 + sum(detailColumns, ([field]) => columnWidth(field));
-    detailHead.closest('table').style.setProperty('--sb-detail-width', detailWidth + 'rem');
-    detailHead.insertAdjacentHTML('beforebegin', '<colgroup><col style="width:3rem"></colgroup>' + detailGroups.map(([, fields]) =>
-        '<colgroup>' + fields.map(([field]) => '<col style="width:' + columnWidth(field) + 'rem">').join('') + '</colgroup>'
-    ).join('') + '<colgroup><col style="width:5rem"></colgroup>');
-    detailHead.innerHTML = '<tr><th rowspan="2" scope="col">No.</th>' +
-        detailGroups.map(([label, fields]) => '<th colspan="' + fields.length + '" scope="colgroup">' + escapeHtml(label) + '</th>').join('') +
-        '<th class="sb-row-actions" rowspan="2" scope="col">Aksi</th></tr><tr>' +
-        detailColumns.map(([, label]) => '<th scope="col">' + escapeHtml(label) + '</th>').join('') + '</tr>';
+    const detailWidth = sum(all('[data-sb-detail-col]', detailTable), column => {
+        const field = column.dataset.sbDetailCol;
+        const width = detailWidths[field] ?? (currencyFields.has(field) ? 8.5 : 6.25);
+        column.style.width = width + 'rem';
+        return width;
+    });
+    detailTable.style.setProperty('--sb-detail-data-width', detailWidth + 'rem');
     showTab(state.tab);
 })();
