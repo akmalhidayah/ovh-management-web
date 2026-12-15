@@ -74,7 +74,7 @@ class CheckAdminMenuPermission
             return 'planning.kalender-overhaul';
         }
 
-        if ($routeName === 'admin.schedule') {
+        if ($routeName === 'admin.schedule' || str_starts_with($routeName, 'admin.schedule.')) {
             return 'planning.schedule';
         }
 

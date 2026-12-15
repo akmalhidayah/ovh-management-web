@@ -348,52 +348,166 @@
         dialog(name).showModal();
     }
 
-    const editForm = find('[data-sb-edit-form]');
+    const editDialog = dialog('edit');
+    const editForm = find('[data-sb-edit-form]', editDialog);
     const editField = key => editForm.elements[key];
+    const editLanguage = find('[data-sb-edit-language]', editDialog);
+    const editLanguageError = find('[data-sb-edit-language-error]', editDialog);
+    const editCopy = JSON.parse(find('[data-sb-edit-copy]', editDialog).textContent);
+    const englishAmount = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
+    const editText = key => editCopy[key][editLanguage.value === 'en' ? 1 : 0];
+    const editError = find('[data-sb-edit-error]', editForm);
     const drawingInput = find('[data-sb-drawing]', editForm);
     const drawingName = find('[data-sb-drawing-name]', editForm);
-    const emptyDrawingName = drawingName.textContent.trim();
+    const documentList = find('[data-sb-documents]', editForm);
+    const documentChoices = all('[data-sb-document]', documentList);
     const outputFields = new Set(['year', 'qty_price', 'total', 'approved_total']);
+    let editIssue = null;
+
+    const catalogFields = {
+        equipment_id: ['functional_location', 'equipment_description', 'uom_bom'],
+        material_no: ['mat_group', 'mat_group_description', 'mrp_type', 'equipment_type', 'short_text', 'long_text', 'uom'],
+    };
+    const catalog = Object.fromEntries(Object.entries(catalogFields).map(([key, fields]) => [key, new Map(rows.map(row => [
+        String(row[key] ?? '').toUpperCase(), Object.fromEntries(fields.map(field => [field, row[field] ?? ''])),
+    ]))]));
+
+    function fillCatalogFields(key) {
+        const entry = catalog[key].get(editField(key).value.trim().toUpperCase());
+        catalogFields[key].forEach(field => { editField(field).value = entry?.[field] ?? ''; });
+    }
+
+    function showDrawingName() {
+        const existing = rows.find(row => row.id === state.editId)?.drawing;
+        drawingName.textContent = drawingInput.files[0]?.name || existing || editText('empty_file');
+    }
+
+    function updateDocumentSelection() {
+        const selected = all('[data-sb-document]:checked', documentList);
+        editField('documents').value = selected.map(option => option.value).join(', ');
+        const labels = selected.map(option => option.labels[0].textContent.trim());
+        find('[data-sb-document-summary]', documentList).textContent = labels.join(', ') || editText('pick_documents');
+    }
+
+    function fillDocumentSelection(value) {
+        all('[data-sb-other-document]', documentList).forEach(label => label.remove());
+        const selected = new Set(String(value ?? '').split(',').map(item => item.trim()).filter(Boolean));
+        documentChoices.forEach(option => { option.checked = selected.delete(option.value); });
+        selected.forEach(value => {
+            const label = document.createElement('label');
+            label.dataset.sbOtherDocument = '';
+            const option = document.createElement('input');
+            option.type = 'checkbox';
+            option.dataset.sbDocument = '';
+            option.value = value;
+            option.checked = true;
+            label.append(option, ' ' + value);
+            find('fieldset', documentList).append(label);
+        });
+        documentList.open = false;
+        updateDocumentSelection();
+    }
+
+    function renderEditError() {
+        editError.textContent = editIssue ? editText(editIssue.key).replace('{field}', editIssue.field ? editText(editIssue.field.name) : '') : '';
+        editError.hidden = !editIssue;
+    }
+
+    function setEditError(key, field) {
+        editIssue = { key, field };
+        renderEditError();
+        field?.focus();
+    }
+
+    function applyEditLanguage() {
+        editDialog.lang = editLanguage.value;
+        all('[data-sb-edit-text]', editDialog).forEach(node => { node.textContent = editText(node.dataset.sbEditText); });
+        all('[data-sb-edit-label]', editDialog).forEach(node => { node.setAttribute('aria-label', editText(node.dataset.sbEditLabel)); });
+        updateDocumentSelection();
+        showDrawingName();
+        renderEditError();
+        syncEditTotals();
+    }
+
+    async function saveEditLanguage() {
+        const previousLocale = editDialog.lang;
+        const locale = editLanguage.value;
+        editLanguageError.hidden = true;
+        editLanguage.disabled = true;
+        applyEditLanguage();
+
+        try {
+            const response = await fetch(editLanguage.dataset.saveUrl, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                },
+                body: JSON.stringify({ locale }),
+            });
+
+            if (response.status !== 204) throw new Error('Form language was not saved');
+        } catch {
+            editLanguage.value = previousLocale;
+            applyEditLanguage();
+            editLanguageError.textContent = editText('language_error');
+            editLanguageError.hidden = false;
+        } finally {
+            editLanguage.disabled = false;
+        }
+    }
 
     function syncEditTotals() {
-        const qty = Number(editField('qty').value);
-        const price = Number(editField('price').value);
-        const approvedQuantity = Number(editField('qty_approved').value || qty);
-        const approvedPrice = Number(editField('price_approved').value || price);
-        editField('qty_price').value = amountFormatter.format(qty);
-        editField('total').value = amountFormatter.format(qty * price);
-        editField('approved_total').value = amountFormatter.format(editField('status').value === 'Lanjut' ? approvedQuantity * approvedPrice : 0);
+        const formatter = editLanguage.value === 'en' ? englishAmount : amountFormatter;
+        const qty = editField('qty').value;
+        const price = editField('price').value;
+        const approvedQty = editField('qty_approved').value;
+        const approvedPrice = editField('price_approved').value;
+        editField('qty_price').value = qty ? formatter.format(qty) : '';
+        editField('total').value = qty && price ? formatter.format(qty * price) : '';
+        const approved = editField('status').value === 'Lanjut' && approvedQty && approvedPrice;
+        editField('approved_total').value = approved ? formatter.format(approvedQty * approvedPrice) : '';
     }
 
     function openEdit(id) {
         const row = rows.find(item => item.id === id);
+        const values = row ?? { year: state.year };
         state.editId = row?.id ?? null;
-        const defaults = { year: state.year, plant: state.plant, qty: 1, status: 'Pending', bom_status: 'OK', category: 'Critical Sparepart' };
+        all('[data-sb-legacy-option]', editForm).forEach(option => option.remove());
         editForm.reset();
         Array.from(editForm.elements).forEach(field => {
-            if (field.name) field.value = (row ?? defaults)[field.name] ?? '';
+            if (!field.name) return;
+            const value = String(values[field.name] ?? '');
+            if (field instanceof HTMLSelectElement && value && !Array.from(field.options).some(option => option.value === value)) {
+                const option = new Option(value, value);
+                option.dataset.sbLegacyOption = '';
+                field.add(option);
+            }
+            field.value = value;
         });
-        find('[data-sb-edit-mode]').textContent = row ? 'Ubah Ajuan' : 'Tambah Ajuan';
+        find('[data-sb-edit-mode]', editDialog).dataset.sbEditText = row ? 'edit' : 'add';
         find('[data-sb-draft]').hidden = Boolean(row && row.status !== 'Pending');
-        find('[data-sb-edit-error]').hidden = true;
-        drawingName.textContent = row?.drawing || emptyDrawingName;
-        syncEditTotals();
+        editIssue = null;
+        fillDocumentSelection(row?.documents);
+        applyEditLanguage();
         openDialog('edit');
     }
 
     function saveEdit(asDraft) {
-        const error = find('[data-sb-edit-error]');
-        const unit = editField('unit').value.trim();
-        const shortText = editField('short_text').value.trim();
-        const qty = Number(editField('qty').value);
-        const approvedQty = Number(editField('qty_approved').value || qty);
-        let message = '';
-        if (!editField('plant').value || !unit) message = 'Isi pabrik dan unit kerja.';
-        else if (!asDraft && !shortText) message = 'Isi deskripsi singkat material.';
-        else if (!asDraft && editField('status').value === 'Lanjut' && approvedQty > qty) message = 'Jumlah yang disetujui tidak boleh melebihi jumlah kebutuhan.';
-        error.textContent = message;
-        error.hidden = !message;
-        if (message) return;
+        const missingLocation = ['unit', 'plant'].map(editField).find(field => !field.value);
+        if (missingLocation) return setEditError('required', missingLocation);
+        if (!asDraft) {
+            const invalid = Array.from(editForm.elements).find(field => field.name && field.willValidate && !field.validity.valid);
+            if (invalid) return setEditError(invalid.validity.valueMissing ? 'required' : 'invalid', invalid);
+            if (!editField('short_text').value.trim()) return setEditError('material_missing', editField('material_no'));
+
+            if (editField('status').value === 'Lanjut') {
+                const missingEvaluation = ['qty_approved', 'price_approved'].map(editField).find(field => !field.value);
+                if (missingEvaluation) return setEditError('required', missingEvaluation);
+                if (Number(editField('qty_approved').value) > Number(editField('qty').value)) return setEditError('qty_exceeded', editField('qty_approved'));
+            }
+        }
 
         const previous = rows.find(item => item.id === state.editId);
         const record = previous ?? { id: newId('sb-new'), year: Number(state.year), notes: [] };
@@ -403,9 +517,7 @@
             }
         });
         record.draft = asDraft;
-        record.short_text = shortText;
-        record.status = asDraft ? 'Pending' : editField('status').value;
-        record.qty_approved = record.status === 'Lanjut' ? approvedQty : 0;
+        record.status = asDraft ? 'Pending' : (record.status || 'Pending');
         if (record.status === 'Batal') record.bom_status = 'NO';
         if (drawingInput.files[0]) record.drawing = drawingInput.files[0].name;
         if (!previous) rows.unshift(record);
@@ -421,7 +533,7 @@
             const button = all('[data-sb-panel]:not([hidden]) [data-sb-edit]').find(node => node.dataset.sbEdit === record.id);
             (button ?? find('[data-sb-add]')).focus({ preventScroll: true });
         }
-        toast(asDraft ? 'Draf disimpan di halaman ini.' : 'Ajuan disimpan di halaman ini.');
+        toast(editText(asDraft ? 'draft_saved' : 'request_saved'));
     }
 
     function toast(message) {
@@ -764,13 +876,19 @@
 
     editForm.addEventListener('submit', event => {
         event.preventDefault();
-        saveEdit(event.submitter?.hasAttribute('data-sb-draft'));
+        saveEdit(false);
     });
+    editForm.addEventListener('input', event => {
+        if (editIssue?.field !== event.target) return;
+        editIssue = null;
+        renderEditError();
+    });
+    find('[data-sb-draft]', editForm).addEventListener('click', () => saveEdit(true));
+    editLanguage.addEventListener('change', saveEditLanguage);
+    documentList.addEventListener('change', updateDocumentSelection);
+    Object.keys(catalogFields).forEach(key => editField(key).addEventListener('input', () => fillCatalogFields(key)));
     ['qty', 'price', 'qty_approved', 'price_approved', 'status'].forEach(field => editField(field).addEventListener('input', syncEditTotals));
-    drawingInput.addEventListener('change', () => {
-        const existing = rows.find(row => row.id === state.editId)?.drawing;
-        drawingName.textContent = drawingInput.files[0]?.name || existing || emptyDrawingName;
-    });
+    drawingInput.addEventListener('change', showDrawingName);
     budgetForm.addEventListener('submit', event => { event.preventDefault(); saveBudget(); });
     budgetForm.addEventListener('reset', event => { event.preventDefault(); setBudgetForm(); });
     budgetYear.addEventListener('change', () => {

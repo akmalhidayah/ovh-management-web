@@ -1,150 +1,157 @@
-<dialog class="sb-dialog sb-dialog--wide" data-sb-modal="edit" aria-labelledby="sb-edit-title">
+@php
+    $copy = \App\Support\Schedule\Barang\AjuanForm::text();
+    $choices = \App\Support\Schedule\Barang\AjuanForm::options($sb);
+    $barangFormLocale ??= \App\Support\Schedule\Barang\AjuanForm::DEFAULT_LOCALE;
+    $copyIndex = $barangFormLocale === 'en' ? 1 : 0;
+@endphp
+
+<dialog class="sb-dialog sb-dialog--request" data-sb-modal="edit" aria-labelledby="sb-edit-title" lang="{{ $barangFormLocale }}">
     <header class="sb-dialog-head">
         <span class="sb-dialog-icon"><i class="bi bi-pencil" aria-hidden="true"></i></span>
         <div>
-            <h2 id="sb-edit-title">Kelola Ajuan Barang</h2>
-            <p>Rincian material dan evaluasi ajuan</p>
+            <h2 id="sb-edit-title" data-sb-edit-text="title">{{ $copy['title'][$copyIndex] }}</h2>
+            <p data-sb-edit-text="subtitle">{{ $copy['subtitle'][$copyIndex] }}</p>
         </div>
-        <span class="sb-dialog-badge" data-sb-edit-mode></span>
-        <button type="button" class="sb-icon-btn sb-close" data-sb-close aria-label="Tutup kelola ajuan"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        <span class="sb-dialog-badge" data-sb-edit-mode data-sb-edit-text="add">{{ $copy['add'][$copyIndex] }}</span>
+        <label class="sb-edit-language">
+            <span class="visually-hidden" data-sb-edit-text="language">{{ $copy['language'][$copyIndex] }}</span>
+            <select data-sb-edit-language data-save-url="{{ route('admin.schedule.barang.form-language', [], false) }}">
+                <option value="id" lang="id" @selected($barangFormLocale === 'id')>Indonesia</option>
+                <option value="en" lang="en" @selected($barangFormLocale === 'en')>English</option>
+            </select>
+        </label>
+        <button type="button" class="sb-icon-btn sb-close" data-sb-close data-sb-edit-label="close" aria-label="{{ $copy['close'][$copyIndex] }}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
     </header>
 
-    <form class="sb-edit-form" data-sb-edit-form>
+    <form class="sb-edit-form" data-sb-edit-form novalidate>
         <div class="sb-dialog-body sb-edit-body">
+            <p class="sb-edit-legend">
+                <span><span class="sb-manual-mark" aria-hidden="true">*</span> <span data-sb-edit-text="manual">{{ $copy['manual'][$copyIndex] }}</span></span>
+                <span data-sb-edit-text="automatic">{{ $copy['automatic'][$copyIndex] }}</span>
+            </p>
+            <p class="sb-form-error" data-sb-edit-language-error role="alert" hidden></p>
             <section class="sb-edit-section sb-edit-section--tint">
-                <h3>1. BOM</h3>
+                <h3 data-sb-edit-text="bom_section">{{ $copy['bom_section'][$copyIndex] }}</h3>
                 <div class="sb-input-grid">
-                    <label>Tahun<input name="year" type="text" readonly></label>
-                    <label class="sb-span-2">Unit Kerja <span aria-hidden="true">*</span><input name="unit" type="text" list="sb-unit-options" required></label>
-                    <label>Unit Pabrik<input name="plant_section" type="text"></label>
-                    <label>Pabrik <span aria-hidden="true">*</span>
-                        <select name="plant" required>
-                            <option value="" disabled>Pilih pabrik</option>
-                            @foreach ($sb['plants'] as $plant)
-                                <option value="{{ $plant }}">{{ $plant }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <label class="sb-span-3">Program Kerja<input name="program" type="text"></label>
-                    <label class="sb-span-2">Lokasi Fungsional<input name="functional_location" type="text"></label>
-                    <label class="sb-span-2">Deskripsi Peralatan<input name="equipment_description" type="text"></label>
-                    <label>ID Peralatan<input name="equipment_id" type="text"></label>
-                    <label>Jumlah Peralatan (BOM)<input name="qty_bom" type="number" min="0" step="any"></label>
-                    <label>Satuan<input name="uom_bom" type="text"></label>
-                    <label>Umur Pakai (Bulan)<input name="lifetime" type="number" min="0"></label>
-                    <label>Estimasi Waktu Pemakaian Suku Cadang<input name="usage_plan" type="text"></label>
-                    <label>Grup Material<input name="mat_group" type="text"></label>
-                    <label>Deskripsi Material Grup<input name="mat_group_description" type="text"></label>
-                    <label>MRP / Tipe<input name="mrp_type" type="text"></label>
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'year', 'readOnly' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'unit', 'manual' => true, 'required' => true, 'class' => 'sb-span-2'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'plant_section', 'manual' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'plant', 'manual' => true, 'required' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'program', 'manual' => true, 'class' => 'sb-span-3'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'functional_location', 'readOnly' => true, 'class' => 'sb-span-2'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'equipment_description', 'readOnly' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'equipment_id', 'manual' => true, 'list' => 'sb-equipment-options'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'qty_bom', 'manual' => true, 'type' => 'number', 'min' => 0, 'step' => 'any'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'uom_bom', 'readOnly' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'lifetime', 'manual' => true, 'type' => 'number', 'min' => 0])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'usage_plan', 'manual' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'mat_group', 'readOnly' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'mat_group_description', 'readOnly' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'mrp_type', 'readOnly' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'equipment_type', 'readOnly' => true])
                 </div>
             </section>
 
             <section class="sb-edit-section">
-                <h3>2. Spesifikasi</h3>
+                <h3 data-sb-edit-text="spec_section">{{ $copy['spec_section'][$copyIndex] }}</h3>
                 <div class="sb-spec-grid">
                     <div class="sb-input-grid sb-input-grid--spec">
-                        <label>No. Notifikasi<input name="notification" type="text"></label>
-                        <label>No. Perintah Kerja<input name="order" type="text"></label>
-                        <label>No. Reservasi<input name="reservation" type="text"></label>
-                        <label>No. Material Master<input name="material_no" type="text"></label>
-                        <label class="sb-span-2">Deskripsi Singkat Material <span aria-hidden="true">*</span><input name="short_text" type="text" required></label>
-                        <label>Jumlah Kebutuhan <span aria-hidden="true">*</span><input name="qty" type="number" min="0.01" step="any" required></label>
-                        <label>Satuan<input name="uom" type="text"></label>
-                        <label>Penggunaan Merek
-                            <select name="brand_policy">
-                                <option value="">Pilih ketentuan</option>
-                                <option value="Open Brand">Merek Bebas</option>
-                                <option value="Specific Brand">Merek Tertentu</option>
-                            </select>
-                        </label>
-                        <label>Referensi Merek<input name="brand_reference" type="text"></label>
-                        <label>Jangka Waktu Pengiriman (Bulan)<input name="delivery" type="number" min="0"></label>
-                        <label>Masa Garansi (Bulan)<input name="warranty" type="number" min="0"></label>
-                        <label class="sb-span-2">Jenis Garansi<input name="warranty_type" type="text"></label>
-                        <label class="sb-span-2">Bukti Asal Barang<input name="coo" type="text"></label>
-                        <label class="sb-span-2">Kelengkapan Dokumen<input name="documents" type="text"></label>
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'notification', 'manual' => true])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'order', 'manual' => true])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'reservation'])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'material_no', 'manual' => true, 'list' => 'sb-material-options'])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'short_text', 'readOnly' => true, 'class' => 'sb-span-2'])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'qty', 'manual' => true, 'type' => 'number', 'min' => 0.01, 'step' => 'any', 'required' => true])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'uom', 'readOnly' => true])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'brand_policy'])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'brand_reference'])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'delivery', 'manual' => true, 'type' => 'number', 'min' => 0])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'warranty', 'manual' => true, 'type' => 'number', 'min' => 0])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'warranty_type', 'class' => 'sb-span-2'])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'coo', 'manual' => true, 'class' => 'sb-span-2'])
+
+                        <div class="sb-span-2">
+                            <span class="sb-file-label" id="sb-documents-label" data-sb-edit-text="documents">{{ $copy['documents'][$copyIndex] }}</span>
+                            <details class="sb-documents" data-sb-documents>
+                                <summary aria-labelledby="sb-documents-label sb-documents-choice"><span id="sb-documents-choice" data-sb-document-summary>{{ $copy['pick_documents'][$copyIndex] }}</span></summary>
+                                <fieldset>
+                                    <legend class="visually-hidden" data-sb-edit-text="documents">{{ $copy['documents'][$copyIndex] }}</legend>
+                                    @foreach ($choices['documents'] as $value => $key)
+                                        <label><input type="checkbox" data-sb-document value="{{ $value }}"> <span data-sb-edit-text="{{ $key }}">{{ $copy[$key][$copyIndex] }}</span></label>
+                                    @endforeach
+                                </fieldset>
+                            </details>
+                            <input type="hidden" name="documents">
+                        </div>
+
                         <div class="sb-span-full">
-                            <span class="sb-file-label" id="sb-drawing-label">Gambar/Foto</span>
+                            <span class="sb-file-label" id="sb-drawing-label" data-sb-edit-text="drawing">{{ $copy['drawing'][$copyIndex] }}</span>
                             <div class="sb-file-control">
                                 <input type="file" id="sb-drawing" class="visually-hidden" data-sb-drawing accept="image/*,.pdf,.dwg"
                                        aria-labelledby="sb-drawing-action sb-drawing-label" aria-describedby="sb-drawing-name">
-                                <label for="sb-drawing" id="sb-drawing-action" class="sb-btn sb-btn--light"><i class="bi bi-folder2-open" aria-hidden="true"></i> Pilih Berkas</label>
-                                <small id="sb-drawing-name" data-sb-drawing-name aria-live="polite">Belum ada berkas dipilih</small>
+                                <label for="sb-drawing" id="sb-drawing-action" class="sb-btn sb-btn--light"><i class="bi bi-folder2-open" aria-hidden="true"></i> <span data-sb-edit-text="pick_file">{{ $copy['pick_file'][$copyIndex] }}</span></label>
+                                <small id="sb-drawing-name" data-sb-drawing-name aria-live="polite">{{ $copy['empty_file'][$copyIndex] }}</small>
                             </div>
                         </div>
                     </div>
-                    <label class="sb-long-text">Deskripsi Lengkap Material<textarea name="long_text" rows="6"></textarea></label>
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'long_text', 'readOnly' => true, 'type' => 'textarea', 'class' => 'sb-long-text'])
                 </div>
+                <p class="sb-catalog-hint" data-sb-edit-text="catalog_hint">{{ $copy['catalog_hint'][$copyIndex] }}</p>
             </section>
 
             <section class="sb-edit-section">
-                <h3>3. Harga Perkiraan Perancang (HPP)</h3>
+                <h3 data-sb-edit-text="price_section">{{ $copy['price_section'][$copyIndex] }}</h3>
                 <div class="sb-input-grid">
-                    <label class="sb-span-2">No. PO<input name="po_ref" type="text"></label>
-                    <label class="sb-span-2">Tanggal PO<input name="po_date" type="date"></label>
-                    <label class="sb-span-2">Harga Satuan (Rp) <span aria-hidden="true">*</span><input name="price" type="number" min="0" step="1" required></label>
-                    <label class="sb-span-4">Tautan Pembelian E-Commerce/RFI<input name="link" type="url" placeholder="https://"></label>
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'po_ref', 'manual' => true, 'class' => 'sb-span-2'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'po_date', 'manual' => true, 'type' => 'date', 'class' => 'sb-span-2'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'price', 'manual' => true, 'type' => 'number', 'min' => 0, 'required' => true, 'class' => 'sb-span-2'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'link', 'type' => 'url', 'class' => 'sb-span-4'])
                 </div>
             </section>
 
             <div class="sb-edit-last">
                 <section class="sb-edit-section">
-                    <h3>4. Total Rencana Anggaran</h3>
+                    <h3 data-sb-edit-text="budget_section">{{ $copy['budget_section'][$copyIndex] }}</h3>
                     <div class="sb-input-grid sb-input-grid--total">
-                        <label>Jumlah<input name="qty_price" type="text" readonly tabindex="-1"></label>
-                        <label>Total Harga (Rp)<input name="total" type="text" readonly tabindex="-1"></label>
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'qty_price', 'readOnly' => true])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'total', 'readOnly' => true])
                     </div>
                 </section>
                 <section class="sb-edit-section sb-edit-section--tint">
-                    <h3>5. Evaluasi</h3>
+                    <h3 data-sb-edit-text="evaluation_section">{{ $copy['evaluation_section'][$copyIndex] }}</h3>
                     <div class="sb-input-grid sb-input-grid--spec">
-                        <label>Status BOM<select name="bom_status"><option value="OK">Sesuai</option><option value="NO">Tidak Sesuai</option></select></label>
-                        <label>Kategori Material<input name="material_category" type="text"></label>
-                        <label>Jumlah Disetujui<input name="qty_approved" type="number" min="0" step="any"></label>
-                        <label>Harga Satuan Disetujui (Rp)<input name="price_approved" type="number" min="0" step="1"></label>
-                        <label>Total Harga Disetujui (Rp)<input name="approved_total" type="text" readonly tabindex="-1"></label>
-                        <label>Status Ajuan
-                            <select name="status"><option value="Pending">Menunggu</option><option value="Lanjut">Disetujui</option><option value="Batal">Dibatalkan</option></select>
-                        </label>
-                        <label>Kategori Ajuan
-                            <select name="category">
-                                <option value="Critical Sparepart">Suku Cadang Kritis</option>
-                                <option value="Consumable">Barang Habis Pakai</option>
-                                <option value="Capital Spare">Suku Cadang Kapital</option>
-                                <option value="Insurance Spare">Suku Cadang Siaga</option>
-                            </select>
-                        </label>
-                        <label>Tahap Ajuan
-                            <select name="stage">
-                                <option value="">Pilih tahap</option>
-                                @foreach ($sb['stages'] as $stage)
-                                    <option value="{{ $stage }}">{{ match ($stage) {
-                                        'Fire bricks' => 'Bata Tahan Api',
-                                        'Castable' => 'Beton Tahan Api',
-                                        'Anchor' => 'Angkur',
-                                        default => $stage,
-                                    } }}</option>
-                                @endforeach
-                            </select>
-                        </label>
-                        <label class="sb-span-4">Catatan Evaluasi<input name="evaluation_note" type="text"></label>
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'bom_status', 'manual' => true])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'material_category', 'manual' => true])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'qty_approved', 'manual' => true, 'type' => 'number', 'min' => 0, 'step' => 'any'])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'price_approved', 'manual' => true, 'type' => 'number', 'min' => 0])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'approved_total', 'readOnly' => true])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'status'])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'category', 'manual' => true, 'class' => 'sb-span-2'])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'stage', 'manual' => true, 'class' => 'sb-span-2'])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'evaluation_note', 'class' => 'sb-span-2'])
                     </div>
                 </section>
             </div>
-            <p class="sb-form-error" data-sb-edit-error role="alert" hidden></p>
-            <aside class="sb-info"><i class="bi bi-info-circle" aria-hidden="true"></i> Perubahan ajuan berlaku selama halaman ini terbuka. Nama berkas yang dipilih ditampilkan sebagai nama lampiran.</aside>
+            <aside class="sb-info"><i class="bi bi-info-circle" aria-hidden="true"></i> <span data-sb-edit-text="info">{{ $copy['info'][$copyIndex] }}</span></aside>
         </div>
 
         <footer class="sb-dialog-foot">
-            <button type="submit" class="sb-btn sb-btn--draft" data-sb-draft formnovalidate>Draf</button>
-            <button type="button" class="sb-btn sb-btn--light" data-sb-close>Batalkan</button>
-            <button type="submit" class="sb-btn"><i class="bi bi-check-lg" aria-hidden="true"></i> Simpan</button>
+            <p class="sb-form-error sb-edit-error" data-sb-edit-error role="alert" hidden></p>
+            <button type="button" class="sb-btn sb-btn--draft" data-sb-draft data-sb-edit-text="draft">{{ $copy['draft'][$copyIndex] }}</button>
+            <button type="button" class="sb-btn sb-btn--light" data-sb-close data-sb-edit-text="cancel">{{ $copy['cancel'][$copyIndex] }}</button>
+            <button type="submit" class="sb-btn"><i class="bi bi-check-lg" aria-hidden="true"></i> <span data-sb-edit-text="save">{{ $copy['save'][$copyIndex] }}</span></button>
         </footer>
     </form>
-</dialog>
 
-<datalist id="sb-unit-options">
-    @foreach (array_unique(array_column($sb['budgets'], 'unit')) as $unit)
-        <option value="{{ $unit }}"></option>
-    @endforeach
-</datalist>
+    <datalist id="sb-equipment-options">
+        @foreach ($sb['rows'] as $row)
+            <option value="{{ $row['equipment_id'] }}" label="{{ $row['equipment_description'] }}"></option>
+        @endforeach
+    </datalist>
+    <datalist id="sb-material-options">
+        @foreach ($sb['rows'] as $row)
+            <option value="{{ $row['material_no'] }}" label="{{ $row['short_text'] }}"></option>
+        @endforeach
+    </datalist>
+    <script type="application/json" data-sb-edit-copy>{!! \Illuminate\Support\Js::encode($copy) !!}</script>
+</dialog>

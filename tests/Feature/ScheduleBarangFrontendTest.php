@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Support\Schedule\Barang\PageData;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -79,7 +81,7 @@ class ScheduleBarangFrontendTest extends TestCase
         $this->assertSame(['Harga Satuan', 'Total Harga'], $rightAligned[1]);
     }
 
-    public function test_barang_edit_form_uses_indonesian_labels_and_preserves_option_values(): void
+    public function test_barang_edit_form_has_two_languages_and_preserves_option_values(): void
     {
         $this->view('modules.schedule.barang.modal-edit', ['sb' => PageData::make()])
             ->assertSee([
@@ -88,12 +90,41 @@ class ScheduleBarangFrontendTest extends TestCase
                 'Total Harga Disetujui (Rp)', 'Pilih Berkas', 'Belum ada berkas dipilih',
             ])
             ->assertSee([
-                '<option value="Open Brand">Merek Bebas</option>',
-                '<option value="NO">Tidak Sesuai</option>',
-                '<option value="Critical Sparepart">Suku Cadang Kritis</option>',
-                '<option value="Fire bricks">Bata Tahan Api</option>',
+                '<option value="Open Brand" data-sb-edit-text="open_brand">Merek Bebas</option>',
+                '<option value="NO" data-sb-edit-text="bom_no">Tidak Sesuai</option>',
+                '<option value="Critical Sparepart" data-sb-edit-text="critical_spare">Suku Cadang Kritis</option>',
+                '<option value="Fire bricks" data-sb-edit-text="fire_bricks">Bata Tahan Api</option>',
+                'data-sb-edit-language', 'Manage Material Requests', 'Choose File',
                 'for="sb-drawing"',
             ], false);
+    }
+
+    public function test_barang_edit_form_marks_manual_fields_and_locks_automatic_fields(): void
+    {
+        $html = (string) $this->view('modules.schedule.barang.modal-edit', ['sb' => PageData::make()]);
+        $document = new DOMDocument;
+        $document->loadHTML($html, LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+        $query = new DOMXPath($document);
+        $manualFields = [];
+        foreach ($query->query('//label[span[@class="sb-manual-mark"]]/*[@name]') as $control) {
+            $manualFields[] = $control->getAttribute('name');
+        }
+
+        $this->assertSame([
+            'unit', 'plant_section', 'plant', 'program', 'equipment_id', 'qty_bom', 'lifetime', 'usage_plan',
+            'notification', 'order', 'material_no', 'qty', 'delivery', 'warranty', 'coo', 'po_ref', 'po_date', 'price',
+            'bom_status', 'material_category', 'qty_approved', 'price_approved', 'category', 'stage',
+        ], $manualFields);
+
+        foreach (['year', 'functional_location', 'equipment_description', 'uom_bom', 'mat_group', 'mat_group_description', 'mrp_type', 'equipment_type', 'short_text', 'long_text', 'uom', 'qty_price', 'total', 'approved_total'] as $field) {
+            $this->assertSame(1.0, $query->evaluate('count(//*[@name="'.$field.'" and @readonly])'), $field);
+        }
+
+        foreach (['unit', 'plant_section', 'plant', 'brand_policy', 'brand_reference', 'warranty_type', 'coo', 'material_category', 'status', 'stage', 'category'] as $field) {
+            $this->assertSame(1.0, $query->evaluate('count(//select[@name="'.$field.'"])'), $field);
+        }
+
+        $this->assertGreaterThan(1, $query->evaluate('count(//details[@data-sb-documents]//input[@type="checkbox"])'));
     }
 
     public function test_schedule_overview_route_is_removed(): void

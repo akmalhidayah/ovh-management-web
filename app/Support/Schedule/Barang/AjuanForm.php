@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Support\Schedule\Barang;
+
+final class AjuanForm
+{
+    public const DEFAULT_LOCALE = 'id';
+
+    public const LOCALES = [self::DEFAULT_LOCALE, 'en'];
+
+    public const LOCALE_SESSION_KEY = 'schedule.barang.form_locale';
+
+    public static function text(): array
+    {
+        return [
+            'title' => ['Kelola Ajuan Barang', 'Manage Material Requests'],
+            'subtitle' => ['Rincian material dan evaluasi ajuan', 'Material details and request evaluation'],
+            'add' => ['Tambah Ajuan', 'New Request'],
+            'edit' => ['Ubah Ajuan', 'Edit Request'],
+            'language' => ['Bahasa formulir', 'Form language'],
+            'language_error' => ['Bahasa belum tersimpan. Silakan pilih lagi.', 'The language could not be saved. Please select it again.'],
+            'close' => ['Tutup kelola ajuan', 'Close request form'],
+            'manual' => ['Isian manual', 'Manual entry'],
+            'automatic' => ['Kolom abu-abu terisi dari data contoh atau perhitungan.', 'Grey fields are populated from sample data or calculations.'],
+            'catalog_hint' => ['Pilih ID peralatan dan nomor material dari daftar untuk mengisi rinciannya.', 'Choose the equipment ID and material number from the suggestions to fill in their details.'],
+            'bom_section' => ['1. BOM', '1. BOM'],
+            'spec_section' => ['2. Spesifikasi', '2. Specifications'],
+            'price_section' => ['3. Harga Perkiraan Perancang (HPP)', '3. Designer’s Cost Estimate (HPP)'],
+            'budget_section' => ['4. Total Rencana Anggaran', '4. Total Planned Budget'],
+            'evaluation_section' => ['5. Evaluasi', '5. Evaluation'],
+            'year' => ['Tahun', 'Year'],
+            'unit' => ['Unit Kerja', 'Work Unit'],
+            'plant_section' => ['Unit Pabrik', 'Plant Unit'],
+            'plant' => ['Pabrik', 'Plant'],
+            'program' => ['Program Kerja', 'Work Program'],
+            'functional_location' => ['Lokasi Fungsional', 'Functional Location'],
+            'equipment_description' => ['Deskripsi Peralatan', 'Equipment Description'],
+            'equipment_id' => ['ID Peralatan', 'Equipment ID'],
+            'qty_bom' => ['Jumlah Peralatan (BOM)', 'Equipment Quantity (BOM)'],
+            'uom_bom' => ['Satuan Peralatan', 'Equipment Unit'],
+            'lifetime' => ['Umur Pakai (Bulan)', 'Service Life (Months)'],
+            'usage_plan' => ['Estimasi Waktu Pemakaian Suku Cadang', 'Estimated Spare Part Use'],
+            'mat_group' => ['Grup Material', 'Material Group'],
+            'mat_group_description' => ['Deskripsi Material Grup', 'Material Group Description'],
+            'mrp_type' => ['MRP', 'MRP'],
+            'equipment_type' => ['Tipe', 'Type'],
+            'notification' => ['No. Notifikasi', 'Notification No.'],
+            'order' => ['No. Perintah Kerja', 'Work Order No.'],
+            'reservation' => ['No. Reservasi', 'Reservation No.'],
+            'material_no' => ['No. Material Master', 'Material Master No.'],
+            'short_text' => ['Deskripsi Singkat Material', 'Short Material Description'],
+            'long_text' => ['Deskripsi Lengkap Material', 'Full Material Description'],
+            'qty' => ['Jumlah Kebutuhan', 'Requested Quantity'],
+            'uom' => ['Satuan', 'Unit of Measure'],
+            'brand_policy' => ['Penggunaan Merek', 'Brand Policy'],
+            'brand_reference' => ['Referensi Merek', 'Brand Reference'],
+            'delivery' => ['Jangka Waktu Pengiriman (Bulan)', 'Delivery Lead Time (Months)'],
+            'warranty' => ['Masa Garansi (Bulan)', 'Warranty Period (Months)'],
+            'warranty_type' => ['Jenis Garansi', 'Warranty Type'],
+            'coo' => ['Bukti Asal Barang', 'Proof of Origin'],
+            'documents' => ['Kelengkapan Dokumen', 'Supporting Documents'],
+            'pick_documents' => ['Pilih dokumen', 'Select documents'],
+            'drawing' => ['Gambar/Foto', 'Drawing/Photo'],
+            'pick_file' => ['Pilih Berkas', 'Choose File'],
+            'empty_file' => ['Belum ada berkas dipilih', 'No file selected'],
+            'po_ref' => ['No. PO', 'PO Number'],
+            'po_date' => ['Tanggal PO', 'PO Date'],
+            'price' => ['Harga Satuan (Rp)', 'Unit Price (IDR)'],
+            'link' => ['Tautan Pembelian E-Commerce/RFI', 'E-Commerce/RFI Purchase Link'],
+            'qty_price' => ['Jumlah', 'Quantity'],
+            'total' => ['Total Harga (Rp)', 'Total Price (IDR)'],
+            'bom_status' => ['Status BOM', 'BOM Status'],
+            'material_category' => ['Kategori Material', 'Material Category'],
+            'qty_approved' => ['Jumlah Disetujui', 'Approved Quantity'],
+            'price_approved' => ['Harga Satuan Disetujui (Rp)', 'Approved Unit Price (IDR)'],
+            'approved_total' => ['Total Harga Disetujui (Rp)', 'Approved Total Price (IDR)'],
+            'status' => ['Status Ajuan', 'Request Status'],
+            'category' => ['Kategori Ajuan', 'Request Category'],
+            'stage' => ['Tahap Ajuan', 'Request Stage'],
+            'evaluation_note' => ['Catatan Evaluasi', 'Evaluation Notes'],
+            'pick' => ['Pilih…', 'Select…'],
+            'open_brand' => ['Merek Bebas', 'Open Brand'],
+            'specific_brand' => ['Merek Tertentu', 'Specific Brand'],
+            'manufacturer_warranty' => ['Pabrikan', 'Manufacturer'],
+            'replacement_warranty' => ['Penggantian Baru', 'New Replacement'],
+            'repair_warranty' => ['Perbaikan', 'Repair'],
+            'origin_certificate' => ['Surat Keterangan Asal (COO)', 'Certificate of Origin (COO)'],
+            'origin_declaration' => ['Pernyataan Asal Barang', 'Declaration of Origin'],
+            'material_certificate' => ['Sertifikat Material', 'Material Certificate'],
+            'qc_certificate' => ['Sertifikat QC', 'QC Certificate'],
+            'technical_drawing' => ['Gambar Teknis', 'Technical Drawing'],
+            'bom_ok' => ['Sesuai', 'Conforms'],
+            'bom_no' => ['Tidak Sesuai', 'Does Not Conform'],
+            'aftermarket' => ['Purnajual', 'Aftermarket'],
+            'pending' => ['Menunggu', 'Pending'],
+            'approved' => ['Disetujui', 'Approved'],
+            'cancelled' => ['Dibatalkan', 'Cancelled'],
+            'critical_spare' => ['Suku Cadang Kritis', 'Critical Spare Part'],
+            'consumable' => ['Barang Habis Pakai', 'Consumable'],
+            'capital_spare' => ['Suku Cadang Kapital', 'Capital Spare'],
+            'insurance_spare' => ['Suku Cadang Siaga', 'Insurance Spare'],
+            'stage_1' => ['Tahap 1', 'Stage 1'],
+            'stage_2' => ['Tahap 2', 'Stage 2'],
+            'fire_bricks' => ['Bata Tahan Api', 'Fire Bricks'],
+            'castable' => ['Beton Tahan Api', 'Castable'],
+            'anchor' => ['Angkur', 'Anchor'],
+            'info' => ['Perubahan berlaku selama halaman terbuka. Berkas ditampilkan sebagai nama lampiran.', 'Changes apply while the page is open. Attachments are displayed by file name.'],
+            'draft' => ['Draf', 'Draft'],
+            'cancel' => ['Batalkan', 'Cancel'],
+            'save' => ['Simpan', 'Save'],
+            'required' => ['Isi kolom {field}.', 'Complete the {field} field.'],
+            'invalid' => ['Periksa nilai pada kolom {field}.', 'Check the value in the {field} field.'],
+            'material_missing' => ['Pilih nomor material yang tersedia di data contoh.', 'Choose a material number from the sample data.'],
+            'qty_exceeded' => ['Jumlah yang disetujui tidak boleh melebihi jumlah kebutuhan.', 'The approved quantity cannot exceed the requested quantity.'],
+            'draft_saved' => ['Draf disimpan di halaman ini.', 'Draft saved on this page.'],
+            'request_saved' => ['Ajuan disimpan di halaman ini.', 'Request saved on this page.'],
+        ];
+    }
+
+    public static function options(array $data): array
+    {
+        $units = array_unique(array_merge(array_column($data['budgets'], 'unit'), array_column($data['rows'], 'unit')));
+        sort($units, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return [
+            'unit' => array_fill_keys($units, null),
+            'plant_section' => array_fill_keys(['4302', '4303', '4304', '4305', '4310'], null),
+            'plant' => array_fill_keys($data['plants'], null),
+            'brand_policy' => ['Open Brand' => 'open_brand', 'Specific Brand' => 'specific_brand'],
+            'brand_reference' => array_fill_keys(['SKF', 'Siemens', 'FLENDER', 'SEW', 'PIV'], null),
+            'warranty_type' => ['Pabrikan' => 'manufacturer_warranty', 'Penggantian Baru' => 'replacement_warranty', 'Perbaikan' => 'repair_warranty'],
+            'coo' => ['Certificate of Origin (COO)' => 'origin_certificate', 'Pernyataan Asal Barang' => 'origin_declaration'],
+            'documents' => ['Sertifikat Material' => 'material_certificate', 'Sertifikat QC' => 'qc_certificate', 'Gambar Teknis' => 'technical_drawing'],
+            'bom_status' => ['OK' => 'bom_ok', 'NO' => 'bom_no'],
+            'material_category' => ['OEM' => null, 'OEM SKF Sweden' => null, 'OEM Siemens' => null, 'Aftermarket' => 'aftermarket'],
+            'status' => [PageData::STATUS_PENDING => 'pending', PageData::STATUS_APPROVED => 'approved', PageData::STATUS_CANCELLED => 'cancelled'],
+            'category' => ['Critical Sparepart' => 'critical_spare', 'Consumable' => 'consumable', 'Capital Spare' => 'capital_spare', 'Insurance Spare' => 'insurance_spare'],
+            'stage' => ['Tahap 2' => 'stage_2', 'Tahap 1' => 'stage_1', 'Fire bricks' => 'fire_bricks', 'Castable' => 'castable', 'Anchor' => 'anchor'],
+        ];
+    }
+}
