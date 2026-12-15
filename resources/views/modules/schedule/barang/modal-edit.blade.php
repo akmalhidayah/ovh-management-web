@@ -28,13 +28,13 @@
                     <label class="sb-span-3">Program Kerja<input name="program" type="text"></label>
                     <label class="sb-span-2">Lokasi Fungsional<input name="functional_location" type="text"></label>
                     <label class="sb-span-2">Deskripsi Peralatan<input name="equipment_description" type="text"></label>
-                    <label>ID Equipment BOM<input name="equipment_id" type="text"></label>
-                    <label>Qty Equipment<input name="qty_bom" type="number" min="0" step="any"></label>
-                    <label>UoM<input name="uom_bom" type="text"></label>
+                    <label>ID Peralatan<input name="equipment_id" type="text"></label>
+                    <label>Jumlah Peralatan (BOM)<input name="qty_bom" type="number" min="0" step="any"></label>
+                    <label>Satuan<input name="uom_bom" type="text"></label>
                     <label>Umur Pakai (Bulan)<input name="lifetime" type="number" min="0"></label>
-                    <label>Estimasi Pemakaian<input name="usage_plan" type="text"></label>
-                    <label>Material Group<input name="mat_group" type="text"></label>
-                    <label>Deskripsi Grup<input name="mat_group_description" type="text"></label>
+                    <label>Estimasi Waktu Pemakaian Suku Cadang<input name="usage_plan" type="text"></label>
+                    <label>Grup Material<input name="mat_group" type="text"></label>
+                    <label>Deskripsi Material Grup<input name="mat_group_description" type="text"></label>
                     <label>MRP / Tipe<input name="mrp_type" type="text"></label>
                 </div>
             </section>
@@ -43,36 +43,47 @@
                 <h3>2. Spesifikasi</h3>
                 <div class="sb-spec-grid">
                     <div class="sb-input-grid sb-input-grid--spec">
-                        <label>Notifikasi<input name="notification" type="text"></label>
-                        <label>Order<input name="order" type="text"></label>
+                        <label>No. Notifikasi<input name="notification" type="text"></label>
+                        <label>No. Perintah Kerja<input name="order" type="text"></label>
                         <label>No. Reservasi<input name="reservation" type="text"></label>
                         <label>No. Material Master<input name="material_no" type="text"></label>
-                        <label class="sb-span-2">Short Text Material <span aria-hidden="true">*</span><input name="short_text" type="text" required></label>
-                        <label>Qty Kebutuhan <span aria-hidden="true">*</span><input name="qty" type="number" min="0.01" step="any" required></label>
-                        <label>UoM<input name="uom" type="text"></label>
-                        <label>Penggunaan Brand<select name="brand_policy"><option value="">Pilih ketentuan</option><option>Open Brand</option><option>Specific Brand</option></select></label>
-                        <label>Referensi Brand<input name="brand_reference" type="text"></label>
-                        <label>Pengiriman (Bulan)<input name="delivery" type="number" min="0"></label>
-                        <label>Garansi (Bulan)<input name="warranty" type="number" min="0"></label>
+                        <label class="sb-span-2">Deskripsi Singkat Material <span aria-hidden="true">*</span><input name="short_text" type="text" required></label>
+                        <label>Jumlah Kebutuhan <span aria-hidden="true">*</span><input name="qty" type="number" min="0.01" step="any" required></label>
+                        <label>Satuan<input name="uom" type="text"></label>
+                        <label>Penggunaan Merek
+                            <select name="brand_policy">
+                                <option value="">Pilih ketentuan</option>
+                                <option value="Open Brand">Merek Bebas</option>
+                                <option value="Specific Brand">Merek Tertentu</option>
+                            </select>
+                        </label>
+                        <label>Referensi Merek<input name="brand_reference" type="text"></label>
+                        <label>Jangka Waktu Pengiriman (Bulan)<input name="delivery" type="number" min="0"></label>
+                        <label>Masa Garansi (Bulan)<input name="warranty" type="number" min="0"></label>
                         <label class="sb-span-2">Jenis Garansi<input name="warranty_type" type="text"></label>
                         <label class="sb-span-2">Bukti Asal Barang<input name="coo" type="text"></label>
                         <label class="sb-span-2">Kelengkapan Dokumen<input name="documents" type="text"></label>
-                        <label class="sb-span-full">Drawing / Foto
-                            <input type="file" data-sb-drawing accept="image/*,.pdf,.dwg">
-                            <small data-sb-drawing-name></small>
-                        </label>
+                        <div class="sb-span-full">
+                            <span class="sb-file-label" id="sb-drawing-label">Gambar/Foto</span>
+                            <div class="sb-file-control">
+                                <input type="file" id="sb-drawing" class="visually-hidden" data-sb-drawing accept="image/*,.pdf,.dwg"
+                                       aria-labelledby="sb-drawing-action sb-drawing-label" aria-describedby="sb-drawing-name">
+                                <label for="sb-drawing" id="sb-drawing-action" class="sb-btn sb-btn--light"><i class="bi bi-folder2-open" aria-hidden="true"></i> Pilih Berkas</label>
+                                <small id="sb-drawing-name" data-sb-drawing-name aria-live="polite">Belum ada berkas dipilih</small>
+                            </div>
+                        </div>
                     </div>
-                    <label class="sb-long-text">Long Text / Spesifikasi Lengkap<textarea name="long_text" rows="6"></textarea></label>
+                    <label class="sb-long-text">Deskripsi Lengkap Material<textarea name="long_text" rows="6"></textarea></label>
                 </div>
             </section>
 
             <section class="sb-edit-section">
-                <h3>3. Sumber Harga</h3>
+                <h3>3. Harga Perkiraan Perancang (HPP)</h3>
                 <div class="sb-input-grid">
-                    <label class="sb-span-2">PO Number<input name="po_ref" type="text"></label>
+                    <label class="sb-span-2">No. PO<input name="po_ref" type="text"></label>
                     <label class="sb-span-2">Tanggal PO<input name="po_date" type="date"></label>
                     <label class="sb-span-2">Harga Satuan (Rp) <span aria-hidden="true">*</span><input name="price" type="number" min="0" step="1" required></label>
-                    <label class="sb-span-4">Tautan Pembelian<input name="link" type="url" placeholder="https://"></label>
+                    <label class="sb-span-4">Tautan Pembelian E-Commerce/RFI<input name="link" type="url" placeholder="https://"></label>
                 </div>
             </section>
 
@@ -80,29 +91,39 @@
                 <section class="sb-edit-section">
                     <h3>4. Total Rencana Anggaran</h3>
                     <div class="sb-input-grid sb-input-grid--total">
-                        <label>Quantity<input name="qty_price" type="text" readonly tabindex="-1"></label>
-                        <label>Harga Total (Rp)<input name="total" type="text" readonly tabindex="-1"></label>
+                        <label>Jumlah<input name="qty_price" type="text" readonly tabindex="-1"></label>
+                        <label>Total Harga (Rp)<input name="total" type="text" readonly tabindex="-1"></label>
                     </div>
                 </section>
                 <section class="sb-edit-section sb-edit-section--tint">
                     <h3>5. Evaluasi</h3>
                     <div class="sb-input-grid sb-input-grid--spec">
-                        <label>Status BOM<select name="bom_status"><option>OK</option><option>NO</option></select></label>
+                        <label>Status BOM<select name="bom_status"><option value="OK">Sesuai</option><option value="NO">Tidak Sesuai</option></select></label>
                         <label>Kategori Material<input name="material_category" type="text"></label>
-                        <label>Qty Disetujui<input name="qty_approved" type="number" min="0" step="any"></label>
-                        <label>Harga Satuan (Rp)<input name="price_approved" type="number" min="0" step="1"></label>
-                        <label>Total Disetujui (Rp)<input name="approved_total" type="text" readonly tabindex="-1"></label>
+                        <label>Jumlah Disetujui<input name="qty_approved" type="number" min="0" step="any"></label>
+                        <label>Harga Satuan Disetujui (Rp)<input name="price_approved" type="number" min="0" step="1"></label>
+                        <label>Total Harga Disetujui (Rp)<input name="approved_total" type="text" readonly tabindex="-1"></label>
                         <label>Status Ajuan
                             <select name="status"><option value="Pending">Menunggu</option><option value="Lanjut">Disetujui</option><option value="Batal">Dibatalkan</option></select>
                         </label>
                         <label>Kategori Ajuan
-                            <select name="category"><option>Critical Sparepart</option><option>Consumable</option><option>Capital Spare</option><option>Insurance Spare</option></select>
+                            <select name="category">
+                                <option value="Critical Sparepart">Suku Cadang Kritis</option>
+                                <option value="Consumable">Barang Habis Pakai</option>
+                                <option value="Capital Spare">Suku Cadang Kapital</option>
+                                <option value="Insurance Spare">Suku Cadang Siaga</option>
+                            </select>
                         </label>
                         <label>Tahap Ajuan
                             <select name="stage">
                                 <option value="">Pilih tahap</option>
                                 @foreach ($sb['stages'] as $stage)
-                                    <option value="{{ $stage }}">{{ $stage }}</option>
+                                    <option value="{{ $stage }}">{{ match ($stage) {
+                                        'Fire bricks' => 'Bata Tahan Api',
+                                        'Castable' => 'Beton Tahan Api',
+                                        'Anchor' => 'Angkur',
+                                        default => $stage,
+                                    } }}</option>
                                 @endforeach
                             </select>
                         </label>
@@ -111,7 +132,7 @@
                 </section>
             </div>
             <p class="sb-form-error" data-sb-edit-error role="alert" hidden></p>
-            <aside class="sb-info"><i class="bi bi-info-circle" aria-hidden="true"></i> Perubahan ajuan berlaku selama halaman ini terbuka. File yang dipilih ditampilkan sebagai nama lampiran.</aside>
+            <aside class="sb-info"><i class="bi bi-info-circle" aria-hidden="true"></i> Perubahan ajuan berlaku selama halaman ini terbuka. Nama berkas yang dipilih ditampilkan sebagai nama lampiran.</aside>
         </div>
 
         <footer class="sb-dialog-foot">

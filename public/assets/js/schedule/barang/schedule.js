@@ -353,6 +353,9 @@
 
     const editForm = find('[data-sb-edit-form]');
     const editField = key => editForm.elements[key];
+    const drawingInput = find('[data-sb-drawing]', editForm);
+    const drawingName = find('[data-sb-drawing-name]', editForm);
+    const emptyDrawingName = drawingName.textContent.trim();
     const outputFields = new Set(['year', 'qty_price', 'total', 'approved_total']);
 
     function syncEditTotals() {
@@ -373,10 +376,10 @@
         Array.from(editForm.elements).forEach(field => {
             if (field.name) field.value = (row ?? defaults)[field.name] ?? '';
         });
-        find('[data-sb-edit-mode]').textContent = row ? 'Mode Edit Material' : 'Mode Tambah Ajuan';
+        find('[data-sb-edit-mode]').textContent = row ? 'Ubah Ajuan' : 'Tambah Ajuan';
         find('[data-sb-draft]').hidden = Boolean(row && row.status !== 'Pending');
         find('[data-sb-edit-error]').hidden = true;
-        find('[data-sb-drawing-name]').textContent = row?.drawing || '';
+        drawingName.textContent = row?.drawing || emptyDrawingName;
         syncEditTotals();
         openDialog('edit');
     }
@@ -390,7 +393,7 @@
         let message = '';
         if (!editField('plant').value || !unit) message = 'Isi pabrik dan unit kerja.';
         else if (!asDraft && !shortText) message = 'Isi deskripsi singkat material.';
-        else if (!asDraft && editField('status').value === 'Lanjut' && approvedQty > qty) message = 'Qty disetujui tidak boleh melebihi qty kebutuhan.';
+        else if (!asDraft && editField('status').value === 'Lanjut' && approvedQty > qty) message = 'Jumlah yang disetujui tidak boleh melebihi jumlah kebutuhan.';
         error.textContent = message;
         error.hidden = !message;
         if (message) return;
@@ -407,7 +410,7 @@
         record.status = asDraft ? 'Pending' : editField('status').value;
         record.qty_approved = record.status === 'Lanjut' ? approvedQty : 0;
         if (record.status === 'Batal') record.bom_status = 'NO';
-        if (find('[data-sb-drawing]').files[0]) record.drawing = find('[data-sb-drawing]').files[0].name;
+        if (drawingInput.files[0]) record.drawing = drawingInput.files[0].name;
         if (!previous) rows.unshift(record);
         dialog('edit').close();
         state.pages[state.tab] = 1;
@@ -767,9 +770,9 @@
         saveEdit(event.submitter?.hasAttribute('data-sb-draft'));
     });
     ['qty', 'price', 'qty_approved', 'price_approved', 'status'].forEach(field => editField(field).addEventListener('input', syncEditTotals));
-    find('[data-sb-drawing]').addEventListener('change', event => {
+    drawingInput.addEventListener('change', () => {
         const existing = rows.find(row => row.id === state.editId)?.drawing;
-        find('[data-sb-drawing-name]').textContent = event.target.files[0]?.name ?? existing ?? '';
+        drawingName.textContent = drawingInput.files[0]?.name || existing || emptyDrawingName;
     });
     budgetForm.addEventListener('submit', event => { event.preventDefault(); saveBudget(); });
     budgetForm.addEventListener('reset', event => { event.preventDefault(); setBudgetForm(); });

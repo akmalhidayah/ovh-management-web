@@ -66,6 +66,23 @@ class ScheduleBarangFrontendTest extends TestCase
         $this->assertMatchesRegularExpression('/data-sb-detail-field="equipment_id"\s+class=""/', (string) $view);
     }
 
+    public function test_barang_edit_form_uses_indonesian_labels_and_preserves_option_values(): void
+    {
+        $this->view('modules.schedule.barang.modal-edit', ['sb' => PageData::make()])
+            ->assertSee([
+                'ID Peralatan', 'Jumlah Peralatan (BOM)', 'Deskripsi Singkat Material', 'Deskripsi Lengkap Material',
+                'Penggunaan Merek', 'Jangka Waktu Pengiriman (Bulan)', 'Harga Perkiraan Perancang (HPP)',
+                'Total Harga Disetujui (Rp)', 'Pilih Berkas', 'Belum ada berkas dipilih',
+            ])
+            ->assertSee([
+                '<option value="Open Brand">Merek Bebas</option>',
+                '<option value="NO">Tidak Sesuai</option>',
+                '<option value="Critical Sparepart">Suku Cadang Kritis</option>',
+                '<option value="Fire bricks">Bata Tahan Api</option>',
+                'for="sb-drawing"',
+            ], false);
+    }
+
     public function test_schedule_overview_route_is_removed(): void
     {
         $this->assertFalse(Route::has('admin.schedule.overview'));

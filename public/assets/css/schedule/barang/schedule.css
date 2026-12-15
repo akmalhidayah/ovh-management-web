@@ -457,7 +457,10 @@ body:has(.sb-dialog[open]) { overflow: hidden; }
 .sb-edit-form label, .sb-manage-form label { display: block; min-width: 0; margin: 0; font-size: .7rem; font-weight: 650; }
 .sb-edit-form label input, .sb-edit-form label select, .sb-edit-form label textarea,
 .sb-manage-form label input, .sb-manage-form label select, .sb-manage-form label textarea { display: block; width: 100%; margin-top: .23rem; }
-.sb-edit-form label small { display: block; margin-top: .22rem; color: var(--sb-muted); overflow-wrap: anywhere; }
+.sb-file-label { display: block; font-size: .7rem; font-weight: 650; }
+.sb-file-control { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .23rem; }
+.sb-file-control input:focus-visible + label { outline: 2px solid #149b8f; outline-offset: 2px; }
+.sb-file-control small { min-width: 0; color: var(--sb-muted); font-size: .75rem; overflow-wrap: anywhere; }
 .sb-edit-form label > span, .sb-manage-form label > span { color: #ae282b; }
 .sb-long-text textarea { height: calc(100% - 1.3rem); min-height: 5rem; }
 .sb-form-error { padding: .42rem .55rem; border-radius: .35rem; margin: 0; background: #fbe5e5; color: #9a2228; font-size: .74rem; font-weight: 620; }
