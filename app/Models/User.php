@@ -18,6 +18,14 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const ROLE_SUPER_ADMIN = AdminMenuPermissions::ROLE_SUPER_ADMIN;
+
+    public const ROLE_ADMIN = AdminMenuPermissions::ROLE_ADMIN;
+
+    public const ROLE_APPROVAL = AdminMenuPermissions::ROLE_APPROVAL;
+
+    public const ROLE_RENCANA_KERJA = 'rencana_kerja';
+
     /**
      * The attributes that are mass assignable.
      *
@@ -31,6 +39,7 @@ class User extends Authenticatable
         'usertype',
         'role',
         'secondary_role',
+        'can_submit_schedule',
         'profile_photo_path',
         'profile_plants',
         'profile_areas',
@@ -56,6 +65,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'can_submit_schedule' => 'boolean',
             'profile_plants' => 'array',
             'profile_areas' => 'array',
         ];
@@ -98,6 +108,12 @@ class User extends Authenticatable
         return $this->usertype === 'user';
     }
 
+    public function canSubmitSchedule(): bool
+    {
+        return $this->isOperationalUser()
+            && ($this->role === self::ROLE_RENCANA_KERJA || (bool) $this->can_submit_schedule);
+    }
+
     public function hasMultipleAccessModes(): bool
     {
         return count($this->availableAccessModes()) > 1;
@@ -119,8 +135,12 @@ class User extends Authenticatable
 
         $roles = [$this->role];
 
-        if (in_array($this->secondary_role, ['qc', 'commissioning', 'pgo'], true)) {
+        if (in_array($this->secondary_role, ['qc', 'commissioning', 'pgo', self::ROLE_RENCANA_KERJA], true)) {
             $roles[] = $this->secondary_role;
+        }
+
+        if ($this->canSubmitSchedule()) {
+            $roles[] = self::ROLE_RENCANA_KERJA;
         }
 
         return array_values(array_unique(array_filter($roles)));
@@ -157,6 +177,7 @@ class User extends Authenticatable
         return match ($role) {
             'qc' => 'user.qc.dashboard',
             'commissioning' => 'user.commissioning.dashboard',
+            'rencana_kerja' => 'user.rencana-kerja.dashboard',
             'pgo' => 'user.pgo.dashboard',
             'approval' => 'user.approval.dashboard',
             default => 'login',
@@ -180,6 +201,7 @@ class User extends Authenticatable
         return match ($role) {
             'qc' => 'user.qc.dashboard',
             'commissioning' => 'user.commissioning.dashboard',
+            'rencana_kerja' => 'user.rencana-kerja.dashboard',
             'pgo' => 'user.pgo.dashboard',
             'approval' => 'user.approval.dashboard',
             default => $this->isAdmin() ? 'admin.dashboard' : 'login',

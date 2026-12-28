@@ -25,6 +25,7 @@
         <section class="sp-manage-list" aria-label="{{ __('Daftar catatan') }}">
             <div class="sp-manage-tools">
                 <label class="sp-search-box"><i class="bi bi-search" aria-hidden="true"></i><input type="search" data-sp-note-search placeholder="{{ __('Cari catatan') }}" aria-label="{{ __('Cari catatan') }}"></label>
+                <button type="button" class="sp-btn sp-btn--light" data-sp-note-excel><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)</button>
                 <button type="button" class="sp-btn sp-btn--danger" data-sp-note-print="pdf"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> {{ __('Simpan PDF') }}</button>
                 <button type="button" class="sp-btn sp-btn--light" data-sp-note-print="print"><i class="bi bi-printer" aria-hidden="true"></i> {{ __('Cetak') }}</button>
             </div>

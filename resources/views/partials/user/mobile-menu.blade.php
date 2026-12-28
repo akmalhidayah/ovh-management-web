@@ -1,6 +1,41 @@
 @php
     $currentUser = auth()->user();
     $profilePhotoUrl = $currentUser?->profilePhotoUrl();
+    $roleSlug = (string) ($roleUi['role'] ?? 'qc');
+    $activeModeKey = 'user:'.($roleUi['role_key'] ?? str_replace('-', '_', $roleSlug));
+
+    $switchableModes = collect($currentUser?->availableAccessModes() ?? [])
+        ->reject(fn (string $mode): bool => $mode === $activeModeKey)
+        ->map(function (string $mode) use ($currentUser): array {
+            if ($mode === 'admin') {
+                return [
+                    'mode' => 'admin',
+                    'label' => $currentUser?->isAdminApproval() ? __('Masuk Admin Monitoring') : __('Masuk Admin Panel'),
+                    'icon' => 'bi-display',
+                ];
+            }
+
+            $targetRole = str($mode)->after('user:')->toString();
+
+            return [
+                'mode' => $mode,
+                'label' => match ($targetRole) {
+                    'qc' => __('Pindah ke Quality Control'),
+                    'commissioning' => __('Pindah ke Commissioning'),
+                    'rencana_kerja' => __('Pindah ke Rencana Kerja'),
+                    'pgo' => __('Pindah ke PGO'),
+                    'approval' => __('Pindah ke Approval'),
+                    default => __('Pindah Akses'),
+                },
+                'icon' => match ($targetRole) {
+                    'rencana_kerja' => 'bi-clipboard2-data',
+                    'commissioning' => 'bi-check2-circle',
+                    'qc' => 'bi-shield-check',
+                    default => 'bi-arrow-left-right',
+                },
+            ];
+        })
+        ->values();
 @endphp
 
 <div class="offcanvas offcanvas-start inspector-offcanvas" tabindex="-1" id="userRoleMobileMenu" aria-labelledby="userRoleMobileMenuLabel">
@@ -37,7 +72,25 @@
             @endforeach
         </nav>
 
-        <div class="inspector-mobile-profile">
+        @if ($switchableModes->isNotEmpty())
+            <div class="border-top pt-3">
+                <small class="text-uppercase fw-bold text-muted d-block mb-2">{{ __('Pindah Akses') }}</small>
+                <div class="d-grid gap-2">
+                    @foreach ($switchableModes as $switchItem)
+                        <form method="POST" action="{{ route('access.switch') }}">
+                            @csrf
+                            <input type="hidden" name="mode" value="{{ $switchItem['mode'] }}">
+                            <button type="submit" class="inspector-mobile-link w-100 border-0 text-start">
+                                <i class="bi {{ $switchItem['icon'] }}"></i>
+                                <span>{{ $switchItem['label'] }}</span>
+                            </button>
+                        </form>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        <div class="inspector-mobile-profile mt-auto">
             <div class="d-flex align-items-center gap-3">
                 <span class="inspector-avatar">
                     @if ($profilePhotoUrl)

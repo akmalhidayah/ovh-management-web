@@ -1,5 +1,6 @@
 @php
-    $sj = \App\Support\Schedule\Jasa\PageData::make();
+    $sj = \App\Support\Schedule\Jasa\PageData::make(auth()->user());
+    $sjCanManage = (bool) ($sj['canManage'] ?? false);
     $sjTabs = [
         'dashboard' => 'Dashboard',
         'disetujui' => 'Disetujui',
@@ -50,10 +51,12 @@
             </label>
         </div>
         <div class="sj-filter-actions">
-            <span class="sj-updated">{{ __('Data contoh') }} · <time data-sj-updated>{{ $sj['updatedAt'] }}</time></span>
+            <span class="sj-updated">{{ __('Diperbarui') }} · <time data-sj-updated>{{ $sj['updatedAt'] ?: __('Belum ada data') }}</time></span>
             <button type="button" class="sj-btn" data-sj-refresh data-sj-show="dashboard" @if ($sjTab !== 'dashboard') hidden @endif><i class="bi bi-arrow-repeat" aria-hidden="true"></i> {{ __('Segarkan') }}</button>
-            <button type="button" class="sj-btn" data-sj-add data-sj-show="list" @if (in_array($sjTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Ajuan') }}</button>
-            <button type="button" class="sj-btn" data-sj-budget-open="add" data-sj-show="anggaran" @if ($sjTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambahkan') }}</button>
+            @if ($sjCanManage)
+                <button type="button" class="sj-btn" data-sj-add data-sj-show="list" @if (in_array($sjTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Ajuan') }}</button>
+                <button type="button" class="sj-btn" data-sj-budget-open="add" data-sj-show="anggaran" @if ($sjTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambahkan') }}</button>
+            @endif
         </div>
     </div>
 

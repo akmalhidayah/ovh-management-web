@@ -8,7 +8,10 @@
             <p>{{ __($listTitles[$listKey]) }}</p>
         </div>
         <div class="sp-toolbar">
-            @if ($listKey === 'dibatalkan')
+            @if ($listKey === 'disetujui')
+                <span class="sp-total sp-total--approved">{{ __('Total PGO') }}<strong data-sp-list-stat="pgoApproved">Rp 0</strong></span>
+                <span class="sp-total sp-total--ts">{{ __('Total TS') }}<strong data-sp-list-stat="tsApproved">Rp 0</strong></span>
+            @elseif ($listKey === 'dibatalkan')
                 <span class="sp-total sp-total--cancelled">{{ __('Total Dibatalkan') }}<strong data-sp-list-stat="cancelled">Rp 0</strong></span>
             @elseif ($listKey === 'rekap')
                 <div class="sp-detail-totals" data-sp-detail-totals hidden>
@@ -26,8 +29,9 @@
         <table class="sp-table sp-table--requests">
             <thead><tr>
                 <th scope="col">No.</th><th scope="col">{{ __('Pabrik') }}</th><th scope="col">{{ __('Unit Kerja') }}</th>
-                <th scope="col">{{ __('Notifikasi') }}</th><th scope="col">{{ __('No. Material') }}</th>
+                <th scope="col">{{ __('Eksekutor') }}</th><th scope="col">{{ __('Notifikasi') }}</th><th scope="col">{{ __('No. Material') }}</th>
                 <th scope="col">Short Text Material / Pekerjaan</th>
+                <th scope="col" class="sp-number">{{ __('Hari') }}</th>
                 <th scope="col" class="sp-number">{{ __($listKey === 'disetujui' ? 'Qty Disetujui' : 'Qty') }}</th>
                 <th scope="col">UoM</th><th scope="col" class="sp-number">{{ __('Harga Satuan') }}</th><th scope="col" class="sp-number">{{ __('Total Harga') }}</th>
                 @if ($listKey === 'rekap')<th scope="col">{{ __('Status Ajuan') }}</th>@endif

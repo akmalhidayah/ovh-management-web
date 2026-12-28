@@ -5,7 +5,9 @@
             @if ($budgetKey === 'dashboard')
                 <button type="button" class="sp-btn sp-btn--light" data-sp-go-budget>{{ __('Lihat Rencana Anggaran') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
             @else
-                <button type="button" class="sp-btn" data-sp-budget-open="edit"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('Edit Anggaran') }}</button>
+                @if ($spCanManage ?? true)
+                    <button type="button" class="sp-btn" data-sp-budget-open="edit"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('Edit Anggaran') }}</button>
+                @endif
                 @include('modules.schedule.pgo.actions-export')
             @endif
         </div>

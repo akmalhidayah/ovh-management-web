@@ -18,6 +18,7 @@
     @section('hide_breadcrumb', '1')
 @endif
 @section('content')
+    @include('admin.partials.schedule-submission-periods')
     @include('modules.schedule-content', [
         'workType' => $workType,
         'workTypeLabel' => $workTypeLabel,

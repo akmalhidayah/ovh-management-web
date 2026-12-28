@@ -1,5 +1,6 @@
 @php
-    $sp = \App\Support\Schedule\Pgo\PageData::make();
+    $sp = \App\Support\Schedule\Pgo\PageData::make(auth()->user());
+    $spCanManage = (bool) ($sp['canManage'] ?? false);
     $spTabs = [
         'dashboard' => 'Dashboard',
         'disetujui' => 'Disetujui',
@@ -49,10 +50,12 @@
             </label>
         </div>
         <div class="sp-filter-actions">
-            <span class="sp-updated">{{ __('Data contoh') }} · <time data-sp-updated>{{ $sp['updatedAt'] }}</time></span>
+            <span class="sp-updated">{{ __('Diperbarui') }} · <time data-sp-updated>{{ $sp['updatedAt'] ?: __('Belum ada data') }}</time></span>
             <button type="button" class="sp-btn" data-sp-refresh data-sp-show="dashboard" @if ($spTab !== 'dashboard') hidden @endif><i class="bi bi-arrow-repeat" aria-hidden="true"></i> {{ __('Segarkan') }}</button>
-            <button type="button" class="sp-btn" data-sp-add data-sp-show="list" @if (in_array($spTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Ajuan') }}</button>
-            <button type="button" class="sp-btn" data-sp-budget-open="add" data-sp-show="anggaran" @if ($spTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambahkan') }}</button>
+            @if ($spCanManage)
+                <button type="button" class="sp-btn" data-sp-add data-sp-show="list" @if (in_array($spTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Ajuan') }}</button>
+                <button type="button" class="sp-btn" data-sp-budget-open="add" data-sp-show="anggaran" @if ($spTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambahkan') }}</button>
+            @endif
         </div>
     </div>
 

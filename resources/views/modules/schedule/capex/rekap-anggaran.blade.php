@@ -5,7 +5,9 @@
             @if ($budgetKey === 'dashboard')
                 <button type="button" class="sc-btn sc-btn--light" data-sc-go-budget>{{ __('Lihat Rencana Anggaran') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
             @else
-                <button type="button" class="sc-btn" data-sc-budget-open="edit"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('Edit Anggaran') }}</button>
+                @if ($scCanManage ?? true)
+                    <button type="button" class="sc-btn" data-sc-budget-open="edit"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('Edit Anggaran') }}</button>
+                @endif
                 @include('modules.schedule.capex.actions-export')
             @endif
         </div>

@@ -29,17 +29,17 @@
                     @include('modules.schedule.barang.ajuan-field', ['field' => 'plant_section', 'manual' => true])
                     @include('modules.schedule.barang.ajuan-field', ['field' => 'plant', 'manual' => true, 'required' => true])
                     @include('modules.schedule.barang.ajuan-field', ['field' => 'program', 'manual' => true, 'class' => 'sb-span-3'])
-                    @include('modules.schedule.barang.ajuan-field', ['field' => 'functional_location', 'readOnly' => true, 'class' => 'sb-span-2'])
-                    @include('modules.schedule.barang.ajuan-field', ['field' => 'equipment_description', 'readOnly' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'functional_location', 'class' => 'sb-span-2'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'equipment_description'])
                     @include('modules.schedule.barang.ajuan-field', ['field' => 'equipment_id', 'manual' => true, 'list' => 'sb-equipment-options'])
                     @include('modules.schedule.barang.ajuan-field', ['field' => 'qty_bom', 'manual' => true, 'type' => 'number', 'min' => 0, 'step' => 'any'])
-                    @include('modules.schedule.barang.ajuan-field', ['field' => 'uom_bom', 'readOnly' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'uom_bom'])
                     @include('modules.schedule.barang.ajuan-field', ['field' => 'lifetime', 'manual' => true, 'type' => 'number', 'min' => 0])
                     @include('modules.schedule.barang.ajuan-field', ['field' => 'usage_plan', 'manual' => true])
-                    @include('modules.schedule.barang.ajuan-field', ['field' => 'mat_group', 'readOnly' => true])
-                    @include('modules.schedule.barang.ajuan-field', ['field' => 'mat_group_description', 'readOnly' => true])
-                    @include('modules.schedule.barang.ajuan-field', ['field' => 'mrp_type', 'readOnly' => true])
-                    @include('modules.schedule.barang.ajuan-field', ['field' => 'equipment_type', 'readOnly' => true])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'mat_group'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'mat_group_description'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'mrp_type'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'equipment_type'])
                 </div>
             </section>
 
@@ -51,9 +51,9 @@
                         @include('modules.schedule.barang.ajuan-field', ['field' => 'order', 'manual' => true])
                         @include('modules.schedule.barang.ajuan-field', ['field' => 'reservation'])
                         @include('modules.schedule.barang.ajuan-field', ['field' => 'material_no', 'manual' => true, 'list' => 'sb-material-options'])
-                        @include('modules.schedule.barang.ajuan-field', ['field' => 'short_text', 'readOnly' => true, 'class' => 'sb-span-2'])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'short_text', 'manual' => true, 'required' => true, 'class' => 'sb-span-2'])
                         @include('modules.schedule.barang.ajuan-field', ['field' => 'qty', 'manual' => true, 'type' => 'number', 'min' => 0.01, 'step' => 'any', 'required' => true])
-                        @include('modules.schedule.barang.ajuan-field', ['field' => 'uom', 'readOnly' => true])
+                        @include('modules.schedule.barang.ajuan-field', ['field' => 'uom'])
                         @include('modules.schedule.barang.ajuan-field', ['field' => 'brand_policy'])
                         @include('modules.schedule.barang.ajuan-field', ['field' => 'brand_reference'])
                         @include('modules.schedule.barang.ajuan-field', ['field' => 'delivery', 'manual' => true, 'type' => 'number', 'min' => 0])
@@ -78,14 +78,15 @@
                         <div class="sb-span-full">
                             <span class="sb-file-label" id="sb-drawing-label" data-sb-edit-text="drawing">{{ $copy['drawing'][$copyIndex] }}</span>
                             <div class="sb-file-control">
-                                <input type="file" id="sb-drawing" class="visually-hidden" data-sb-drawing accept="image/*,.pdf,.dwg"
+                                <input type="file" id="sb-drawing" class="visually-hidden" data-sb-drawing accept=".jpg,.jpeg,.png,.webp,.pdf,.dwg,image/jpeg,image/png,image/webp,application/pdf"
                                        aria-labelledby="sb-drawing-action sb-drawing-label" aria-describedby="sb-drawing-name">
                                 <label for="sb-drawing" id="sb-drawing-action" class="sb-btn sb-btn--light"><i class="bi bi-folder2-open" aria-hidden="true"></i> <span data-sb-edit-text="pick_file">{{ $copy['pick_file'][$copyIndex] }}</span></label>
                                 <small id="sb-drawing-name" data-sb-drawing-name aria-live="polite">{{ $copy['empty_file'][$copyIndex] }}</small>
+                                <a class="sb-btn sb-btn--light" data-sb-drawing-link href="#" target="_blank" rel="noopener noreferrer" hidden><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {{ __('Unduh / Pratinjau') }}</a>
                             </div>
                         </div>
                     </div>
-                    @include('modules.schedule.barang.ajuan-field', ['field' => 'long_text', 'readOnly' => true, 'type' => 'textarea', 'class' => 'sb-long-text'])
+                    @include('modules.schedule.barang.ajuan-field', ['field' => 'long_text', 'type' => 'textarea', 'class' => 'sb-long-text'])
                 </div>
                 <p class="sb-catalog-hint" data-sb-edit-text="catalog_hint">{{ $copy['catalog_hint'][$copyIndex] }}</p>
             </section>
@@ -135,13 +136,13 @@
     </form>
 
     <datalist id="sb-equipment-options">
-        @foreach ($sb['rows'] as $row)
-            <option value="{{ $row['equipment_id'] }}" label="{{ $row['equipment_description'] }}"></option>
+        @foreach ($sb['equipmentCatalog'] ?? [] as $item)
+            <option value="{{ $item['equipment_id'] }}" label="{{ $item['equipment_description'] }}"></option>
         @endforeach
     </datalist>
     <datalist id="sb-material-options">
-        @foreach ($sb['rows'] as $row)
-            <option value="{{ $row['material_no'] }}" label="{{ $row['short_text'] }}"></option>
+        @foreach ($sb['materialCatalog'] ?? [] as $item)
+            <option value="{{ $item['material_no'] }}" label="{{ $item['short_text'] }}"></option>
         @endforeach
     </datalist>
     <script type="application/json" data-sb-edit-copy>{!! \Illuminate\Support\Js::encode($copy) !!}</script>

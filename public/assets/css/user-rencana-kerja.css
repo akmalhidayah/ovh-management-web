@@ -1,0 +1,184 @@
+/* Portal Pengajuan Rencana Kerja User — selaras dengan layouts.user & user-role.css */
+.urk-period-banner {
+    padding: .9rem 1.15rem;
+    border-radius: .9rem;
+    border: 1px solid #dbe4ef;
+    background: #fff;
+}
+.urk-period-banner.is-open {
+    border-color: #a7f3d0;
+    background: linear-gradient(90deg, #ecfdf5 0%, #ffffff 100%);
+    color: #065f46;
+}
+.urk-period-banner.is-closed {
+    border-color: #fecaca;
+    background: linear-gradient(90deg, #fef2f2 0%, #ffffff 100%);
+    color: #991b1b;
+}
+.urk-period-icon {
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: .65rem;
+    display: inline-grid;
+    place-items: center;
+    font-size: 1.05rem;
+    flex: 0 0 auto;
+    background: rgba(255, 255, 255, .85);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .08);
+}
+
+.urk-main-panel {
+    display: grid;
+    gap: 1rem;
+}
+.urk-module-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    padding: .38rem;
+    border-radius: .75rem;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+}
+.urk-module-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .48rem .9rem;
+    border: 0;
+    border-radius: .55rem;
+    background: transparent;
+    color: #1e293b;
+    font-size: .84rem;
+    font-weight: 700;
+    transition: background .15s ease, color .15s ease;
+}
+.urk-module-tab:hover {
+    background: #e2e8f0;
+}
+.urk-module-tab.active {
+    background: #0f2544;
+    color: #fff;
+}
+.urk-tab-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 .35rem;
+    border-radius: 999px;
+    background: rgba(15, 37, 68, .12);
+    font-size: .72rem;
+    font-weight: 800;
+}
+.urk-module-tab.active .urk-tab-count {
+    background: rgba(255, 255, 255, .2);
+    color: #fff;
+}
+
+.urk-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: .75rem;
+}
+.urk-filter-field {
+    display: grid;
+    gap: .25rem;
+    font-size: .76rem;
+    font-weight: 700;
+    color: #475569;
+    min-width: 8.5rem;
+}
+.urk-filter-field--search {
+    flex: 1 1 16rem;
+}
+
+.urk-table-wrap {
+    border: 1px solid #e2e8f0;
+    border-radius: .75rem;
+    overflow: auto;
+}
+.urk-table {
+    margin-bottom: 0;
+    font-size: .82rem;
+    min-width: 58rem;
+}
+.urk-table thead th {
+    background: #0f2544;
+    color: #fff;
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    padding: .7rem .75rem;
+    white-space: nowrap;
+}
+.urk-table tbody td {
+    padding: .72rem .75rem;
+    border-bottom-color: #eef2f6;
+}
+
+.urk-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .22rem .62rem;
+    border-radius: 999px;
+    font-size: .72rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.urk-pill--draft { background: #fef3c7; color: #92400e; }
+.urk-pill--pending { background: #e0f2fe; color: #075985; }
+.urk-pill--approved { background: #dcfce7; color: #166534; }
+.urk-pill--cancelled { background: #fee2e2; color: #991b1b; }
+
+.urk-form-section {
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: .75rem;
+    background: #fbfdff;
+}
+.urk-form-section-title {
+    font-size: .88rem;
+    font-weight: 800;
+    color: #0f2544;
+    margin-bottom: .85rem;
+}
+
+.urk-eval-box {
+    padding: .9rem 1rem;
+    border-radius: .75rem;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+}
+.urk-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem 1.25rem;
+    font-size: .84rem;
+}
+.urk-detail-grid dt {
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: .1rem;
+}
+.urk-detail-grid dd {
+    margin-bottom: 0;
+    font-weight: 600;
+    color: #0f172a;
+    word-break: break-word;
+}
+
+@media (max-width: 768px) {
+    .urk-detail-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .urk-filter-field {
+        flex: 1 1 calc(50% - .5rem);
+    }
+}

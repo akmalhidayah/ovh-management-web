@@ -2,35 +2,47 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Support\Schedule\Fabrikasi\PageData;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ScheduleFabrikasiFrontendTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_fabrikasi_schedule_renders_five_tabs_dashboard_and_modals(): void
     {
         $this->view('modules.schedule-content', [
             'workType' => 'fabrikasi',
             'workTypeLabel' => 'Rencana Kerja Fabrikasi',
-        ])->assertDontSee('sf-hero', false)->assertSeeInOrder([
-            'Dashboard',
-            'Disetujui',
-            'Dibatalkan',
-            'Rekap Ajuan',
-            'Rencana Anggaran',
-            'Persentase Anggaran',
-            'Catatan Penting',
-            'Ajuan Tiap Pabrik',
-            'Jasa Fabrikasi',
-            'Tahap Pengerjaan Fabrikasi',
-            'Rekap Ajuan Unit Kerja',
-            'Daftar Ajuan Fabrikasi',
-            'Tampilkan Rincian',
-            'Rencana Anggaran Unit Kerja',
-            'Kelola Ajuan Fabrikasi',
-            'Kelola Informasi/Catatan',
-            'Kelola Rencana Anggaran',
-        ], false);
+        ])->assertDontSee('sf-hero', false)
+            ->assertDontSee('Data contoh')
+            ->assertSee('id="sf-equipment-options"', false)
+            ->assertSee('id="sf-material-options"', false)
+            ->assertSee('Scope Pekerjaan')
+            ->assertSee('Rincian Kebutuhan Material')
+            ->assertSee('Dikerjakan BMS')
+            ->assertSee('Dikerjakan PKM')
+            ->assertSeeInOrder([
+                'Dashboard',
+                'Disetujui',
+                'Dibatalkan',
+                'Rekap Ajuan',
+                'Rencana Anggaran',
+                'Persentase Anggaran',
+                'Catatan Penting',
+                'Ajuan Tiap Pabrik',
+                'Jasa Fabrikasi',
+                'Tahap Pengerjaan Fabrikasi',
+                'Rekap Ajuan Unit Kerja',
+                'Daftar Ajuan Fabrikasi',
+                'Tampilkan Rincian',
+                'Rencana Anggaran Unit Kerja',
+                'Kelola Ajuan Fabrikasi',
+                'Kelola Informasi/Catatan',
+                'Kelola Rencana Anggaran',
+            ], false);
     }
 
     public function test_budget_tab_can_be_opened_from_the_url(): void
@@ -56,30 +68,24 @@ class ScheduleFabrikasiFrontendTest extends TestCase
         $this->assertStringNotContainsString('data-sn', $html);
     }
 
-    public function test_dummy_rows_and_budgets_follow_invariants(): void
+    public function test_page_data_starts_clean_without_dummy_records_and_exposes_fabrikasi_endpoints(): void
     {
-        $data = PageData::make();
-        $rows = $data['rows'];
-        $statuses = [PageData::STATUS_APPROVED, PageData::STATUS_PENDING, PageData::STATUS_CANCELLED];
+        $admin = User::factory()->create(['usertype' => 'admin', 'role' => 'admin']);
+        $data = PageData::make($admin);
 
-        $this->assertNotEmpty($rows);
-        $this->assertSame(count($rows), count(array_unique(array_column($rows, 'id'))));
-        foreach ($rows as $row) {
-            $this->assertContains($row['status'], $statuses);
-            $this->assertContains($row['work_type'], PageData::WORK_TYPES);
-            $this->assertContains($row['stage'], PageData::STAGES);
-            if ($row['status'] === PageData::STATUS_CANCELLED) {
-                $this->assertSame('NO', $row['bom_status']);
-                $this->assertSame(0, $row['qty_approved']);
-            }
-        }
-
-        $keys = [];
-        foreach ($data['budgets'] as $budget) {
-            $key = implode('|', [$budget['year'], $budget['plant'], $budget['unit']]);
-            $this->assertArrayNotHasKey($key, $keys);
-            $this->assertGreaterThan(0, $budget['amount']);
-            $keys[$key] = true;
-        }
+        $this->assertTrue($data['canManage']);
+        $this->assertSame([], $data['rows']);
+        $this->assertSame([], $data['budgets']);
+        $this->assertSame([], $data['importantNotes']);
+        $this->assertSame(PageData::WORK_TYPES, $data['workTypes']);
+        $this->assertSame(PageData::EXECUTORS, $data['executors']);
+        $this->assertSame(PageData::STAGES, $data['stages']);
+        $this->assertSame('requested', $data['dashboard']['percent_source']);
+        $this->assertArrayHasKey('data', $data['endpoints']);
+        $this->assertArrayHasKey('requestsStore', $data['endpoints']);
+        $this->assertArrayHasKey('budgetsStore', $data['endpoints']);
+        $this->assertArrayHasKey('notesStore', $data['endpoints']);
+        $this->assertArrayHasKey('exportExcel', $data['endpoints']);
+        $this->assertArrayHasKey('exportPdf', $data['endpoints']);
     }
 }

@@ -2,35 +2,43 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Support\Schedule\Capex\PageData;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ScheduleCapexFrontendTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_capex_schedule_renders_five_tabs_dashboard_and_modals(): void
     {
         $this->view('modules.schedule-content', [
             'workType' => 'capex',
             'workTypeLabel' => 'Rencana Kerja Capex',
-        ])->assertDontSee('sc-hero', false)->assertSeeInOrder([
-            'Dashboard',
-            'Disetujui',
-            'Dibatalkan',
-            'Rekap Ajuan',
-            'Rencana Anggaran',
-            'Persentase Anggaran',
-            'Catatan Penting',
-            'Ajuan Tiap Pabrik',
-            'Rekap Ajuan Unit Kerja',
-            'Daftar Ajuan Capex',
-            'Tampilkan Rincian',
-            'Rencana Anggaran Unit Kerja',
-            'Kelola Ajuan Capex',
-            'Lokasi &amp; Unit Kerja',
-            'Order Permintaan',
-            'Kelola Informasi/Catatan',
-            'Kelola Rencana Anggaran',
-        ], false);
+        ])->assertDontSee('sc-hero', false)
+            ->assertDontSee('Data contoh')
+            ->assertSee('id="sc-equipment-options"', false)
+            ->assertSee('id="sc-material-options"', false)
+            ->assertSeeInOrder([
+                'Dashboard',
+                'Disetujui',
+                'Dibatalkan',
+                'Rekap Ajuan',
+                'Rencana Anggaran',
+                'Persentase Anggaran',
+                'Catatan Penting',
+                'Ajuan Tiap Pabrik',
+                'Rekap Ajuan Unit Kerja',
+                'Daftar Ajuan Capex',
+                'Tampilkan Rincian',
+                'Rencana Anggaran Unit Kerja',
+                'Kelola Ajuan Capex',
+                'Lokasi &amp; Unit Kerja',
+                'Order Permintaan',
+                'Kelola Informasi/Catatan',
+                'Kelola Rencana Anggaran',
+            ], false);
     }
 
     public function test_budget_tab_can_be_opened_from_the_url(): void
@@ -57,40 +65,22 @@ class ScheduleCapexFrontendTest extends TestCase
         $this->assertStringNotContainsString('schedule/jasa', $html);
     }
 
-    public function test_dummy_rows_keep_cancelled_items_without_bom_approval(): void
+    public function test_page_data_starts_clean_without_dummy_records_and_exposes_capex_endpoints(): void
     {
-        $rows = PageData::make()['rows'];
-        $statuses = [
-            PageData::STATUS_APPROVED,
-            PageData::STATUS_PENDING,
-            PageData::STATUS_CANCELLED,
-        ];
+        $admin = User::factory()->create(['usertype' => 'admin', 'role' => 'admin']);
+        $data = PageData::make($admin);
 
-        $this->assertNotEmpty($rows);
-        $this->assertSame(count($rows), count(array_unique(array_column($rows, 'id'))));
-        foreach ($rows as $row) {
-            $this->assertContains($row['status'], $statuses);
-            if ($row['status'] === PageData::STATUS_CANCELLED) {
-                $this->assertSame('NO', $row['bom_status']);
-                $this->assertSame(0, $row['qty_approved']);
-            }
-        }
-    }
-
-    public function test_dummy_budgets_are_unique_by_year_plant_and_unit(): void
-    {
-        $data = PageData::make();
-        $keys = [];
-
-        foreach ($data['budgets'] as $budget) {
-            $key = implode('|', [$budget['year'], $budget['plant'], $budget['unit']]);
-
-            $this->assertArrayNotHasKey($key, $keys);
-            $this->assertContains($budget['year'], $data['years']);
-            $this->assertContains($budget['plant'], $data['plants']);
-            $this->assertGreaterThan(0, $budget['amount']);
-
-            $keys[$key] = true;
-        }
+        $this->assertTrue($data['canManage']);
+        $this->assertSame([], $data['rows']);
+        $this->assertSame([], $data['budgets']);
+        $this->assertSame([], $data['importantNotes']);
+        $this->assertSame(PageData::PROCUREMENT_PROCESSES, $data['processes']);
+        $this->assertSame('requested', $data['dashboard']['percent_source']);
+        $this->assertArrayHasKey('data', $data['endpoints']);
+        $this->assertArrayHasKey('requestsStore', $data['endpoints']);
+        $this->assertArrayHasKey('budgetsStore', $data['endpoints']);
+        $this->assertArrayHasKey('notesStore', $data['endpoints']);
+        $this->assertArrayHasKey('exportExcel', $data['endpoints']);
+        $this->assertArrayHasKey('exportPdf', $data['endpoints']);
     }
 }

@@ -1,5 +1,6 @@
 @php
-    $sc = \App\Support\Schedule\Capex\PageData::make();
+    $sc = \App\Support\Schedule\Capex\PageData::make(auth()->user());
+    $scCanManage = (bool) ($sc['canManage'] ?? false);
     $scTabs = [
         'dashboard' => 'Dashboard',
         'disetujui' => 'Disetujui',
@@ -49,10 +50,12 @@
             </label>
         </div>
         <div class="sc-filter-actions">
-            <span class="sc-updated">{{ __('Data contoh') }} · <time data-sc-updated>{{ $sc['updatedAt'] }}</time></span>
+            <span class="sc-updated">{{ __('Diperbarui') }} · <time data-sc-updated>{{ $sc['updatedAt'] ?: __('Belum ada data') }}</time></span>
             <button type="button" class="sc-btn" data-sc-refresh data-sc-show="dashboard" @if ($scTab !== 'dashboard') hidden @endif><i class="bi bi-arrow-repeat" aria-hidden="true"></i> {{ __('Segarkan') }}</button>
-            <button type="button" class="sc-btn" data-sc-add data-sc-show="list" @if (in_array($scTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Ajuan') }}</button>
-            <button type="button" class="sc-btn" data-sc-budget-open="add" data-sc-show="anggaran" @if ($scTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambahkan') }}</button>
+            @if ($scCanManage)
+                <button type="button" class="sc-btn" data-sc-add data-sc-show="list" @if (in_array($scTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Ajuan') }}</button>
+                <button type="button" class="sc-btn" data-sc-budget-open="add" data-sc-show="anggaran" @if ($scTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambahkan') }}</button>
+            @endif
         </div>
     </div>
 

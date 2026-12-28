@@ -5,7 +5,9 @@
             @if ($budgetKey === 'dashboard')
                 <button type="button" class="sj-btn sj-btn--light" data-sj-go-budget>{{ __('Lihat Rencana Anggaran') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
             @else
-                <button type="button" class="sj-btn" data-sj-budget-open="edit"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('Edit Anggaran') }}</button>
+                @if ($sjCanManage ?? true)
+                    <button type="button" class="sj-btn" data-sj-budget-open="edit"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('Edit Anggaran') }}</button>
+                @endif
                 @include('modules.schedule.jasa.actions-export')
             @endif
         </div>

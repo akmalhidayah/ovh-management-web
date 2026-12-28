@@ -25,6 +25,7 @@
         <section class="sf-manage-list" aria-label="{{ __('Daftar catatan') }}">
             <div class="sf-manage-tools">
                 <label class="sf-search-box"><i class="bi bi-search" aria-hidden="true"></i><input type="search" data-sf-note-search placeholder="{{ __('Cari catatan') }}" aria-label="{{ __('Cari catatan') }}"></label>
+                <button type="button" class="sf-btn sf-btn--light" data-sf-note-excel><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)</button>
                 <button type="button" class="sf-btn sf-btn--danger" data-sf-note-print="pdf"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> {{ __('Simpan PDF') }}</button>
                 <button type="button" class="sf-btn sf-btn--light" data-sf-note-print="print"><i class="bi bi-printer" aria-hidden="true"></i> {{ __('Cetak') }}</button>
             </div>

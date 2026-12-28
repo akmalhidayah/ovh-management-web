@@ -35,6 +35,7 @@
                         </select>
                     </label>
                     <label class="sp-search-box"><i class="bi bi-search" aria-hidden="true"></i><input type="search" data-sp-budget-search placeholder="{{ __('Cari unit kerja') }}" aria-label="{{ __('Cari anggaran unit kerja') }}"></label>
+                    <button type="button" class="sp-btn sp-btn--light" data-sp-budget-excel><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)</button>
                     <button type="button" class="sp-btn sp-btn--danger" data-sp-budget-print="pdf"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> {{ __('Simpan PDF') }}</button>
                     <button type="button" class="sp-btn sp-btn--light" data-sp-budget-print="print"><i class="bi bi-printer" aria-hidden="true"></i> {{ __('Cetak') }}</button>
                 </div>
@@ -49,6 +50,6 @@
                 <div class="sp-table-foot"><span data-sp-budget-summary aria-live="polite"></span><nav class="sp-pager" data-sp-budget-pager aria-label="{{ __('Halaman kelola anggaran') }}"></nav></div>
             </section>
         </div>
-        <aside class="sp-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ __('Satu rencana anggaran per unit kerja, pabrik, dan tahun. Perubahan berlaku selama halaman ini terbuka.') }}</aside>
+        <aside class="sp-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ __('Satu rencana anggaran per unit kerja, pabrik, dan tahun. Perubahan disimpan langsung ke database.') }}</aside>
     </div>
 </dialog>

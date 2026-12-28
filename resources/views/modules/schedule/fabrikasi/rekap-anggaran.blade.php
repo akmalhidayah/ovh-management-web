@@ -5,7 +5,9 @@
             @if ($budgetKey === 'dashboard')
                 <button type="button" class="sf-btn sf-btn--light" data-sf-go-budget>{{ __('Lihat Rencana Anggaran') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
             @else
-                <button type="button" class="sf-btn" data-sf-budget-open="edit"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('Edit Anggaran') }}</button>
+                @if ($sfCanManage ?? true)
+                    <button type="button" class="sf-btn" data-sf-budget-open="edit"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('Edit Anggaran') }}</button>
+                @endif
                 @include('modules.schedule.fabrikasi.actions-export')
             @endif
         </div>

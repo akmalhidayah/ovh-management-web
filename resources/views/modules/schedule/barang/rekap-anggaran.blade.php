@@ -5,7 +5,9 @@
             @if ($budgetKey === 'dashboard')
                 <button type="button" class="sb-btn sb-btn--light" data-sb-go-budget>{{ __('Lihat Rencana Anggaran') }} <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
             @else
-                <button type="button" class="sb-btn" data-sb-budget-open="edit"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('Edit Anggaran') }}</button>
+                @if ($sbCanManage ?? true)
+                    <button type="button" class="sb-btn" data-sb-budget-open="edit"><i class="bi bi-pencil" aria-hidden="true"></i> {{ __('Edit Anggaran') }}</button>
+                @endif
                 @include('modules.schedule.barang.actions-export')
             @endif
         </div>

@@ -38,7 +38,8 @@ class UserPanelController extends Controller
             ->when($filters['role'] !== 'all', function ($query) use ($filters) {
                 $query->where(function ($query) use ($filters) {
                     $query->where('role', $filters['role'])
-                        ->orWhere('secondary_role', $filters['role']);
+                        ->orWhere('secondary_role', $filters['role'])
+                        ->when($filters['role'] === User::ROLE_RENCANA_KERJA, fn ($sub) => $sub->orWhere('can_submit_schedule', true));
                 });
             })
             ->when($filters['search'] !== '', function ($query) use ($filters) {
@@ -243,6 +244,7 @@ class UserPanelController extends Controller
             'usertype' => ['required', Rule::in(array_keys(self::usertypeOptions()))],
             'role' => ['required', Rule::in(array_keys(self::roleOptions()))],
             'secondary_role' => ['nullable', Rule::in(array_keys(self::secondaryRoleOptions()))],
+            'can_submit_schedule' => ['nullable', 'boolean'],
             'profile_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
             'profile_areas' => ['nullable', 'array'],
             'profile_areas.*' => ['string', Rule::in($this->allWorkAreaOptions())],
@@ -265,6 +267,10 @@ class UserPanelController extends Controller
         if (($validated['secondary_role'] ?? null) === $validated['role']) {
             $validated['secondary_role'] = null;
         }
+
+        $validated['can_submit_schedule'] = $validated['usertype'] === 'user'
+            ? ($validated['role'] === User::ROLE_RENCANA_KERJA || $request->boolean('can_submit_schedule'))
+            : false;
 
         if (in_array($validated['role'], ['qc', 'commissioning'], true)) {
             $areas = collect($validated['profile_areas'] ?? [])
@@ -318,6 +324,7 @@ class UserPanelController extends Controller
         return [
             'qc' => 'Quality Control',
             'commissioning' => 'Commissioning',
+            User::ROLE_RENCANA_KERJA => 'Rencana Kerja',
             'pgo' => 'PGO',
             'approval' => 'Approval',
         ];

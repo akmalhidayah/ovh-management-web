@@ -1,5 +1,6 @@
 @php
-    $sb = \App\Support\Schedule\Barang\PageData::make();
+    $sb = \App\Support\Schedule\Barang\PageData::make(auth()->user());
+    $sbCanManage = (bool) ($sb['canManage'] ?? false);
     $sbTabs = [
         'dashboard' => 'Dashboard',
         'disetujui' => 'Disetujui',
@@ -49,10 +50,12 @@
             </label>
         </div>
         <div class="sb-filter-actions">
-            <span class="sb-updated">{{ __('Data contoh') }} · <time data-sb-updated>{{ $sb['updatedAt'] }}</time></span>
+            <span class="sb-updated">{{ __('Diperbarui') }} · <time data-sb-updated>{{ $sb['updatedAt'] ?: __('Belum ada data') }}</time></span>
             <button type="button" class="sb-btn" data-sb-refresh data-sb-show="dashboard" @if ($sbTab !== 'dashboard') hidden @endif><i class="bi bi-arrow-repeat" aria-hidden="true"></i> {{ __('Segarkan') }}</button>
-            <button type="button" class="sb-btn" data-sb-add data-sb-show="list" @if (in_array($sbTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Ajuan') }}</button>
-            <button type="button" class="sb-btn" data-sb-budget-open="add" data-sb-show="anggaran" @if ($sbTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambahkan') }}</button>
+            @if ($sbCanManage)
+                <button type="button" class="sb-btn" data-sb-add data-sb-show="list" @if (in_array($sbTab, ['dashboard', 'anggaran'], true)) hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambah Ajuan') }}</button>
+                <button type="button" class="sb-btn" data-sb-budget-open="add" data-sb-show="anggaran" @if ($sbTab !== 'anggaran') hidden @endif><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ __('Tambahkan') }}</button>
+            @endif
         </div>
     </div>
 

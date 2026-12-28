@@ -105,6 +105,10 @@ class NotificationController extends Controller
     {
         $routeName = (string) $request->route()?->getName();
 
+        if (str_contains($routeName, '.rencana-kerja.')) {
+            return 'rencana_kerja';
+        }
+
         return str_contains($routeName, '.commissioning.')
             ? 'commissioning'
             : 'qc';

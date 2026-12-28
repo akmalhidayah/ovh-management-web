@@ -101,6 +101,7 @@ class AdminMenuPermissions
             self::ROLE_ADMIN => array_values(array_diff($all, ['userpanel.role-permission'])),
             self::ROLE_APPROVAL => [
                 'dashboard.dashboard',
+                'planning.schedule',
                 'qc_commissioning.qc',
                 'qc_commissioning.commissioning',
             ],

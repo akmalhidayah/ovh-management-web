@@ -80,7 +80,7 @@
                     <div class="sc-input-grid sc-input-grid--tech">
                         <label>{{ __('Unit Pabrik') }}<input name="plant_section" type="text"></label>
                         <label>{{ __('Lokasi Fungsional') }}<input name="functional_location" type="text"></label>
-                        <label>ID Equipment BOM<input name="equipment_id" type="text"></label>
+                        <label>ID Equipment BOM<input name="equipment_id" type="text" list="sc-equipment-options" autocomplete="off"></label>
                         <label>Qty Equipment<input name="qty_bom" type="number" min="0" step="any"></label>
                         <label>UoM BOM<input name="uom_bom" type="text" list="sc-uom-options"></label>
                         <label>{{ __('Umur Pakai (Bulan)') }}<input name="lifetime" type="number" min="0"></label>
@@ -98,8 +98,9 @@
                         <label>PIC Evaluator<input name="pic" type="text"></label>
                         <label class="sc-span-2">{{ __('Tautan Pembelian') }}<input name="link" type="url" placeholder="https://"></label>
                         <label class="sc-span-2">{{ __('Drawing / Foto') }}
-                            <input type="file" data-sc-drawing accept="image/*,.pdf,.dwg">
+                            <input type="file" data-sc-drawing accept=".jpg,.jpeg,.png,.webp,.pdf,.dwg">
                             <small data-sc-drawing-name></small>
+                            <a data-sc-drawing-link target="_blank" rel="noopener noreferrer" hidden>{{ __('Lihat file tersimpan') }}</a>
                         </label>
                     </div>
                     <label>{{ __('Long Text / Spesifikasi Lengkap') }}<textarea name="long_text" rows="3"></textarea></label>
@@ -107,7 +108,7 @@
             </details>
 
             <p class="sc-form-error" data-sc-edit-error role="alert" hidden></p>
-            <aside class="sc-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ __('Pastikan data yang dimasukkan sudah benar sebelum menyimpan. Perubahan ajuan berlaku selama halaman ini terbuka.') }}</aside>
+            <aside class="sc-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ __('Data ajuan disimpan langsung ke database. Anda dapat menambahkan lebih dari satu item order sekaligus.') }}</aside>
         </div>
 
         <footer class="sc-dialog-foot">
@@ -120,7 +121,7 @@
 
 <template data-sc-order-template>
     <div class="sc-order-row" data-sc-order-row>
-        <label>{{ __('No. Item Master') }} <span aria-hidden="true">*</span><input type="text" data-item-field="material_no" required placeholder="1000293841"></label>
+        <label>{{ __('No. Item Master') }} <span aria-hidden="true">*</span><input type="text" data-item-field="material_no" list="sc-material-options" autocomplete="off" required placeholder="1000293841"></label>
         <label class="sc-order-spec">{{ __('Spesifikasi / Short Text') }} <span aria-hidden="true">*</span><input type="text" data-item-field="short_text" required placeholder="HAMMER FOR LIMESTONE CRUSHER 80D160 TK520"></label>
         <label>Quantity <span aria-hidden="true">*</span><input type="number" data-item-field="qty" min="0.01" step="any" required></label>
         <label>UoM <span aria-hidden="true">*</span><input type="text" data-item-field="uom" list="sc-uom-options" required placeholder="EA"></label>
@@ -131,8 +132,18 @@
 </template>
 
 <datalist id="sc-unit-options">
-    @foreach (array_unique(array_column($sc['budgets'], 'unit')) as $unit)
+    @foreach ($sc['units'] ?? [] as $unit)
         <option value="{{ $unit }}"></option>
+    @endforeach
+</datalist>
+<datalist id="sc-equipment-options">
+    @foreach ($sc['equipmentCatalog'] ?? [] as $item)
+        <option value="{{ $item['equipment_id'] }}" label="{{ $item['equipment_description'] }}"></option>
+    @endforeach
+</datalist>
+<datalist id="sc-material-options">
+    @foreach ($sc['materialCatalog'] ?? [] as $item)
+        <option value="{{ $item['material_no'] }}" label="{{ $item['short_text'] }}"></option>
     @endforeach
 </datalist>
 <datalist id="sc-uom-options"><option value="EA"></option><option value="PCE"></option><option value="PCS"></option><option value="UNIT"></option><option value="SET"></option><option value="BAG"></option><option value="MTR"></option><option value="TON"></option><option value="LOT"></option></datalist>

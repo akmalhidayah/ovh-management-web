@@ -13,7 +13,7 @@
 
         <aside class="sc-donut-card">
             <h2>{{ __('Persentase Anggaran') }}</h2>
-            <p>{{ __('Disetujui dari total rencana anggaran') }}</p>
+            <p data-sc-percent-source>{{ __('Disetujui dari total rencana anggaran') }}</p>
             <div class="sc-donut" data-sc-donut role="img" aria-label="{{ __('Persentase anggaran disetujui') }}">
                 <span><strong data-sc-stat="approvedPercent">0%</strong><small>{{ __('Realisasi') }}</small></span>
             </div>

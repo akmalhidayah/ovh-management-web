@@ -14,6 +14,7 @@
             'admin' => 'text-bg-dark',
             'qc' => 'text-bg-info',
             'commissioning' => 'text-bg-success',
+            'rencana_kerja' => 'text-bg-primary',
             'pgo' => 'text-bg-warning',
             'approval' => 'text-bg-secondary',
         ];
@@ -183,8 +184,18 @@
                             <td><span class="badge {{ $typeBadge[$user->usertype] ?? 'text-bg-secondary' }}">{{ $usertypeOptions[$user->usertype] ?? $user->usertype }}</span></td>
                             <td><span class="badge {{ $roleBadge[$user->role] ?? 'text-bg-secondary' }}">{{ $roleOptions[$user->role] ?? Str::headline($user->role) }}</span></td>
                             <td>
-                                @if ($user->secondary_role)
-                                    <span class="badge text-bg-secondary">{{ $secondaryRoleOptions[$user->secondary_role] ?? Str::headline($user->secondary_role) }}</span>
+                                @php
+                                    $hasExtraSchedule = $user->usertype === 'user' && $user->can_submit_schedule && $user->role !== 'rencana_kerja';
+                                @endphp
+                                @if ($user->secondary_role || $hasExtraSchedule)
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @if ($user->secondary_role)
+                                            <span class="badge text-bg-secondary">{{ $secondaryRoleOptions[$user->secondary_role] ?? Str::headline($user->secondary_role) }}</span>
+                                        @endif
+                                        @if ($hasExtraSchedule)
+                                            <span class="badge text-bg-primary">Rencana Kerja</span>
+                                        @endif
+                                    </div>
                                 @else
                                     <span class="text-muted small">-</span>
                                 @endif
@@ -206,6 +217,7 @@
                                             data-usertype="{{ $user->usertype }}"
                                             data-role="{{ $user->role }}"
                                             data-secondary-role="{{ $user->secondary_role }}"
+                                            data-can-submit-schedule="{{ $user->can_submit_schedule ? '1' : '0' }}"
                                             data-profile-areas='@json($user->profile_areas ?? [])'
                                             data-profile-photo-url="{{ $profilePhotoUrl }}"
                                             title="Edit user"
@@ -342,6 +354,22 @@
 
                     if (!allowSecondaryRole || secondaryRole.value === role.value) {
                         secondaryRole.value = '';
+                    }
+                }
+
+                const scheduleAccessGroup = form.querySelector('[data-userpanel-schedule-access-group]');
+                const scheduleCheckbox = form.querySelector('[data-userpanel-schedule-checkbox]');
+                if (scheduleAccessGroup && scheduleCheckbox) {
+                    const showScheduleToggle = type === 'user';
+                    scheduleAccessGroup.classList.toggle('d-none', !showScheduleToggle);
+                    if (!showScheduleToggle) {
+                        scheduleCheckbox.checked = false;
+                        scheduleCheckbox.disabled = true;
+                    } else if (role.value === 'rencana_kerja') {
+                        scheduleCheckbox.checked = true;
+                        scheduleCheckbox.disabled = true;
+                    } else {
+                        scheduleCheckbox.disabled = false;
                     }
                 }
 
@@ -494,6 +522,11 @@
                 const secondaryRole = form.querySelector('[name="secondary_role"]');
                 if (secondaryRole) {
                     secondaryRole.value = button.dataset.secondaryRole || '';
+                }
+
+                const scheduleCheckbox = form.querySelector('[data-userpanel-schedule-checkbox]');
+                if (scheduleCheckbox) {
+                    scheduleCheckbox.checked = button.dataset.canSubmitSchedule === '1' || button.dataset.role === 'rencana_kerja';
                 }
 
                 const photoInput = form.querySelector('[data-userpanel-photo-input]');

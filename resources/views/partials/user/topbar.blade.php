@@ -1,10 +1,47 @@
 @php
     $currentUser = auth()->user();
     $profilePhotoUrl = $currentUser?->profilePhotoUrl();
-    $userNotifications = \App\Support\UserTopbarNotifications::make($roleUi['role'] ?? '');
+    $roleSlug = (string) ($roleUi['role'] ?? 'qc');
+    $activeModeKey = 'user:'.($roleUi['role_key'] ?? str_replace('-', '_', $roleSlug));
+    $readAllRouteName = 'user.'.$roleSlug.'.notifications.read-all';
+    $profileRouteName = 'user.'.$roleSlug.'.profile';
+    $userNotifications = \App\Support\UserTopbarNotifications::make($roleSlug);
     $notificationCount = (int) ($userNotifications['count'] ?? 0);
     $notificationTotal = (int) ($userNotifications['total'] ?? $notificationCount);
     $notificationItems = collect($userNotifications['items'] ?? []);
+
+    $switchableModes = collect($currentUser?->availableAccessModes() ?? [])
+        ->reject(fn (string $mode): bool => $mode === $activeModeKey)
+        ->map(function (string $mode) use ($currentUser): array {
+            if ($mode === 'admin') {
+                return [
+                    'mode' => 'admin',
+                    'label' => $currentUser?->isAdminApproval() ? __('Masuk Admin Monitoring') : __('Masuk Admin Panel'),
+                    'icon' => 'bi-display',
+                ];
+            }
+
+            $targetRole = str($mode)->after('user:')->toString();
+
+            return [
+                'mode' => $mode,
+                'label' => match ($targetRole) {
+                    'qc' => __('Pindah ke Quality Control'),
+                    'commissioning' => __('Pindah ke Commissioning'),
+                    'rencana_kerja' => __('Pindah ke Rencana Kerja'),
+                    'pgo' => __('Pindah ke PGO'),
+                    'approval' => __('Pindah ke Approval'),
+                    default => __('Pindah Akses'),
+                },
+                'icon' => match ($targetRole) {
+                    'rencana_kerja' => 'bi-clipboard2-data',
+                    'commissioning' => 'bi-check2-circle',
+                    'qc' => 'bi-shield-check',
+                    default => 'bi-arrow-left-right',
+                },
+            ];
+        })
+        ->values();
 @endphp
 
 <header class="inspector-topbar">
@@ -54,8 +91,8 @@
                                 <strong>{{ __('Notifikasi') }}</strong>
                                 <span>{{ __(':count belum dibaca dari :total notifikasi', ['count' => $notificationCount, 'total' => $notificationTotal]) }}</span>
                             </div>
-                            @if ($notificationCount > 0)
-                                <form method="POST" action="{{ route('user.'.$roleUi['role'].'.notifications.read-all') }}">
+                            @if ($notificationCount > 0 && \Illuminate\Support\Facades\Route::has($readAllRouteName))
+                                <form method="POST" action="{{ route($readAllRouteName) }}">
                                     @csrf
                                     <button type="submit" class="user-notification-read-all">{{ __('Tandai dibaca') }}</button>
                                 </form>
@@ -99,17 +136,23 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 inspector-dropdown">
                         <li><span class="dropdown-item-text small text-muted">{{ $currentUser->email }}</span></li>
-                        <li><a class="dropdown-item" href="{{ route('user.'.$roleUi['role'].'.profile') }}"><i class="bi bi-person-circle me-2"></i>{{ __('Profil') }}</a></li>
-                        @if ($currentUser?->hasAdminPanelAccess())
-                            <li>
-                                <form method="POST" action="{{ route('access.switch') }}">
-                                    @csrf
-                                    <input type="hidden" name="mode" value="admin">
-                                    <button class="dropdown-item" type="submit">
-                                        <i class="bi bi-display me-2"></i>{{ __('Masuk Admin Monitoring') }}
-                                    </button>
-                                </form>
-                            </li>
+                        @if (\Illuminate\Support\Facades\Route::has($profileRouteName))
+                            <li><a class="dropdown-item" href="{{ route($profileRouteName) }}"><i class="bi bi-person-circle me-2"></i>{{ __('Profil') }}</a></li>
+                        @endif
+                        @if ($switchableModes->isNotEmpty())
+                            <li><hr class="dropdown-divider"></li>
+                            <li><h6 class="dropdown-header">{{ __('Pindah Akses') }}</h6></li>
+                            @foreach ($switchableModes as $switchItem)
+                                <li>
+                                    <form method="POST" action="{{ route('access.switch') }}">
+                                        @csrf
+                                        <input type="hidden" name="mode" value="{{ $switchItem['mode'] }}">
+                                        <button class="dropdown-item" type="submit">
+                                            <i class="bi {{ $switchItem['icon'] }} me-2"></i>{{ $switchItem['label'] }}
+                                        </button>
+                                    </form>
+                                </li>
+                            @endforeach
                         @endif
                         <li><hr class="dropdown-divider"></li>
                         <li>

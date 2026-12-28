@@ -35,6 +35,7 @@
                         </select>
                     </label>
                     <label class="sb-search-box"><i class="bi bi-search" aria-hidden="true"></i><input type="search" data-sb-budget-search placeholder="{{ __('Cari unit kerja') }}" aria-label="{{ __('Cari anggaran unit kerja') }}"></label>
+                    <button type="button" class="sb-btn sb-btn--light" data-sb-budget-excel><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)</button>
                     <button type="button" class="sb-btn sb-btn--danger" data-sb-budget-print="pdf"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> {{ __('Simpan PDF') }}</button>
                     <button type="button" class="sb-btn sb-btn--light" data-sb-budget-print="print"><i class="bi bi-printer" aria-hidden="true"></i> {{ __('Cetak') }}</button>
                 </div>
@@ -49,6 +50,11 @@
                 <div class="sb-table-foot"><span data-sb-budget-summary aria-live="polite"></span><nav class="sb-pager" data-sb-budget-pager aria-label="{{ __('Halaman kelola anggaran') }}"></nav></div>
             </section>
         </div>
-        <aside class="sb-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ __('Satu rencana anggaran per unit kerja, pabrik, dan tahun. Perubahan berlaku selama halaman ini terbuka.') }}</aside>
+        <aside class="sb-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ __('Satu rencana anggaran per unit kerja, pabrik, dan tahun. Perubahan disimpan langsung ke database.') }}</aside>
     </div>
+    <datalist id="sb-unit-options">
+        @foreach ($sb['units'] ?? [] as $unit)
+            <option value="{{ $unit }}"></option>
+        @endforeach
+    </datalist>
 </dialog>

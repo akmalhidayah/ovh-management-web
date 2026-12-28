@@ -82,6 +82,69 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Error & konflik modul Rencana Kerja Barang (storage/logs/schedule-barang-*.log).
+        'schedule_barang' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/schedule-barang.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_SCHEDULE_BARANG_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
+        // Error & konflik modul Rencana Kerja Jasa (storage/logs/schedule-jasa-*.log).
+        'schedule_jasa' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/schedule-jasa.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_SCHEDULE_JASA_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
+        // Error & konflik modul Rencana Kerja Capex (storage/logs/schedule-capex-*.log).
+        'schedule_capex' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/schedule-capex.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_SCHEDULE_CAPEX_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
+        // Error & konflik modul Rencana Kerja Fabrikasi (storage/logs/schedule-fabrikasi-*.log).
+        'schedule_fabrikasi' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/schedule-fabrikasi.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_SCHEDULE_FABRIKASI_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
+        // Error & konflik modul Rencana Kerja PGO & TS (storage/logs/schedule-pgo-*.log).
+        'schedule_pgo' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/schedule-pgo.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_SCHEDULE_PGO_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
+        // Error & konflik modul Rencana Kerja Notulensi Rapat & TOR (storage/logs/schedule-notulensi-rapat-*.log).
+        'schedule_notulensi_rapat' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/schedule-notulensi-rapat.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_SCHEDULE_NOTULENSI_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
+        // Error & audit Portal Pengajuan Rencana Kerja User (storage/logs/schedule-user-portal-*.log).
+        'schedule_user_portal' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/schedule-user-portal.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_SCHEDULE_PORTAL_DAYS', 30),
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

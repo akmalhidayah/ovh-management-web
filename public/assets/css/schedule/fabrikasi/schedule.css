@@ -526,6 +526,68 @@ body:has(.sf-dialog[open]) { overflow: hidden; }
 }
 
 .sf-print-sheet { display: none; }
+.sf-executor-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem;
+    margin-top: .85rem;
+    padding-top: .75rem;
+    border-top: 1px solid #e4ecf5;
+}
+.sf-executor-card {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    padding: .58rem .75rem;
+    border-radius: .65rem;
+    border: 1px solid #dce6f2;
+    background: #f7faff;
+}
+.sf-executor-card--bms { border-left: 3px solid #12686e; }
+.sf-executor-card--pkm { border-left: 3px solid #1e4b86; }
+.sf-executor-card > span { font-size: .74rem; color: #52657c; font-weight: 600; }
+.sf-executor-card strong { font-size: 1.05rem; color: #102343; }
+.sf-executor-card small { color: #5b6e84; font-size: .75rem; }
+.sf-span-full { grid-column: 1 / -1; }
+.sf-scope-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.sf-scope-lock { color: #9a5b13; font-weight: 600; font-size: .74rem; }
+.sf-edit-form textarea[readonly] { background: #f2f5f9; color: #465970; cursor: not-allowed; }
+.sf-drawing-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .25rem; }
+.sf-material-box {
+    margin-top: .85rem;
+    padding: .75rem;
+    border: 1px solid #dbe5f0;
+    border-radius: .7rem;
+    background: #f9fbfe;
+}
+.sf-material-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: .55rem;
+}
+.sf-material-head h4 { margin: 0; font-size: .86rem; color: #102343; }
+.sf-material-head p { margin: .1rem 0 0; font-size: .74rem; color: #5b6e84; }
+.sf-material-tools { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.sf-material-sum { font-size: .78rem; color: #364b63; }
+.sf-material-rows { display: flex; flex-direction: column; gap: .5rem; }
+.sf-material-row {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(10rem, 1.5fr) 4.8rem 4.5rem 7.5rem 7.5rem auto;
+    gap: .45rem;
+    align-items: end;
+    padding: .5rem;
+    border: 1px solid #e2eaf3;
+    border-radius: .55rem;
+    background: #ffffff;
+}
+.sf-material-remove { align-self: end; }
+@media (max-width: 900px) {
+    .sf-material-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sf-material-desc { grid-column: 1 / -1; }
+}
 @media print {
     body.sf-printing > :not(.sf-print-sheet) { display: none !important; }
     body.sf-printing { display: block; overflow: visible !important; }

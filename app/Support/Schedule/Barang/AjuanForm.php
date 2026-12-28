@@ -12,9 +12,9 @@ final class AjuanForm
             'add' => ['Tambah Ajuan', 'New Request'],
             'edit' => ['Ubah Ajuan', 'Edit Request'],
             'close' => ['Tutup kelola ajuan', 'Close request form'],
-            'manual' => ['Isian manual', 'Manual entry'],
-            'automatic' => ['Kolom abu-abu terisi dari data contoh atau perhitungan.', 'Grey fields are populated from sample data or calculations.'],
-            'catalog_hint' => ['Pilih ID peralatan dan nomor material dari daftar untuk mengisi rinciannya.', 'Choose the equipment ID and material number from the suggestions to fill in their details.'],
+            'manual' => ['Isian wajib / utama', 'Primary / required entry'],
+            'automatic' => ['Kolom abu-abu dihitung otomatis oleh sistem.', 'Grey fields are automatically calculated by the system.'],
+            'catalog_hint' => ['Pilih ID peralatan atau nomor material dari saran untuk mengisi otomatis, atau ketik manual bila item baru.', 'Choose an equipment ID or material number from suggestions to auto-fill, or type manually for new items.'],
             'bom_section' => ['1. BOM', '1. BOM'],
             'spec_section' => ['2. Spesifikasi', '2. Specifications'],
             'price_section' => ['3. Harga Perkiraan Perancang (HPP)', '3. Designer’s Cost Estimate (HPP)'],
@@ -73,6 +73,8 @@ final class AjuanForm
             'pick' => ['Pilih…', 'Select…'],
             'open_brand' => ['Merek Bebas', 'Open Brand'],
             'specific_brand' => ['Merek Tertentu', 'Specific Brand'],
+            'same_as_existing' => ['Sama dengan Existing', 'Same as Existing'],
+            'oem_brand' => ['OEM', 'OEM'],
             'manufacturer_warranty' => ['Pabrikan', 'Manufacturer'],
             'replacement_warranty' => ['Penggantian Baru', 'New Replacement'],
             'repair_warranty' => ['Perbaikan', 'Repair'],
@@ -91,43 +93,94 @@ final class AjuanForm
             'consumable' => ['Barang Habis Pakai', 'Consumable'],
             'capital_spare' => ['Suku Cadang Kapital', 'Capital Spare'],
             'insurance_spare' => ['Suku Cadang Siaga', 'Insurance Spare'],
+            'overhaul_category' => ['Overhaul', 'Overhaul'],
+            'regular_category' => ['Reguler', 'Regular'],
+            'emergency_category' => ['Emergency', 'Emergency'],
             'stage_1' => ['Tahap 1', 'Stage 1'],
             'stage_2' => ['Tahap 2', 'Stage 2'],
             'fire_bricks' => ['Bata Tahan Api', 'Fire Bricks'],
             'castable' => ['Beton Tahan Api', 'Castable'],
             'anchor' => ['Angkur', 'Anchor'],
-            'info' => ['Perubahan berlaku selama halaman terbuka. Berkas ditampilkan sebagai nama lampiran.', 'Changes apply while the page is open. Attachments are displayed by file name.'],
+            'info' => ['Data ajuan dan lampiran disimpan langsung ke database. Status BOM dihitung otomatis berdasarkan jumlah kebutuhan dan BOM.', 'Request data and attachments are saved directly to the database. BOM status is automatically calculated from requested and BOM quantities.'],
             'draft' => ['Draf', 'Draft'],
             'cancel' => ['Batalkan', 'Cancel'],
             'save' => ['Simpan', 'Save'],
+            'saving' => ['Menyimpan…', 'Saving…'],
             'required' => ['Isi kolom {field}.', 'Complete the {field} field.'],
             'invalid' => ['Periksa nilai pada kolom {field}.', 'Check the value in the {field} field.'],
-            'material_missing' => ['Pilih nomor material yang tersedia di data contoh.', 'Choose a material number from the sample data.'],
+            'material_missing' => ['Isi deskripsi singkat material.', 'Enter the short material description.'],
             'qty_exceeded' => ['Jumlah yang disetujui tidak boleh melebihi jumlah kebutuhan.', 'The approved quantity cannot exceed the requested quantity.'],
-            'draft_saved' => ['Draf disimpan di halaman ini.', 'Draft saved on this page.'],
-            'request_saved' => ['Ajuan disimpan di halaman ini.', 'Request saved on this page.'],
+            'draft_saved' => ['Draf ajuan berhasil disimpan.', 'Draft request saved.'],
+            'request_saved' => ['Ajuan barang berhasil disimpan.', 'Material request saved.'],
+            'save_failed' => ['Gagal menyimpan data ke server. Periksa isian Anda lalu coba lagi.', 'Failed to save data to the server. Please review your input and try again.'],
         ];
     }
 
     public static function options(array $data): array
     {
-        $units = array_unique(array_merge(array_column($data['budgets'], 'unit'), array_column($data['rows'], 'unit')));
+        $units = array_unique(array_merge(
+            $data['units'] ?? [],
+            array_column($data['budgets'] ?? [], 'unit'),
+            array_column($data['rows'] ?? [], 'unit'),
+        ));
         sort($units, SORT_NATURAL | SORT_FLAG_CASE);
 
         return [
             'unit' => array_fill_keys($units, null),
             'plant_section' => array_fill_keys(['4302', '4303', '4304', '4305', '4310'], null),
-            'plant' => array_fill_keys($data['plants'], null),
-            'brand_policy' => ['Open Brand' => 'open_brand', 'Specific Brand' => 'specific_brand'],
+            'plant' => array_fill_keys($data['plants'] ?? [], null),
+            'brand_policy' => [
+                'Open Brand' => 'open_brand',
+                'Specific Brand' => 'specific_brand',
+                'Sama dengan Existing' => 'same_as_existing',
+                'OEM' => 'oem_brand',
+            ],
             'brand_reference' => array_fill_keys(['SKF', 'Siemens', 'FLENDER', 'SEW', 'PIV'], null),
-            'warranty_type' => ['Pabrikan' => 'manufacturer_warranty', 'Penggantian Baru' => 'replacement_warranty', 'Perbaikan' => 'repair_warranty'],
-            'coo' => ['Certificate of Origin (COO)' => 'origin_certificate', 'Pernyataan Asal Barang' => 'origin_declaration'],
-            'documents' => ['Sertifikat Material' => 'material_certificate', 'Sertifikat QC' => 'qc_certificate', 'Gambar Teknis' => 'technical_drawing'],
-            'bom_status' => ['OK' => 'bom_ok', 'NO' => 'bom_no'],
-            'material_category' => ['OEM' => null, 'OEM SKF Sweden' => null, 'OEM Siemens' => null, 'Aftermarket' => 'aftermarket'],
-            'status' => [PageData::STATUS_PENDING => 'pending', PageData::STATUS_APPROVED => 'approved', PageData::STATUS_CANCELLED => 'cancelled'],
-            'category' => ['Critical Sparepart' => 'critical_spare', 'Consumable' => 'consumable', 'Capital Spare' => 'capital_spare', 'Insurance Spare' => 'insurance_spare'],
-            'stage' => ['Tahap 2' => 'stage_2', 'Tahap 1' => 'stage_1', 'Fire bricks' => 'fire_bricks', 'Castable' => 'castable', 'Anchor' => 'anchor'],
+            'warranty_type' => [
+                'Pabrikan' => 'manufacturer_warranty',
+                'Penggantian Baru' => 'replacement_warranty',
+                'Perbaikan' => 'repair_warranty',
+            ],
+            'coo' => [
+                'Certificate of Origin (COO)' => 'origin_certificate',
+                'Pernyataan Asal Barang' => 'origin_declaration',
+            ],
+            'documents' => [
+                'Sertifikat Material' => 'material_certificate',
+                'Sertifikat QC' => 'qc_certificate',
+                'Gambar Teknis' => 'technical_drawing',
+            ],
+            'bom_status' => [
+                'OK' => 'bom_ok',
+                'NO' => 'bom_no',
+            ],
+            'material_category' => [
+                'OEM' => null,
+                'OEM SKF Sweden' => null,
+                'OEM Siemens' => null,
+                'Aftermarket' => 'aftermarket',
+            ],
+            'status' => [
+                PageData::STATUS_PENDING => 'pending',
+                PageData::STATUS_APPROVED => 'approved',
+                PageData::STATUS_CANCELLED => 'cancelled',
+            ],
+            'category' => [
+                'Critical Sparepart' => 'critical_spare',
+                'Consumable' => 'consumable',
+                'Capital Spare' => 'capital_spare',
+                'Insurance Spare' => 'insurance_spare',
+                'Overhaul' => 'overhaul_category',
+                'Reguler' => 'regular_category',
+                'Emergency' => 'emergency_category',
+            ],
+            'stage' => [
+                'Tahap 2' => 'stage_2',
+                'Tahap 1' => 'stage_1',
+                'Fire bricks' => 'fire_bricks',
+                'Castable' => 'castable',
+                'Anchor' => 'anchor',
+            ],
         ];
     }
 }

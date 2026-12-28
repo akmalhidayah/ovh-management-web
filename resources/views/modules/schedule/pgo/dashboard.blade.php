@@ -13,7 +13,7 @@
 
         <aside class="sp-donut-card">
             <h2>{{ __('Persentase Anggaran') }}</h2>
-            <p>{{ __('Disetujui dari total rencana anggaran') }}</p>
+            <p data-sp-percent-source>{{ __('Disetujui dari total rencana anggaran') }}</p>
             <div class="sp-donut" data-sp-donut role="img" aria-label="{{ __('Persentase anggaran disetujui') }}">
                 <span><strong data-sp-stat="approvedPercent">0%</strong><small>{{ __('Realisasi') }}</small></span>
             </div>
@@ -52,6 +52,18 @@
                 </div>
             </header>
             <ul class="sp-bars" data-sp-stages></ul>
+            <div class="sp-executor-summary" aria-label="{{ __('Ringkasan eksekutor PGO dan TS') }}">
+                <div class="sp-executor-card sp-executor-card--pgo">
+                    <span>{{ __('Dikerjakan PGO') }}</span>
+                    <div><strong data-sp-stat="pgoCount">0</strong> <small>Item</small></div>
+                    <small data-sp-stat="pgoApproved">Rp 0</small>
+                </div>
+                <div class="sp-executor-card sp-executor-card--ts">
+                    <span>{{ __('Dikerjakan TS') }}</span>
+                    <div><strong data-sp-stat="tsCount">0</strong> <small>Item</small></div>
+                    <small data-sp-stat="tsApproved">Rp 0</small>
+                </div>
+            </div>
         </section>
     </div>
 

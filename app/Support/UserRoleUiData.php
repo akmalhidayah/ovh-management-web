@@ -29,6 +29,7 @@ class UserRoleUiData
             ],
             'commissioning' => [
                 'role' => 'commissioning',
+                'role_key' => 'commissioning',
                 'role_label' => 'Commissioning',
                 'brand_title' => 'Commissioning',
                 'brand_subtitle' => 'Unit Kerja Overhaul PT. Semen Tonasa',
@@ -38,6 +39,19 @@ class UserRoleUiData
                     ['label' => 'Form', 'route' => 'user.commissioning.forms.create', 'icon' => 'bi-ui-checks-grid'],
                     ['label' => 'Draft', 'route' => 'user.commissioning.drafts.index', 'icon' => 'bi-journal-richtext'],
                     ['label' => 'Riwayat', 'route' => 'user.commissioning.history.index', 'icon' => 'bi-clock-history'],
+                ],
+            ],
+            'rencana_kerja', 'rencana-kerja' => [
+                'role' => 'rencana-kerja',
+                'role_key' => 'rencana_kerja',
+                'role_label' => 'Rencana Kerja',
+                'brand_title' => 'Rencana Kerja',
+                'brand_subtitle' => 'Unit Kerja Overhaul PT. Semen Tonasa',
+                'hero_asset' => 'assets/images/illustrations/hero-qc.svg',
+                'nav' => [
+                    ['label' => 'Dashboard', 'route' => 'user.rencana-kerja.dashboard', 'icon' => 'bi-grid-1x2'],
+                    ['label' => 'Ajuan Saya', 'route' => 'user.rencana-kerja.submissions', 'icon' => 'bi-clipboard2-data'],
+                    ['label' => 'Profil', 'route' => 'user.rencana-kerja.profile', 'icon' => 'bi-person-circle'],
                 ],
             ],
             'pgo' => [
@@ -280,6 +294,11 @@ class UserRoleUiData
     public static function commissioningProfile(): array
     {
         return self::profilePage('commissioning');
+    }
+
+    public static function rencanaKerjaProfile(): array
+    {
+        return self::profilePage('rencana_kerja');
     }
 
     public static function pgoDashboard(): array
@@ -1109,6 +1128,45 @@ class UserRoleUiData
 
     private static function profileStats(string $role, mixed $userId): array
     {
+        if (in_array($role, ['rencana_kerja', 'rencana-kerja'], true)) {
+            if (! $userId) {
+                return self::profileStatsPayload(0, 0, 0, 0);
+            }
+
+            $submitted = 0;
+            $drafts = 0;
+            $approved = 0;
+            $attachments = 0;
+
+            $tables = [
+                ['schedule_barang_requests', \App\Models\ScheduleBarangRequest::class, ['drawing_path']],
+                ['schedule_jasa_requests', \App\Models\ScheduleJasaRequest::class, []],
+                ['schedule_capex_requests', \App\Models\ScheduleCapexRequest::class, ['drawing_path']],
+                ['schedule_fabrikasi_requests', \App\Models\ScheduleFabrikasiRequest::class, ['drawing_path']],
+                ['schedule_pgo_requests', \App\Models\SchedulePgoRequest::class, ['location_photo_path', 'drawing_path']],
+            ];
+
+            foreach ($tables as [$table, $modelClass, $fileCols]) {
+                if (! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+                    continue;
+                }
+                $q = $modelClass::query()->where('created_by', $userId);
+                $submitted += (clone $q)->where('is_draft', false)->count();
+                $drafts += (clone $q)->where('is_draft', true)->count();
+                $approved += (clone $q)->where('is_draft', false)->whereIn('status', ['Lanjut', 'PGO', 'TS', 'BMS'])->count();
+                foreach ($fileCols as $col) {
+                    $attachments += (clone $q)->whereNotNull($col)->where($col, '!=', '')->count();
+                }
+            }
+
+            return [
+                ['label' => 'Total Ajuan Terkirim', 'value' => (string) $submitted, 'icon' => 'bi-send-check', 'accent' => 'primary'],
+                ['label' => 'Draf Ajuan', 'value' => (string) $drafts, 'icon' => 'bi-journal-richtext', 'accent' => 'warning'],
+                ['label' => 'Disetujui / Dialihkan', 'value' => (string) $approved, 'icon' => 'bi-check2-circle', 'accent' => 'success'],
+                ['label' => 'Lampiran Diunggah', 'value' => (string) $attachments, 'icon' => 'bi-file-earmark-arrow-up', 'accent' => 'info'],
+            ];
+        }
+
         if (! in_array($role, ['qc', 'commissioning'], true)) {
             return self::profileStatsPayload(0, 0, 0, 0);
         }
@@ -1215,6 +1273,7 @@ class UserRoleUiData
         return match ($role) {
             'qc' => 'QC Inspector',
             'commissioning' => 'Commissioning Inspector',
+            'rencana_kerja', 'rencana-kerja' => 'PIC Unit Kerja (Rencana Kerja)',
             'pgo' => 'PGO',
             'approval' => 'Approval',
             default => '-',

@@ -32,7 +32,7 @@
                     <label>Area <span aria-hidden="true">*</span><input name="area" type="text" list="sj-area-options" required></label>
                     <label>Functional Location <span aria-hidden="true">*</span><input name="functional_location" type="text" required></label>
                     <label>{{ __('Nama Peralatan') }} <span aria-hidden="true">*</span><input name="equipment_name" type="text" required></label>
-                    <label>{{ __('ID Peralatan') }} <span aria-hidden="true">*</span><input name="equipment_id" type="text" required></label>
+                    <label>{{ __('ID Peralatan') }} <span aria-hidden="true">*</span><input name="equipment_id" type="text" list="sj-equipment-options" autocomplete="off" required></label>
                     <label>{{ __('Unit Kerja') }} <span aria-hidden="true">*</span><input name="unit" type="text" list="sj-unit-options" required></label>
                 </div>
             </section>
@@ -88,7 +88,7 @@
                 </div>
             </details>
             <p class="sj-form-error" data-sj-edit-error role="alert" hidden></p>
-            <aside class="sj-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ __('Perubahan ajuan berlaku selama halaman ini terbuka.') }}</aside>
+            <aside class="sj-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ __('Data ajuan disimpan langsung ke database. Status Lanjut masuk ke Disetujui, PGO/TS/BMS masuk ke Dikerjakan PGO & TS, dan Batal masuk ke Dibatalkan.') }}</aside>
         </div>
 
         <footer class="sj-dialog-foot">
@@ -100,8 +100,13 @@
 </dialog>
 
 <datalist id="sj-unit-options">
-    @foreach (array_unique(array_column($sj['budgets'], 'unit')) as $unit)
+    @foreach ($sj['units'] ?? [] as $unit)
         <option value="{{ $unit }}"></option>
+    @endforeach
+</datalist>
+<datalist id="sj-equipment-options">
+    @foreach ($sj['equipmentCatalog'] ?? [] as $item)
+        <option value="{{ $item['equipment_id'] }}" label="{{ $item['equipment_name'] }}"></option>
     @endforeach
 </datalist>
 <datalist id="sj-area-options"><option value="Finish Mill"></option><option value="Raw Mill"></option><option value="Kiln"></option><option value="Turbin"></option><option value="Bengkel"></option></datalist>

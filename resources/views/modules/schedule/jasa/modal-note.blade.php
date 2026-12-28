@@ -25,6 +25,7 @@
         <section class="sj-manage-list" aria-label="{{ __('Daftar catatan') }}">
             <div class="sj-manage-tools">
                 <label class="sj-search-box"><i class="bi bi-search" aria-hidden="true"></i><input type="search" data-sj-note-search placeholder="{{ __('Cari catatan') }}" aria-label="{{ __('Cari catatan') }}"></label>
+                <button type="button" class="sj-btn sj-btn--light" data-sj-note-excel><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)</button>
                 <button type="button" class="sj-btn sj-btn--danger" data-sj-note-print="pdf"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> {{ __('Simpan PDF') }}</button>
                 <button type="button" class="sj-btn sj-btn--light" data-sj-note-print="print"><i class="bi bi-printer" aria-hidden="true"></i> {{ __('Cetak') }}</button>
             </div>

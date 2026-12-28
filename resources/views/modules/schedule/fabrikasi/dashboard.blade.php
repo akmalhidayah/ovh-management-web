@@ -13,7 +13,7 @@
 
         <aside class="sf-donut-card">
             <h2>{{ __('Persentase Anggaran') }}</h2>
-            <p>{{ __('Disetujui dari total rencana anggaran') }}</p>
+            <p data-sf-percent-source>{{ __('Disetujui dari total rencana anggaran') }}</p>
             <div class="sf-donut" data-sf-donut role="img" aria-label="{{ __('Persentase anggaran disetujui') }}">
                 <span><strong data-sf-stat="approvedPercent">0%</strong><small>{{ __('Realisasi') }}</small></span>
             </div>
@@ -56,6 +56,18 @@
                 </div>
             </header>
             <ul class="sf-bars" data-sf-stages></ul>
+            <div class="sf-executor-summary" aria-label="{{ __('Ringkasan eksekutor BMS dan PKM') }}">
+                <div class="sf-executor-card sf-executor-card--bms">
+                    <span>{{ __('Dikerjakan BMS') }}</span>
+                    <div><strong data-sf-stat="bmsCount">0</strong> <small>Item</small></div>
+                    <small data-sf-stat="bmsApproved">Rp 0</small>
+                </div>
+                <div class="sf-executor-card sf-executor-card--pkm">
+                    <span>{{ __('Dikerjakan PKM') }}</span>
+                    <div><strong data-sf-stat="pkmCount">0</strong> <small>Item</small></div>
+                    <small data-sf-stat="pkmApproved">Rp 0</small>
+                </div>
+            </div>
         </section>
     </div>
 

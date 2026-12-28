@@ -8,6 +8,19 @@ use App\Http\Controllers\Admin\OrganizationSectionController;
 use App\Http\Controllers\Admin\QcSubmissionController as AdminQcSubmissionController;
 use App\Http\Controllers\Admin\RencanaOverhaulController;
 use App\Http\Controllers\Admin\RencanaOverhaulExportController;
+use App\Http\Controllers\Admin\Schedule\Barang\ScheduleBarangController;
+use App\Http\Controllers\Admin\Schedule\Barang\ScheduleBarangExportController;
+use App\Http\Controllers\Admin\Schedule\Capex\ScheduleCapexController;
+use App\Http\Controllers\Admin\Schedule\Capex\ScheduleCapexExportController;
+use App\Http\Controllers\Admin\Schedule\Fabrikasi\ScheduleFabrikasiController;
+use App\Http\Controllers\Admin\Schedule\Fabrikasi\ScheduleFabrikasiExportController;
+use App\Http\Controllers\Admin\Schedule\Jasa\ScheduleJasaController;
+use App\Http\Controllers\Admin\Schedule\Jasa\ScheduleJasaExportController;
+use App\Http\Controllers\Admin\Schedule\NotulensiRapat\ScheduleNotulensiRapatController;
+use App\Http\Controllers\Admin\Schedule\NotulensiRapat\ScheduleNotulensiRapatExportController;
+use App\Http\Controllers\Admin\Schedule\Pgo\SchedulePgoController;
+use App\Http\Controllers\Admin\Schedule\Pgo\SchedulePgoExportController;
+use App\Http\Controllers\Admin\Schedule\ScheduleSubmissionPeriodController;
 use App\Http\Controllers\Admin\TemplateFormCommissioningController;
 use App\Http\Controllers\Admin\TemplateFormQcController;
 use App\Http\Controllers\Admin\UserPanelController;
@@ -42,6 +55,8 @@ use App\Http\Controllers\User\Qc\DraftController as QcDraftController;
 use App\Http\Controllers\User\Qc\FormController as QcFormController;
 use App\Http\Controllers\User\Qc\HistoryController as QcHistoryController;
 use App\Http\Controllers\User\Qc\ProfileController as QcProfileController;
+use App\Http\Controllers\User\RencanaKerja\PortalController as UserRencanaKerjaPortalController;
+use App\Http\Controllers\User\RencanaKerja\ProfileController as UserRencanaKerjaProfileController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -173,7 +188,273 @@ Route::middleware(['auth', 'usertype:admin', 'adminmenu'])->prefix('admin')->nam
         });
     });
     Route::get('/schedule', [AdminDashboardController::class, 'schedule'])->name('schedule');
-    Route::post('/schedule/barang/form-language', InterfaceLanguageController::class)->name('schedule.barang.form-language');
+    Route::prefix('schedule/barang')->name('schedule.barang.')->group(function () {
+        Route::post('/form-language', InterfaceLanguageController::class)->name('form-language');
+        Route::get('/data', [ScheduleBarangController::class, 'data'])
+            ->middleware('throttle:120,1')
+            ->name('data');
+        Route::get('/requests/{barangRequest}/drawing', [ScheduleBarangController::class, 'downloadDrawing'])
+            ->whereNumber('barangRequest')
+            ->middleware('throttle:60,1')
+            ->name('requests.drawing');
+        Route::get('/notes', [ScheduleBarangController::class, 'indexNotes'])
+            ->middleware('throttle:120,1')
+            ->name('notes.index');
+        Route::get('/export/excel', [ScheduleBarangExportController::class, 'excel'])
+            ->middleware('throttle:30,1')
+            ->name('export.excel');
+        Route::get('/export/pdf', [ScheduleBarangExportController::class, 'pdf'])
+            ->middleware('throttle:30,1')
+            ->name('export.pdf');
+
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::post('/requests', [ScheduleBarangController::class, 'storeRequest'])->name('requests.store');
+            Route::match(['put', 'post'], '/requests/{barangRequest}', [ScheduleBarangController::class, 'updateRequest'])
+                ->whereNumber('barangRequest')
+                ->name('requests.update');
+            Route::delete('/requests/{barangRequest}', [ScheduleBarangController::class, 'destroyRequest'])
+                ->whereNumber('barangRequest')
+                ->name('requests.destroy');
+            Route::post('/budgets', [ScheduleBarangController::class, 'storeBudget'])->name('budgets.store');
+            Route::put('/budgets/{budget}', [ScheduleBarangController::class, 'updateBudget'])
+                ->whereNumber('budget')
+                ->name('budgets.update');
+            Route::delete('/budgets/{budget}', [ScheduleBarangController::class, 'destroyBudget'])
+                ->whereNumber('budget')
+                ->name('budgets.destroy');
+            Route::post('/notes', [ScheduleBarangController::class, 'storeNote'])->name('notes.store');
+            Route::put('/notes/{note}', [ScheduleBarangController::class, 'updateNote'])
+                ->whereNumber('note')
+                ->name('notes.update');
+            Route::delete('/notes/{note}', [ScheduleBarangController::class, 'destroyNote'])
+                ->whereNumber('note')
+                ->name('notes.destroy');
+        });
+    });
+    Route::prefix('schedule/jasa')->name('schedule.jasa.')->group(function () {
+        Route::get('/data', [ScheduleJasaController::class, 'data'])
+            ->middleware('throttle:120,1')
+            ->name('data');
+        Route::get('/notes', [ScheduleJasaController::class, 'indexNotes'])
+            ->middleware('throttle:120,1')
+            ->name('notes.index');
+        Route::get('/export/excel', [ScheduleJasaExportController::class, 'excel'])
+            ->middleware('throttle:30,1')
+            ->name('export.excel');
+        Route::get('/export/pdf', [ScheduleJasaExportController::class, 'pdf'])
+            ->middleware('throttle:30,1')
+            ->name('export.pdf');
+
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::post('/requests', [ScheduleJasaController::class, 'storeRequest'])->name('requests.store');
+            Route::match(['put', 'post'], '/requests/{jasaRequest}', [ScheduleJasaController::class, 'updateRequest'])
+                ->whereNumber('jasaRequest')
+                ->name('requests.update');
+            Route::delete('/requests/{jasaRequest}', [ScheduleJasaController::class, 'destroyRequest'])
+                ->whereNumber('jasaRequest')
+                ->name('requests.destroy');
+            Route::post('/budgets', [ScheduleJasaController::class, 'storeBudget'])->name('budgets.store');
+            Route::put('/budgets/{budget}', [ScheduleJasaController::class, 'updateBudget'])
+                ->whereNumber('budget')
+                ->name('budgets.update');
+            Route::delete('/budgets/{budget}', [ScheduleJasaController::class, 'destroyBudget'])
+                ->whereNumber('budget')
+                ->name('budgets.destroy');
+            Route::post('/notes', [ScheduleJasaController::class, 'storeNote'])->name('notes.store');
+            Route::put('/notes/{note}', [ScheduleJasaController::class, 'updateNote'])
+                ->whereNumber('note')
+                ->name('notes.update');
+            Route::delete('/notes/{note}', [ScheduleJasaController::class, 'destroyNote'])
+                ->whereNumber('note')
+                ->name('notes.destroy');
+        });
+    });
+    Route::prefix('schedule/capex')->name('schedule.capex.')->group(function () {
+        Route::get('/data', [ScheduleCapexController::class, 'data'])
+            ->middleware('throttle:120,1')
+            ->name('data');
+        Route::get('/requests/{capexRequest}/drawing', [ScheduleCapexController::class, 'downloadDrawing'])
+            ->whereNumber('capexRequest')
+            ->middleware('throttle:60,1')
+            ->name('requests.drawing');
+        Route::get('/notes', [ScheduleCapexController::class, 'indexNotes'])
+            ->middleware('throttle:120,1')
+            ->name('notes.index');
+        Route::get('/export/excel', [ScheduleCapexExportController::class, 'excel'])
+            ->middleware('throttle:30,1')
+            ->name('export.excel');
+        Route::get('/export/pdf', [ScheduleCapexExportController::class, 'pdf'])
+            ->middleware('throttle:30,1')
+            ->name('export.pdf');
+
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::post('/requests', [ScheduleCapexController::class, 'storeRequest'])->name('requests.store');
+            Route::match(['put', 'post'], '/requests/{capexRequest}', [ScheduleCapexController::class, 'updateRequest'])
+                ->whereNumber('capexRequest')
+                ->name('requests.update');
+            Route::delete('/requests/{capexRequest}', [ScheduleCapexController::class, 'destroyRequest'])
+                ->whereNumber('capexRequest')
+                ->name('requests.destroy');
+            Route::post('/budgets', [ScheduleCapexController::class, 'storeBudget'])->name('budgets.store');
+            Route::put('/budgets/{budget}', [ScheduleCapexController::class, 'updateBudget'])
+                ->whereNumber('budget')
+                ->name('budgets.update');
+            Route::delete('/budgets/{budget}', [ScheduleCapexController::class, 'destroyBudget'])
+                ->whereNumber('budget')
+                ->name('budgets.destroy');
+            Route::post('/notes', [ScheduleCapexController::class, 'storeNote'])->name('notes.store');
+            Route::put('/notes/{note}', [ScheduleCapexController::class, 'updateNote'])
+                ->whereNumber('note')
+                ->name('notes.update');
+            Route::delete('/notes/{note}', [ScheduleCapexController::class, 'destroyNote'])
+                ->whereNumber('note')
+                ->name('notes.destroy');
+        });
+    });
+    Route::prefix('schedule/fabrikasi')->name('schedule.fabrikasi.')->group(function () {
+        Route::get('/data', [ScheduleFabrikasiController::class, 'data'])
+            ->middleware('throttle:120,1')
+            ->name('data');
+        Route::get('/requests/{fabrikasiRequest}/drawing', [ScheduleFabrikasiController::class, 'downloadDrawing'])
+            ->whereNumber('fabrikasiRequest')
+            ->middleware('throttle:60,1')
+            ->name('requests.drawing');
+        Route::get('/notes', [ScheduleFabrikasiController::class, 'indexNotes'])
+            ->middleware('throttle:120,1')
+            ->name('notes.index');
+        Route::get('/export/excel', [ScheduleFabrikasiExportController::class, 'excel'])
+            ->middleware('throttle:30,1')
+            ->name('export.excel');
+        Route::get('/export/pdf', [ScheduleFabrikasiExportController::class, 'pdf'])
+            ->middleware('throttle:30,1')
+            ->name('export.pdf');
+
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::post('/requests', [ScheduleFabrikasiController::class, 'storeRequest'])->name('requests.store');
+            Route::match(['put', 'post'], '/requests/{fabrikasiRequest}', [ScheduleFabrikasiController::class, 'updateRequest'])
+                ->whereNumber('fabrikasiRequest')
+                ->name('requests.update');
+            Route::delete('/requests/{fabrikasiRequest}', [ScheduleFabrikasiController::class, 'destroyRequest'])
+                ->whereNumber('fabrikasiRequest')
+                ->name('requests.destroy');
+            Route::post('/budgets', [ScheduleFabrikasiController::class, 'storeBudget'])->name('budgets.store');
+            Route::put('/budgets/{budget}', [ScheduleFabrikasiController::class, 'updateBudget'])
+                ->whereNumber('budget')
+                ->name('budgets.update');
+            Route::delete('/budgets/{budget}', [ScheduleFabrikasiController::class, 'destroyBudget'])
+                ->whereNumber('budget')
+                ->name('budgets.destroy');
+            Route::post('/notes', [ScheduleFabrikasiController::class, 'storeNote'])->name('notes.store');
+            Route::put('/notes/{note}', [ScheduleFabrikasiController::class, 'updateNote'])
+                ->whereNumber('note')
+                ->name('notes.update');
+            Route::delete('/notes/{note}', [ScheduleFabrikasiController::class, 'destroyNote'])
+                ->whereNumber('note')
+                ->name('notes.destroy');
+        });
+    });
+    Route::prefix('schedule/pgo')->name('schedule.pgo.')->group(function () {
+        Route::get('/data', [SchedulePgoController::class, 'data'])
+            ->middleware('throttle:120,1')
+            ->name('data');
+        Route::get('/requests/{pgoRequest}/location-photo', [SchedulePgoController::class, 'downloadLocationPhoto'])
+            ->whereNumber('pgoRequest')
+            ->middleware('throttle:60,1')
+            ->name('requests.location-photo');
+        Route::get('/requests/{pgoRequest}/drawing', [SchedulePgoController::class, 'downloadDrawing'])
+            ->whereNumber('pgoRequest')
+            ->middleware('throttle:60,1')
+            ->name('requests.drawing');
+        Route::get('/notes', [SchedulePgoController::class, 'indexNotes'])
+            ->middleware('throttle:120,1')
+            ->name('notes.index');
+        Route::get('/export/excel', [SchedulePgoExportController::class, 'excel'])
+            ->middleware('throttle:30,1')
+            ->name('export.excel');
+        Route::get('/export/pdf', [SchedulePgoExportController::class, 'pdf'])
+            ->middleware('throttle:30,1')
+            ->name('export.pdf');
+
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::post('/requests', [SchedulePgoController::class, 'storeRequest'])->name('requests.store');
+            Route::match(['put', 'post'], '/requests/{pgoRequest}', [SchedulePgoController::class, 'updateRequest'])
+                ->whereNumber('pgoRequest')
+                ->name('requests.update');
+            Route::delete('/requests/{pgoRequest}', [SchedulePgoController::class, 'destroyRequest'])
+                ->whereNumber('pgoRequest')
+                ->name('requests.destroy');
+            Route::post('/budgets', [SchedulePgoController::class, 'storeBudget'])->name('budgets.store');
+            Route::put('/budgets/{budget}', [SchedulePgoController::class, 'updateBudget'])
+                ->whereNumber('budget')
+                ->name('budgets.update');
+            Route::delete('/budgets/{budget}', [SchedulePgoController::class, 'destroyBudget'])
+                ->whereNumber('budget')
+                ->name('budgets.destroy');
+            Route::post('/notes', [SchedulePgoController::class, 'storeNote'])->name('notes.store');
+            Route::put('/notes/{note}', [SchedulePgoController::class, 'updateNote'])
+                ->whereNumber('note')
+                ->name('notes.update');
+            Route::delete('/notes/{note}', [SchedulePgoController::class, 'destroyNote'])
+                ->whereNumber('note')
+                ->name('notes.destroy');
+        });
+    });
+    Route::prefix('schedule/notulensi-rapat')->name('schedule.notulensi-rapat.')->group(function () {
+        Route::get('/data', [ScheduleNotulensiRapatController::class, 'data'])
+            ->middleware('throttle:120,1')
+            ->name('data');
+        Route::get('/meetings/{meeting}/attachments/{slot}', [ScheduleNotulensiRapatController::class, 'downloadAttachment'])
+            ->whereNumber('meeting')
+            ->whereIn('slot', ['foto1', 'foto2', 'daftar_hadir'])
+            ->middleware('throttle:60,1')
+            ->name('meetings.attachment');
+        Route::get('/meetings/{meeting}/pdf', [ScheduleNotulensiRapatExportController::class, 'momPdf'])
+            ->whereNumber('meeting')
+            ->middleware('throttle:30,1')
+            ->name('meetings.pdf');
+        Route::get('/tors/{tor}/pdf', [ScheduleNotulensiRapatExportController::class, 'torPdf'])
+            ->whereNumber('tor')
+            ->middleware('throttle:30,1')
+            ->name('tors.pdf');
+        Route::get('/tors/{tor}/comments', [ScheduleNotulensiRapatController::class, 'indexTorComments'])
+            ->whereNumber('tor')
+            ->middleware('throttle:120,1')
+            ->name('tors.comments.index');
+
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::post('/meetings', [ScheduleNotulensiRapatController::class, 'storeMeeting'])->name('meetings.store');
+            Route::match(['put', 'post'], '/meetings/{meeting}', [ScheduleNotulensiRapatController::class, 'updateMeeting'])
+                ->whereNumber('meeting')
+                ->name('meetings.update');
+            Route::delete('/meetings/{meeting}', [ScheduleNotulensiRapatController::class, 'destroyMeeting'])
+                ->whereNumber('meeting')
+                ->name('meetings.destroy');
+            Route::post('/tors', [ScheduleNotulensiRapatController::class, 'storeTor'])->name('tors.store');
+            Route::put('/tors/{tor}', [ScheduleNotulensiRapatController::class, 'updateTor'])
+                ->whereNumber('tor')
+                ->name('tors.update');
+            Route::delete('/tors/{tor}', [ScheduleNotulensiRapatController::class, 'destroyTor'])
+                ->whereNumber('tor')
+                ->name('tors.destroy');
+            Route::post('/tors/{tor}/comments', [ScheduleNotulensiRapatController::class, 'storeTorComment'])
+                ->whereNumber('tor')
+                ->name('tors.comments.store');
+            Route::put('/tor-comments/{comment}', [ScheduleNotulensiRapatController::class, 'updateTorComment'])
+                ->whereNumber('comment')
+                ->name('tor-comments.update');
+            Route::delete('/tor-comments/{comment}', [ScheduleNotulensiRapatController::class, 'destroyTorComment'])
+                ->whereNumber('comment')
+                ->name('tor-comments.destroy');
+        });
+    });
+    Route::prefix('schedule/submission-periods')->name('schedule.submission-periods.')->group(function () {
+        Route::get('/', [ScheduleSubmissionPeriodController::class, 'index'])
+            ->middleware('throttle:120,1')
+            ->name('index');
+        Route::put('/', [ScheduleSubmissionPeriodController::class, 'update'])
+            ->middleware('throttle:60,1')
+            ->name('update');
+    });
     Route::get('/commissioning', [AdminDashboardController::class, 'commissioning'])->name('commissioning');
     Route::get('/commissioning/submissions/{submission}/pdf', [CommissioningFormController::class, 'pdf'])->name('commissioning.submissions.pdf')->missing($missingAdminCommissioningSubmission);
     Route::post('/commissioning/submissions/{submission}/approval-link', [CommissioningFormController::class, 'approvalLink'])->name('commissioning.submissions.approval-link')->missing($missingAdminCommissioningSubmission);
@@ -332,6 +613,40 @@ Route::prefix('user')->name('user.')->middleware(['auth', 'usertype:user'])->gro
         Route::get('/documents', [ApprovalDocumentController::class, 'index'])->name('documents.index');
         Route::get('/profile', [ApprovalProfileController::class, 'show'])->name('profile');
         Route::patch('/profile', [ApprovalProfileController::class, 'update'])->name('profile.update');
+    });
+
+    Route::prefix('rencana-kerja')->name('rencana-kerja.')->middleware('role:rencana_kerja')->group(function () {
+        Route::get('/', fn () => redirect()->route('user.rencana-kerja.dashboard'));
+        Route::get('/dashboard', [UserRencanaKerjaPortalController::class, 'dashboard'])->name('dashboard');
+        Route::get('/ajuan-saya', [UserRencanaKerjaPortalController::class, 'submissions'])->name('submissions');
+        Route::get('/data', [UserRencanaKerjaPortalController::class, 'data'])
+            ->middleware('throttle:120,1')
+            ->name('data');
+        Route::get('/requests/{module}/{id}/attachments/{type}', [UserRencanaKerjaPortalController::class, 'attachment'])
+            ->whereIn('module', ['barang', 'jasa', 'capex', 'fabrikasi', 'pgo'])
+            ->whereNumber('id')
+            ->whereIn('type', ['drawing', 'location_photo'])
+            ->middleware('throttle:60,1')
+            ->name('requests.attachment');
+
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::post('/requests/{module}', [UserRencanaKerjaPortalController::class, 'store'])
+                ->whereIn('module', ['barang', 'jasa', 'capex', 'fabrikasi', 'pgo'])
+                ->name('requests.store');
+            Route::match(['put', 'post'], '/requests/{module}/{id}', [UserRencanaKerjaPortalController::class, 'update'])
+                ->whereIn('module', ['barang', 'jasa', 'capex', 'fabrikasi', 'pgo'])
+                ->whereNumber('id')
+                ->name('requests.update');
+            Route::delete('/requests/{module}/{id}', [UserRencanaKerjaPortalController::class, 'destroy'])
+                ->whereIn('module', ['barang', 'jasa', 'capex', 'fabrikasi', 'pgo'])
+                ->whereNumber('id')
+                ->name('requests.destroy');
+        });
+
+        Route::post('/notifications/read-all', [UserNotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::get('/profile', [UserRencanaKerjaProfileController::class, 'show'])->name('profile');
+        Route::patch('/profile', [UserRencanaKerjaProfileController::class, 'update'])->name('profile.update');
+        Route::patch('/profile/password', [UserRencanaKerjaProfileController::class, 'updatePassword'])->name('profile.password.update');
     });
 
     Route::redirect('/dashboard', '/user/qc/dashboard');

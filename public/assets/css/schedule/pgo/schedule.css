@@ -524,6 +524,34 @@ body:has(.sp-dialog[open]) { overflow: hidden; }
 }
 
 .sp-print-sheet { display: none; }
+.sp-executor-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem;
+    margin-top: .85rem;
+    padding-top: .75rem;
+    border-top: 1px solid #e4ecf5;
+}
+.sp-executor-card {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    padding: .58rem .75rem;
+    border-radius: .65rem;
+    border: 1px solid #dce6f2;
+    background: #f7faff;
+}
+.sp-executor-card--pgo { border-left: 3px solid #12686e; }
+.sp-executor-card--ts { border-left: 3px solid #1e4b86; }
+.sp-executor-card > span { font-size: .74rem; color: #52657c; font-weight: 600; }
+.sp-executor-card strong { font-size: 1.05rem; color: #102343; }
+.sp-executor-card small { color: #5b6e84; font-size: .75rem; }
+.sp-total--ts { background: #edf3fb; border-color: #c7daf3; color: #193b6b; }
+.sp-span-full { grid-column: 1 / -1; }
+.sp-scope-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.sp-scope-lock { color: #9a5b13; font-weight: 600; font-size: .74rem; }
+.sp-edit-form textarea[readonly] { background: #f2f5f9; color: #465970; cursor: not-allowed; }
+.sp-file-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: .25rem; }
 @media print {
     body.sp-printing > :not(.sp-print-sheet) { display: none !important; }
     body.sp-printing { display: block; overflow: visible !important; }

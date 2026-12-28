@@ -106,6 +106,7 @@ class AccessModeController extends Controller
         return match ($role) {
             'qc' => 'User Quality Control',
             'commissioning' => 'User Commissioning',
+            'rencana_kerja' => 'User Rencana Kerja',
             'pgo' => 'User PGO',
             'approval' => 'User Approval',
             default => 'User',
@@ -117,6 +118,7 @@ class AccessModeController extends Controller
         return match ($role) {
             'qc' => 'Buat form QC, lihat draft QC, dan riwayat QC.',
             'commissioning' => 'Buat form Commissioning, lihat draft, dan riwayat Commissioning.',
+            'rencana_kerja' => 'Input ajuan Rencana Kerja unit kerja (Barang, Jasa, Capex, Fabrikasi, PGO & TS) dan pantau status evaluasi.',
             'pgo' => 'Buka dashboard, tugas, monitoring, dan dokumen PGO.',
             default => 'Buka dashboard dan pekerjaan sesuai role user.',
         };

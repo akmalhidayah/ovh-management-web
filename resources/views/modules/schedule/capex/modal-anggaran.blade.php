@@ -35,6 +35,7 @@
                         </select>
                     </label>
                     <label class="sc-search-box"><i class="bi bi-search" aria-hidden="true"></i><input type="search" data-sc-budget-search placeholder="{{ __('Cari unit kerja') }}" aria-label="{{ __('Cari anggaran unit kerja') }}"></label>
+                    <button type="button" class="sc-btn sc-btn--light" data-sc-budget-excel><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Excel (.xlsx)</button>
                     <button type="button" class="sc-btn sc-btn--danger" data-sc-budget-print="pdf"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> {{ __('Simpan PDF') }}</button>
                     <button type="button" class="sc-btn sc-btn--light" data-sc-budget-print="print"><i class="bi bi-printer" aria-hidden="true"></i> {{ __('Cetak') }}</button>
                 </div>
@@ -49,6 +50,6 @@
                 <div class="sc-table-foot"><span data-sc-budget-summary aria-live="polite"></span><nav class="sc-pager" data-sc-budget-pager aria-label="{{ __('Halaman kelola anggaran') }}"></nav></div>
             </section>
         </div>
-        <aside class="sc-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ __('Satu rencana anggaran per unit kerja, pabrik, dan tahun. Perubahan berlaku selama halaman ini terbuka.') }}</aside>
+        <aside class="sc-info"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ __('Satu rencana anggaran per unit kerja, pabrik, dan tahun. Perubahan disimpan langsung ke database.') }}</aside>
     </div>
 </dialog>

@@ -520,3 +520,202 @@ body:has(.sn-dialog[open]) { overflow: hidden; }
     .sn-print-sheet .sn-mom-page { box-shadow: none; max-width: none; min-height: 0; page-break-after: always; break-after: page; padding: .4rem 0 1.4rem; }
     .sn-print-sheet .sn-mom-page:last-child { page-break-after: auto; break-after: auto; }
 }
+
+/* Tahap 6: Full-stack Persiapan, Overhaul, & TOR additions */
+.sn-tabs { flex-wrap: wrap; }
+.sn-toast {
+    padding: .62rem .9rem;
+    border-radius: .55rem;
+    border: 1px solid #b5dfd7;
+    background: #e9f7f4;
+    color: #0e5f58;
+    font-size: .78rem;
+    font-weight: 640;
+}
+.sn-toast--error {
+    border-color: #f3c4c7;
+    background: #fdecec;
+    color: #9e2329;
+}
+
+.sn-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: .18rem .58rem;
+    border-radius: 999px;
+    font-size: .66rem;
+    font-weight: 720;
+    white-space: nowrap;
+}
+.sn-status-pill--final { background: #e3f6eb; color: #166534; }
+.sn-status-pill--draft { background: #fef3c7; color: #92400e; }
+.sn-status-pill--open { background: #e0ecff; color: #1d4ed8; }
+.sn-status-pill--progress { background: #fef3c7; color: #b45309; }
+.sn-status-pill--done { background: #e3f6eb; color: #15803d; }
+
+.sn-comment-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .38rem;
+    padding: .28rem .68rem;
+    border: 1px solid #cddae6;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--sn-navy);
+    font-size: .71rem;
+    font-weight: 660;
+    white-space: nowrap;
+}
+.sn-comment-btn:hover { background: var(--sn-soft); }
+.sn-comment-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 .32rem;
+    border-radius: 999px;
+    background: var(--sn-teal);
+    color: #fff;
+    font-size: .64rem;
+    font-weight: 760;
+}
+
+.sn-attach-hint { font-size: .68rem; color: var(--sn-muted); font-weight: 600; }
+.sn-attach-slot {
+    display: grid;
+    gap: .35rem;
+    padding: .55rem;
+    border: 1px solid #d4e0eb;
+    border-radius: .45rem;
+    background: #f8fbfd;
+}
+.sn-attach-thumb {
+    display: grid;
+    place-items: center;
+    height: 6.2rem;
+    border: 1px solid #d4e0eb;
+    border-radius: .35rem;
+    background: #fff;
+    overflow: hidden;
+}
+.sn-attach-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sn-attach-meta { display: flex; align-items: center; justify-content: space-between; gap: .35rem; }
+.sn-link-btn--danger { color: #b91c1c; font-size: .68rem; }
+
+.sn-tor-field { display: grid; gap: .25rem; margin: 0; font-size: .74rem; font-weight: 700; color: var(--sn-navy); }
+.sn-tor-field input, .sn-tor-field textarea, .sn-tor-field select { width: 100%; font-weight: 450; }
+.sn-tor-sign-section { display: grid; gap: .65rem; padding-top: .35rem; border-top: 1px solid #dbe5ef; }
+.sn-tor-sign-section h3 { margin: 0; font-size: .8rem; font-weight: 760; color: var(--sn-navy); }
+.sn-sign-fieldset {
+    display: grid;
+    gap: .45rem;
+    margin: 0;
+    padding: .65rem .75rem;
+    border: 1px solid #d4e0eb;
+    border-radius: .45rem;
+    background: #f8fbfd;
+}
+.sn-sign-fieldset legend { padding: 0 .35rem; font-size: .72rem; font-weight: 760; color: var(--sn-navy); }
+.sn-edit-table--rundown { min-width: 34rem; }
+.sn-edit-table--rundown input { width: 100%; min-height: 1.95rem; font-size: .72rem; }
+
+/* TOR Preview Styles */
+.sn-tor-preview-head {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr 7rem;
+    align-items: center;
+    gap: .65rem;
+    padding-bottom: .5rem;
+    border-bottom: 2px solid var(--sn-navy);
+    margin-bottom: .7rem;
+}
+.sn-tor-preview-head img { max-height: 2.8rem; max-width: 100%; object-fit: contain; }
+.sn-tor-preview-center { text-align: center; }
+.sn-tor-preview-center small { display: block; font-size: .64rem; font-weight: 700; color: var(--sn-muted); text-transform: uppercase; }
+.sn-tor-preview-center strong { display: block; font-size: 1rem; color: var(--sn-navy); letter-spacing: .03em; }
+.sn-tor-preview-banner {
+    padding: .45rem .75rem;
+    margin-bottom: .75rem;
+    background: var(--sn-navy);
+    color: #fff;
+    font-weight: 760;
+    text-transform: uppercase;
+    font-size: .8rem;
+}
+.sn-tor-preview-sec { margin-bottom: .7rem; }
+.sn-tor-preview-sec h4 {
+    margin: 0 0 .25rem;
+    padding-bottom: .15rem;
+    border-bottom: 1px solid #cbd5e1;
+    font-size: .78rem;
+    font-weight: 760;
+    color: var(--sn-navy);
+}
+.sn-tor-sign-grid {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: .45rem;
+}
+.sn-tor-sign-grid td {
+    width: 50%;
+    border: 1px solid #6b7280;
+    padding: .5rem .75rem;
+    text-align: center;
+    vertical-align: top;
+}
+.sn-tor-sign-gap { height: 3.4rem; }
+
+/* TOR Comments Modal */
+.sn-dialog--comments { width: min(46rem, calc(100% - 2rem)); }
+.sn-comments-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 1rem 1.15rem;
+    display: grid;
+    gap: 1rem;
+    background: #f6f9fc;
+}
+.sn-comment-form {
+    display: grid;
+    gap: .65rem;
+    padding: .85rem;
+    border: 1px solid var(--sn-border);
+    border-radius: .6rem;
+    background: #fff;
+}
+.sn-comment-form-grid {
+    display: grid;
+    grid-template-columns: 10rem 1fr 10rem;
+    gap: .6rem;
+}
+.sn-comment-label-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.sn-comment-label-row small { color: var(--sn-muted); font-weight: 600; font-size: .68rem; }
+.sn-comment-form-actions { display: flex; justify-content: flex-end; gap: .45rem; }
+.sn-comment-list-wrap { display: grid; gap: .55rem; }
+.sn-comment-list { display: grid; gap: .55rem; }
+.sn-comment-card {
+    padding: .75rem .85rem;
+    border: 1px solid var(--sn-border);
+    border-radius: .55rem;
+    background: #fff;
+    display: grid;
+    gap: .4rem;
+}
+.sn-comment-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .45rem;
+}
+.sn-comment-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; font-size: .72rem; }
+.sn-comment-meta strong { color: var(--sn-navy); }
+.sn-comment-meta time { color: var(--sn-muted); }
+.sn-comment-body { margin: 0; font-size: .76rem; color: var(--sn-ink); white-space: pre-line; }
+.sn-comment-actions { display: flex; gap: .35rem; }
+
+@media (max-width: 720px) {
+    .sn-comment-form-grid { grid-template-columns: minmax(0, 1fr); }
+    .sn-tor-preview-head { grid-template-columns: minmax(0, 1fr); text-align: center; justify-items: center; }
+}

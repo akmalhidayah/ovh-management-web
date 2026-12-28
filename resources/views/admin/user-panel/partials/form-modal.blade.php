@@ -78,6 +78,25 @@
                             </select>
                             <div class="form-text">Untuk akun user yang perlu akses role user lain atau ikut pantau dari panel admin.</div>
                         </div>
+                        <div class="col-12" data-userpanel-schedule-access-group>
+                            <input type="hidden" name="can_submit_schedule" value="0">
+                            <div class="form-check form-switch p-3 border rounded-3 bg-light">
+                                <input class="form-check-input ms-0 me-2"
+                                       type="checkbox"
+                                       role="switch"
+                                       id="{{ $modalId }}CanSubmitSchedule"
+                                       name="can_submit_schedule"
+                                       value="1"
+                                       data-userpanel-schedule-checkbox
+                                       @checked(old('can_submit_schedule'))>
+                                <label class="form-check-label fw-bold" for="{{ $modalId }}CanSubmitSchedule">
+                                    Akses Pengajuan Rencana Kerja
+                                </label>
+                                <div class="form-text mt-1 mb-0">
+                                    Aktifkan agar user unit kerja dapat mengakses portal pengajuan Rencana Kerja (Barang, Jasa, Capex, Fabrikasi, PGO &amp; TS) di samping role utamanya.
+                                </div>
+                            </div>
+                        </div>
                         <div class="col-12" data-userpanel-area-group>
                             <label class="form-label">Area Terkait</label>
                             <div class="area-picker" data-area-picker>
