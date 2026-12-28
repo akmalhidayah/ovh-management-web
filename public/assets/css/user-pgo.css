@@ -1,0 +1,271 @@
+/* ==========================================================================
+   Portal Operasional User — PGO & TS
+   Selaras penuh dengan bahasa visual Quality Control & Commissioning
+   ========================================================================== */
+
+.pgo-workspace {
+    display: grid;
+    gap: 1rem;
+}
+
+.pgo-list-panel {
+    padding: 1.2rem 1.25rem;
+    border: 1px solid #dbe3ec;
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow: var(--inspector-shadow);
+}
+
+.pgo-list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .85rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.pgo-list-toolbar h1,
+.pgo-list-toolbar h2 {
+    margin: .15rem 0 0;
+    color: #142133;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0;
+}
+
+.pgo-list-toolbar p {
+    margin: .22rem 0 0;
+    color: #64748b;
+    font-size: .86rem;
+    line-height: 1.45;
+}
+
+.pgo-toolbar-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+.pgo-count-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .38rem .72rem;
+    border-radius: 999px;
+    background: #eef4f8;
+    color: #1f5f8b;
+    font-size: .78rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.pgo-filter-bar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(220px, 1.4fr);
+    align-items: end;
+    gap: .7rem;
+    margin: 0 -1.25rem 1rem;
+    padding: .9rem 1.25rem;
+    border-top: 1px solid #eef2f7;
+    border-bottom: 1px solid #eef2f7;
+    background: #fafbfd;
+}
+
+.pgo-filter-bar--docs {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
+
+.pgo-filter-field {
+    display: grid;
+    gap: .3rem;
+    margin: 0;
+    color: #475569;
+    font-size: .76rem;
+    font-weight: 750;
+}
+
+.pgo-filter-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+}
+
+.pgo-table-wrap {
+    overflow-x: auto;
+}
+
+.pgo-table {
+    margin-bottom: 0;
+}
+
+.pgo-table thead th {
+    padding: .78rem .75rem;
+    background: #f8fafc;
+    color: #475569;
+    font-size: .74rem;
+    font-weight: 750;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-top: 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.pgo-table tbody td {
+    padding: .88rem .75rem;
+    border-bottom: 1px solid #edf1f6;
+    vertical-align: middle;
+    font-size: .86rem;
+    color: #1e293b;
+}
+
+.pgo-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.pgo-main-text {
+    display: block;
+    color: #142133;
+    font-size: .9rem;
+    font-weight: 750;
+    line-height: 1.35;
+}
+
+.pgo-sub-text {
+    display: block;
+    margin-top: .14rem;
+    color: #64748b;
+    font-size: .77rem;
+    line-height: 1.35;
+}
+
+.pgo-exec-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .22rem .58rem;
+    border-radius: 999px;
+    font-size: .73rem;
+    font-weight: 800;
+    letter-spacing: .02em;
+}
+
+.pgo-exec-pill.is-pgo {
+    background: #e8f2f7;
+    color: #1f5f8b;
+}
+
+.pgo-exec-pill.is-ts {
+    background: #faeef0;
+    color: #8f2231;
+}
+
+.pgo-stage-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: .22rem .56rem;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: #334155;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.pgo-empty-state {
+    padding: 2.4rem 1rem;
+    text-align: center;
+    color: #64748b;
+}
+
+.pgo-empty-icon {
+    width: 46px;
+    height: 46px;
+    margin: 0 auto .65rem;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 1.25rem;
+}
+
+.pgo-empty-state p {
+    margin: 0;
+    color: #334155;
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.pgo-empty-state small {
+    display: block;
+    margin-top: .22rem;
+    color: #64748b;
+    font-size: .8rem;
+}
+
+.pgo-mobile-list {
+    display: grid;
+    gap: .65rem;
+}
+
+.pgo-mobile-item {
+    padding: .85rem .95rem;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #1f5f8b;
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.pgo-mobile-item-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .65rem;
+    margin-bottom: .45rem;
+}
+
+.pgo-mobile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem .85rem;
+    color: #64748b;
+    font-size: .77rem;
+}
+
+.pgo-mobile-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+}
+
+@media (max-width: 1199.98px) {
+    .pgo-filter-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pgo-filter-bar--docs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767.98px) {
+    .pgo-list-panel {
+        padding: .95rem;
+    }
+    .pgo-filter-bar,
+    .pgo-filter-bar--docs {
+        grid-template-columns: 1fr;
+        margin: 0 -.95rem .85rem;
+        padding: .8rem .95rem;
+    }
+    .pgo-workspace .inspection-action-strip {
+        display: flex !important;
+        width: 100%;
+    }
+    .pgo-workspace .inspection-action-strip .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        font-size: .78rem;
+    }
+}

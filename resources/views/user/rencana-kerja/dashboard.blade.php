@@ -16,12 +16,14 @@
     <div class="inspection-workspace urk-root" data-urk-root data-view-mode="{{ $viewMode }}">
         <section class="inspection-command-bar">
             <div class="inspection-command-copy">
-                <span class="inspection-overline">{{ __('Portal Unit Kerja PT Semen Tonasa') }}</span>
+                <span class="inspection-overline">{{ __('Unit Kerja Overhaul PT. Semen Tonasa') }}</span>
                 <h1>{{ $viewMode === 'submissions' ? __('Ajuan Rencana Kerja Saya') : __('Dashboard Rencana Kerja') }}</h1>
-                <p>{{ __('Susun usulan kebutuhan Overhaul unit kerja Anda (Barang, Jasa, Capex, Fabrikasi, serta PGO & TS) dan pantau hasil evaluasi Tim Overhaul secara transparan.') }}</p>
+                <p>{{ $viewMode === 'submissions'
+                    ? __('Kelola draf dan usulan Rencana Kerja Overhaul unit kerja Anda, unggah lampiran teknis, serta pantau status evaluasi Tim Overhaul.')
+                    : __('Ringkasan pengajuan kebutuhan Overhaul unit kerja Anda (Barang, Jasa, Capex, Fabrikasi, serta PGO & TS) beserta status periode pengajuan.') }}</p>
             </div>
 
-            <div class="inspection-action-strip flex-wrap">
+            <div class="inspection-action-strip">
                 <button type="button"
                         class="btn btn-primary"
                         data-urk-open-create
@@ -29,7 +31,13 @@
                     <i class="bi bi-plus-circle"></i>
                     <span data-urk-create-label>{{ __('Buat Ajuan Baru') }}</span>
                 </button>
-                <button type="button" class="btn btn-outline-secondary" data-urk-refresh>
+                @if ($viewMode === 'dashboard')
+                    <a href="{{ route('user.rencana-kerja.submissions') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-clipboard2-data"></i>
+                        <span>{{ __('Ajuan Saya') }}</span>
+                    </a>
+                @endif
+                <button type="button" class="btn btn-outline-secondary" data-urk-refresh title="{{ __('Muat ulang data') }}">
                     <i class="bi bi-arrow-clockwise"></i>
                     <span>{{ __('Segarkan') }}</span>
                 </button>
@@ -50,35 +58,70 @@
                 <div>
                     <p>{{ __('Draf Tersimpan') }}</p>
                     <strong data-urk-kpi="draft">{{ $overall['draft_count'] ?? 0 }}</strong>
-                    <small class="inspection-kpi-meta">{{ __('Belum dikirim ke Tim OVH') }}</small>
+                    <small class="inspection-kpi-meta">{{ __('Belum dikirim') }}</small>
                 </div>
             </article>
-            <article class="inspection-kpi-card accent-secondary">
+            <article class="inspection-kpi-card accent-info">
                 <span class="inspection-kpi-icon"><i class="bi bi-hourglass-split"></i></span>
                 <div>
                     <p>{{ __('Menunggu Evaluasi') }}</p>
                     <strong data-urk-kpi="pending">{{ $overall['pending_count'] ?? 0 }}</strong>
-                    <small class="inspection-kpi-meta">{{ __('Sedang direview Tim OVH') }}</small>
+                    <small class="inspection-kpi-meta">{{ __('Direview Tim OVH') }}</small>
                 </div>
             </article>
             <article class="inspection-kpi-card accent-success">
                 <span class="inspection-kpi-icon"><i class="bi bi-check2-circle"></i></span>
                 <div>
-                    <p>{{ __('Hasil Evaluasi') }}</p>
-                    <strong data-urk-kpi="evaluated">{{ ($overall['approved_count'] ?? 0).' Disetujui' }}</strong>
-                    <small class="inspection-kpi-meta" data-urk-kpi="evaluatedMeta">{{ ($overall['cancelled_count'] ?? 0).' Dibatalkan · Rp '.number_format((float) ($overall['approved_total'] ?? 0), 0, ',', '.') }}</small>
+                    <p>{{ __('Disetujui / Dialihkan') }}</p>
+                    <strong data-urk-kpi="approved">{{ $overall['approved_count'] ?? 0 }}</strong>
+                    <small class="inspection-kpi-meta" data-urk-kpi="approvedTotal">Rp {{ number_format((float) ($overall['approved_total'] ?? 0), 0, ',', '.') }}</small>
+                </div>
+            </article>
+            <article class="inspection-kpi-card accent-danger">
+                <span class="inspection-kpi-icon"><i class="bi bi-x-circle"></i></span>
+                <div>
+                    <p>{{ __('Dibatalkan') }}</p>
+                    <strong data-urk-kpi="cancelled">{{ $overall['cancelled_count'] ?? 0 }}</strong>
+                    <small class="inspection-kpi-meta">{{ __('Tidak dilanjutkan') }}</small>
                 </div>
             </article>
         </section>
 
+        @if ($viewMode === 'dashboard')
+            <section class="urk-module-overview-grid" aria-label="{{ __('Status Kategori Rencana Kerja') }}">
+                @foreach (($portalData['modules'] ?? []) as $modKey => $modLabel)
+                    @php
+                        $modPeriod = $portalData['periodStatus'][$modKey] ?? [];
+                        $modOpen = (bool) ($modPeriod['effective_open'] ?? false);
+                        $modSummary = $portalData['summaryByModule'][$modKey] ?? [];
+                    @endphp
+                    <button type="button"
+                            class="urk-module-card {{ $modKey === $activeModule ? 'is-active' : '' }}"
+                            data-urk-mod-card="{{ $modKey }}">
+                        <div class="urk-module-card-top">
+                            <span class="urk-module-card-title">{{ $modLabel }}</span>
+                            <span class="urk-period-chip {{ $modOpen ? 'is-open' : 'is-closed' }}" data-urk-card-period="{{ $modKey }}">
+                                <i class="bi {{ $modOpen ? 'bi-unlock-fill' : 'bi-lock-fill' }}"></i>
+                                <span>{{ $modOpen ? __('Dibuka') : __('Ditutup') }}</span>
+                            </span>
+                        </div>
+                        <div class="urk-module-card-metrics">
+                            <strong data-urk-card-count="{{ $modKey }}">{{ ($modSummary['total'] ?? 0).' Ajuan' }}</strong>
+                            <small data-urk-card-amount="{{ $modKey }}">Rp {{ number_format((float) ($modSummary['requested_total'] ?? 0), 0, ',', '.') }}</small>
+                        </div>
+                    </button>
+                @endforeach
+            </section>
+        @endif
+
         <section class="urk-period-banner {{ ($activePeriod['effective_open'] ?? false) ? 'is-open' : 'is-closed' }}" data-urk-period-banner>
-            <div class="d-flex align-items-start gap-3">
+            <div class="d-flex align-items-center gap-3">
                 <span class="urk-period-icon" data-urk-period-icon>
                     <i class="bi {{ ($activePeriod['effective_open'] ?? false) ? 'bi-unlock-fill' : 'bi-lock-fill' }}"></i>
                 </span>
-                <div>
+                <div class="min-w-0">
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <strong data-urk-period-title>{{ $activePeriod['message'] ?? '' }}</strong>
+                        <strong class="small" data-urk-period-title>{{ $activePeriod['message'] ?? '' }}</strong>
                         <span class="badge rounded-pill {{ ($activePeriod['effective_open'] ?? false) ? 'text-bg-success' : 'text-bg-danger' }}" data-urk-period-badge>
                             {{ ($activePeriod['effective_open'] ?? false) ? __('Periode Dibuka') : __('Periode Ditutup') }}
                         </span>
@@ -90,7 +133,14 @@
             </div>
         </section>
 
-        <section class="inspection-panel urk-main-panel">
+        <section class="inspection-panel urk-main-panel" id="urkListSection">
+            <div class="urk-panel-toolbar">
+                <div>
+                    <span class="inspection-overline">{{ __('Daftar Usulan Unit Kerja') }}</span>
+                    <h2>{{ __('Rincian Ajuan & Status Evaluasi') }}</h2>
+                </div>
+            </div>
+
             <div class="urk-module-tabs" role="tablist" aria-label="{{ __('Kategori Rencana Kerja') }}">
                 @foreach (($portalData['modules'] ?? []) as $modKey => $modLabel)
                     @php
@@ -151,10 +201,10 @@
                 </table>
             </div>
 
-            <div class="urk-empty text-center py-5 text-muted" data-urk-empty hidden>
-                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                <p class="mb-1 fw-semibold">{{ __('Belum ada ajuan pada kategori dan filter ini.') }}</p>
-                <small>{{ __('Klik tombol "Buat Ajuan Baru" saat periode dibuka untuk mulai menambahkan usulan unit kerja Anda.') }}</small>
+            <div class="urk-empty" data-urk-empty hidden>
+                <span class="urk-empty-icon"><i class="bi bi-inbox"></i></span>
+                <p class="mb-1 fw-bold text-dark">{{ __('Belum ada ajuan pada kategori dan filter ini.') }}</p>
+                <small>{{ __('Klik tombol "Buat Ajuan" saat periode dibuka untuk menambahkan usulan unit kerja Anda.') }}</small>
             </div>
         </section>
 
@@ -174,9 +224,9 @@
     {{-- Modal Form Input / Edit Ajuan --}}
     <div class="modal fade" id="urkFormModal" tabindex="-1" aria-labelledby="urkFormModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
-            <div class="modal-content">
+            <div class="modal-content urk-modal-content">
                 <form data-urk-form enctype="multipart/form-data">
-                    <div class="modal-header">
+                    <div class="modal-header urk-modal-header">
                         <div>
                             <h5 class="modal-title fw-bold mb-0" id="urkFormModalLabel" data-urk-modal-title>{{ __('Buat Ajuan Rencana Kerja') }}</h5>
                             <small class="text-muted" data-urk-modal-subtitle>{{ __('Lengkapi data usulan unit kerja. Kolom bertanda (*) wajib diisi saat mengirim ajuan.') }}</small>
@@ -525,8 +575,8 @@
     {{-- Modal Detail & Hasil Evaluasi (Read-Only) --}}
     <div class="modal fade" id="urkDetailModal" tabindex="-1" aria-labelledby="urkDetailModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-            <div class="modal-content">
-                <div class="modal-header">
+            <div class="modal-content urk-modal-content">
+                <div class="modal-header urk-modal-header">
                     <div>
                         <h5 class="modal-title fw-bold mb-0" id="urkDetailModalLabel" data-urk-detail-title>{{ __('Rincian Ajuan & Status Evaluasi') }}</h5>
                         <small class="text-muted" data-urk-detail-subtitle></small>

@@ -125,8 +125,28 @@
         setKpi('requestedTotal', formatRupiah(ov.requested_total ?? 0));
         setKpi('draft', String(ov.draft_count ?? 0));
         setKpi('pending', String(ov.pending_count ?? 0));
-        setKpi('evaluated', `${ov.approved_count ?? 0} Disetujui`);
-        setKpi('evaluatedMeta', `${ov.cancelled_count ?? 0} Dibatalkan · ${formatRupiah(ov.approved_total ?? 0)}`);
+        setKpi('approved', String(ov.approved_count ?? 0));
+        setKpi('approvedTotal', formatRupiah(ov.approved_total ?? 0));
+        setKpi('cancelled', String(ov.cancelled_count ?? 0));
+
+        qa('[data-urk-mod-card]').forEach((cardBtn) => {
+            const mod = cardBtn.dataset.urkModCard;
+            cardBtn.classList.toggle('is-active', mod === state.activeModule);
+
+            const modSum = state.summaryByModule?.[mod] || {};
+            const countEl = q(`[data-urk-card-count="${mod}"]`);
+            if (countEl) countEl.textContent = `${modSum.total ?? 0} Ajuan`;
+
+            const amtEl = q(`[data-urk-card-amount="${mod}"]`);
+            if (amtEl) amtEl.textContent = formatRupiah(modSum.requested_total ?? 0);
+
+            const chipEl = q(`[data-urk-card-period="${mod}"]`);
+            const modOpen = Boolean(state.periodStatus?.[mod]?.effective_open);
+            if (chipEl) {
+                chipEl.className = `urk-period-chip ${modOpen ? 'is-open' : 'is-closed'}`;
+                chipEl.innerHTML = `<i class="bi ${modOpen ? 'bi-unlock-fill' : 'bi-lock-fill'}"></i><span>${modOpen ? 'Dibuka' : 'Ditutup'}</span>`;
+            }
+        });
 
         qa('[data-urk-tab]').forEach((tabBtn) => {
             const mod = tabBtn.dataset.urkTab;
@@ -215,82 +235,82 @@
 
         if (mod === 'jasa') {
             thead.innerHTML = `<tr>
-                <th>No</th><th>Plant &amp; Unit Kerja</th><th>Program Kerja Jasa</th>
+                <th>No</th><th>Lokasi &amp; Unit Kerja</th><th>Program Kerja Jasa</th>
                 <th>Durasi</th><th>Qty</th><th class="text-end">Total Ajuan</th>
-                <th>Status Evaluasi</th><th class="text-end">Nilai Evaluasi</th><th class="text-center">Aksi</th>
+                <th>Status</th><th class="text-end">Hasil Evaluasi</th><th class="text-end">Aksi</th>
             </tr>`;
             tbody.innerHTML = filtered.map((row, i) => `<tr>
-                <td>${i + 1}</td>
-                <td><strong>${escapeHtml(row.plant)}</strong><div class="text-muted small">${escapeHtml(row.unit)}</div></td>
-                <td><strong>${escapeHtml(row.description || '—')}</strong><div class="text-muted small">${escapeHtml(row.notification || row.equipment_name || '')}</div></td>
-                <td>${escapeHtml(formatNum(row.duration))} ${escapeHtml(row.uom_duration || '')}</td>
-                <td>${escapeHtml(formatNum(row.qty))} ${escapeHtml(row.uom_qty || '')}</td>
-                <td class="text-end fw-semibold">${escapeHtml(formatRupiah(row.total_price))}</td>
-                <td>${statusPillHtml(row)}</td>
-                <td class="text-end">${row.is_locked_by_evaluation && row.status !== 'Batal' ? escapeHtml(formatRupiah(row.evaluated_total_price ?? row.approved_total_price)) : '—'}</td>
-                <td class="text-center">${renderRowActions(row)}</td>
+                <td data-label="No">${i + 1}</td>
+                <td data-label="Unit Kerja"><span class="urk-main-text">${escapeHtml(row.plant)}</span><small class="urk-sub-text">${escapeHtml(row.unit)}</small></td>
+                <td data-label="Program Jasa"><span class="urk-main-text">${escapeHtml(row.description || '—')}</span><small class="urk-sub-text">${escapeHtml(row.notification || row.equipment_name || '—')}</small></td>
+                <td data-label="Durasi">${escapeHtml(formatNum(row.duration))} ${escapeHtml(row.uom_duration || '')}</td>
+                <td data-label="Qty">${escapeHtml(formatNum(row.qty))} ${escapeHtml(row.uom_qty || '')}</td>
+                <td data-label="Total Ajuan" class="text-end fw-bold">${escapeHtml(formatRupiah(row.total_price))}</td>
+                <td data-label="Status">${statusPillHtml(row)}</td>
+                <td data-label="Hasil Evaluasi" class="text-end fw-semibold">${row.is_locked_by_evaluation && row.status !== 'Batal' ? escapeHtml(formatRupiah(row.evaluated_total_price ?? row.approved_total_price)) : '—'}</td>
+                <td data-label="Aksi" class="text-end">${renderRowActions(row)}</td>
             </tr>`).join('');
             return;
         }
 
         const extraColLabel = mod === 'capex'
             ? 'Project'
-            : (mod === 'fabrikasi' ? 'Jenis / Pelaksana' : (mod === 'pgo' ? 'Eksekutor / Hari' : 'No. Material'));
+            : (mod === 'fabrikasi' ? 'Jenis / Pelaksana' : (mod === 'pgo' ? 'Pelaksana / Hari' : 'No. Material'));
 
         thead.innerHTML = `<tr>
-            <th>No</th><th>Plant &amp; Unit Kerja</th><th>${extraColLabel}</th><th>Deskripsi / Pekerjaan</th>
+            <th>No</th><th>Lokasi &amp; Unit Kerja</th><th>${extraColLabel}</th><th>Deskripsi / Pekerjaan</th>
             <th>Qty</th><th class="text-end">Total Ajuan</th><th>Lampiran</th>
-            <th>Status Evaluasi</th><th class="text-end">Disetujui (Tim OVH)</th><th class="text-center">Aksi</th>
+            <th>Status</th><th class="text-end">Disetujui OVH</th><th class="text-end">Aksi</th>
         </tr>`;
 
         tbody.innerHTML = filtered.map((row, i) => {
             const extraCol = mod === 'capex'
-                ? escapeHtml(row.project || '—')
+                ? `<span class="urk-main-text">${escapeHtml(row.project || '—')}</span>`
                 : (mod === 'fabrikasi'
-                    ? `${escapeHtml(row.work_type || 'Fabrikasi')}${row.executor ? ` · <span class="badge text-bg-secondary">${escapeHtml(row.executor)}</span>` : ''}`
+                    ? `<span class="urk-main-text">${escapeHtml(row.work_type || 'Fabrikasi')}</span>${row.executor ? `<small class="urk-sub-text">Pelaksana: ${escapeHtml(row.executor)}</small>` : ''}`
                     : (mod === 'pgo'
-                        ? `<span class="badge text-bg-dark">${escapeHtml(row.executor || 'PGO')}</span>${row.days ? ` · ${escapeHtml(formatNum(row.days))} hr` : ''}`
-                        : escapeHtml(row.material_no || '—')));
+                        ? `<span class="urk-exec-badge">${escapeHtml(row.executor || 'PGO')}</span>${row.days ? `<small class="urk-sub-text">${escapeHtml(formatNum(row.days))} hari</small>` : ''}`
+                        : `<span class="urk-main-text">${escapeHtml(row.material_no || '—')}</span>`));
 
             const attachmentLinks = [];
             if (row.location_photo_url) {
-                attachmentLinks.push(`<a href="${escapeHtml(row.location_photo_url)}?inline=1" target="_blank" rel="noopener noreferrer" class="badge text-bg-info text-decoration-none">Foto Lokasi</a>`);
+                attachmentLinks.push(`<a href="${escapeHtml(row.location_photo_url)}?inline=1" target="_blank" rel="noopener noreferrer" class="urk-attach-chip"><i class="bi bi-image"></i>Foto</a>`);
             }
             if (row.drawing_url) {
-                attachmentLinks.push(`<a href="${escapeHtml(row.drawing_url)}?inline=1" target="_blank" rel="noopener noreferrer" class="badge text-bg-light border text-dark text-decoration-none">Drawing</a>`);
+                attachmentLinks.push(`<a href="${escapeHtml(row.drawing_url)}?inline=1" target="_blank" rel="noopener noreferrer" class="urk-attach-chip"><i class="bi bi-file-earmark-richtext"></i>Drawing</a>`);
             }
 
             const approvedDisplay = row.status === 'Lanjut' && !row.is_draft
-                ? `${escapeHtml(formatRupiah(row.approved_total_price))}<div class="text-muted small">Qty: ${escapeHtml(formatNum(row.qty_approved))}</div>`
+                ? `<span class="urk-main-text">${escapeHtml(formatRupiah(row.approved_total_price))}</span><small class="urk-sub-text">Qty: ${escapeHtml(formatNum(row.qty_approved))}</small>`
                 : '—';
 
             return `<tr>
-                <td>${i + 1}</td>
-                <td><strong>${escapeHtml(row.plant)}</strong><div class="text-muted small">${escapeHtml(row.unit)}</div></td>
-                <td>${extraCol}</td>
-                <td>
-                    <strong>${escapeHtml(row.short_text || '—')}</strong>
-                    ${row.materials_count ? `<div class="text-muted small">${Number(row.materials_count)} baris rincian material</div>` : ''}
+                <td data-label="No">${i + 1}</td>
+                <td data-label="Unit Kerja"><span class="urk-main-text">${escapeHtml(row.plant)}</span><small class="urk-sub-text">${escapeHtml(row.unit)}</small></td>
+                <td data-label="${escapeHtml(extraColLabel)}">${extraCol}</td>
+                <td data-label="Pekerjaan">
+                    <span class="urk-main-text">${escapeHtml(row.short_text || '—')}</span>
+                    ${row.materials_count ? `<small class="urk-sub-text">${Number(row.materials_count)} baris rincian material</small>` : (row.notification ? `<small class="urk-sub-text">Notif: ${escapeHtml(row.notification)}</small>` : '')}
                 </td>
-                <td>${escapeHtml(formatNum(row.qty))} ${escapeHtml(row.uom || '')}</td>
-                <td class="text-end fw-semibold">${escapeHtml(formatRupiah(row.total_price))}</td>
-                <td>${attachmentLinks.join(' ') || '<span class="text-muted">—</span>'}</td>
-                <td>${statusPillHtml(row)}</td>
-                <td class="text-end">${approvedDisplay}</td>
-                <td class="text-center">${renderRowActions(row)}</td>
+                <td data-label="Qty">${escapeHtml(formatNum(row.qty))} ${escapeHtml(row.uom || '')}</td>
+                <td data-label="Total Ajuan" class="text-end fw-bold">${escapeHtml(formatRupiah(row.total_price))}</td>
+                <td data-label="Lampiran"><div class="d-inline-flex flex-wrap gap-1">${attachmentLinks.join('') || '<span class="text-muted">—</span>'}</div></td>
+                <td data-label="Status">${statusPillHtml(row)}</td>
+                <td data-label="Disetujui OVH" class="text-end">${approvedDisplay}</td>
+                <td data-label="Aksi" class="text-end">${renderRowActions(row)}</td>
             </tr>`;
         }).join('');
     };
 
     const renderRowActions = (row) => {
-        const viewBtn = `<button type="button" class="btn btn-sm btn-outline-secondary" data-urk-action="detail" data-id="${Number(row.id)}" title="Lihat Detail & Evaluasi"><i class="bi bi-eye"></i></button>`;
+        const viewBtn = `<button type="button" class="btn btn-sm btn-light urk-icon-btn" data-urk-action="detail" data-id="${Number(row.id)}" title="Lihat Detail & Evaluasi"><i class="bi bi-eye"></i></button>`;
         if (!row.can_mutate) {
-            return `<div class="d-inline-flex align-items-center gap-1">${viewBtn}<span class="badge text-bg-light border text-muted" title="Terkunci (periode tutup atau sudah dievaluasi)"><i class="bi bi-lock"></i></span></div>`;
+            return `<div class="d-inline-flex align-items-center justify-content-end gap-1">${viewBtn}<span class="btn btn-sm btn-light urk-icon-btn disabled opacity-50" title="Terkunci (periode tutup atau sudah dievaluasi)"><i class="bi bi-lock"></i></span></div>`;
         }
-        return `<div class="d-inline-flex align-items-center gap-1">
+        return `<div class="d-inline-flex align-items-center justify-content-end gap-1">
             ${viewBtn}
-            <button type="button" class="btn btn-sm btn-outline-primary" data-urk-action="edit" data-id="${Number(row.id)}" title="Ubah Ajuan"><i class="bi bi-pencil"></i></button>
-            <button type="button" class="btn btn-sm btn-outline-danger" data-urk-action="delete" data-id="${Number(row.id)}" title="Hapus Ajuan"><i class="bi bi-trash"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-primary urk-icon-btn" data-urk-action="edit" data-id="${Number(row.id)}" title="Ubah Ajuan"><i class="bi bi-pencil-square"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-danger urk-icon-btn" data-urk-action="delete" data-id="${Number(row.id)}" title="Hapus Ajuan"><i class="bi bi-trash"></i></button>
         </div>`;
     };
 
@@ -715,6 +735,14 @@
         tabBtn.addEventListener('click', () => {
             state.activeModule = tabBtn.dataset.urkTab;
             renderAll();
+        });
+    });
+
+    qa('[data-urk-mod-card]').forEach((cardBtn) => {
+        cardBtn.addEventListener('click', () => {
+            state.activeModule = cardBtn.dataset.urkModCard;
+            renderAll();
+            document.getElementById('urkListSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
     });
 

@@ -61,7 +61,6 @@ class UserRoleUiData
                 'nav' => [
                     ['label' => 'Dashboard', 'route' => 'user.rencana-kerja.dashboard', 'icon' => 'bi-grid-1x2'],
                     ['label' => 'Ajuan Saya', 'route' => 'user.rencana-kerja.submissions', 'icon' => 'bi-clipboard2-data'],
-                    ['label' => 'Profil', 'route' => 'user.rencana-kerja.profile', 'icon' => 'bi-person-circle'],
                 ],
             ],
             'pgo' => [
@@ -318,8 +317,11 @@ class UserRoleUiData
         $docs = self::collectRealPgoDocuments();
 
         $approvedCount = $items->where('status', 'Disetujui')->count();
+        $pgoApprovedCount = $items->where('executor', 'PGO')->where('status', 'Disetujui')->count();
+        $tsApprovedCount = $items->where('executor', 'TS')->where('status', 'Disetujui')->count();
         $pendingCount = $items->where('raw_status', 'Pending')->count();
         $cancelledCount = $items->where('raw_status', 'Batal')->count();
+        $delegatedJasaCount = $items->where('source_module', 'jasa')->count();
         $totalCount = $items->count();
 
         $note = $totalCount > 0
@@ -333,21 +335,52 @@ class UserRoleUiData
                 'subtitle' => 'Pantau daftar pekerjaan overhaul PGO & TS, status evaluasi, lampiran teknis, dan pelimpahan pekerjaan jasa.',
                 'note' => $note,
                 'actions' => [
-                    ['label' => 'Lihat Tugas PGO', 'route' => 'user.pgo.tasks.index', 'icon' => 'bi-list-check'],
-                    ['label' => 'Monitoring Pekerjaan', 'route' => 'user.pgo.monitoring.index', 'icon' => 'bi-activity'],
+                    ['label' => 'Tugas PGO & TS', 'route' => 'user.pgo.tasks.index', 'icon' => 'bi-list-check'],
+                    ['label' => 'Monitoring', 'route' => 'user.pgo.monitoring.index', 'icon' => 'bi-activity'],
                     ['label' => 'Dokumen', 'route' => 'user.pgo.documents.index', 'icon' => 'bi-folder2-open'],
                 ],
             ],
             'stats' => [
-                ['label' => 'Total Pekerjaan', 'value' => (string) $totalCount, 'icon' => 'bi-kanban', 'accent' => 'primary'],
-                ['label' => 'Menunggu Evaluasi', 'value' => (string) $pendingCount, 'icon' => 'bi-hourglass-split', 'accent' => 'warning'],
-                ['label' => 'Disetujui / Aktif', 'value' => (string) $approvedCount, 'icon' => 'bi-check2-circle', 'accent' => 'success'],
-                ['label' => 'Lampiran Teknis', 'value' => (string) $docs->count(), 'icon' => 'bi-folder-check', 'accent' => 'secondary'],
+                [
+                    'label' => 'Total Pekerjaan',
+                    'value' => (string) $totalCount,
+                    'icon' => 'bi-kanban',
+                    'accent' => 'primary',
+                    'meta' => $delegatedJasaCount > 0 ? "{$delegatedJasaCount} pelimpahan Jasa" : 'Rencana Kerja PGO & TS',
+                ],
+                [
+                    'label' => 'Disetujui PGO',
+                    'value' => (string) $pgoApprovedCount,
+                    'icon' => 'bi-tools',
+                    'accent' => 'success',
+                    'meta' => 'Eksekutor PGO aktif',
+                ],
+                [
+                    'label' => 'Disetujui TS',
+                    'value' => (string) $tsApprovedCount,
+                    'icon' => 'bi-gear-wide-connected',
+                    'accent' => 'info',
+                    'meta' => 'Eksekutor TS aktif',
+                ],
+                [
+                    'label' => 'Menunggu Evaluasi',
+                    'value' => (string) $pendingCount,
+                    'icon' => 'bi-hourglass-split',
+                    'accent' => 'warning',
+                    'meta' => $cancelledCount > 0 ? "{$cancelledCount} tidak dilanjutkan" : 'Menunggu review OVH',
+                ],
+                [
+                    'label' => 'Lampiran Teknis',
+                    'value' => (string) $docs->count(),
+                    'icon' => 'bi-folder-check',
+                    'accent' => 'secondary',
+                    'meta' => 'Foto lokasi & drawing',
+                ],
             ],
-            'tasks' => $items->take(6)->values()->all(),
+            'tasks' => $items->take(8)->values()->all(),
             'monitoring' => $items
                 ->reject(fn (array $item): bool => $item['raw_status'] === 'Batal')
-                ->take(8)
+                ->take(6)
                 ->values()
                 ->all(),
             'history' => self::buildRealPgoHistory($items)->take(6)->values()->all(),
@@ -434,30 +467,21 @@ class UserRoleUiData
         $items = self::collectRealPgoItems();
         $docs = self::collectRealPgoDocuments();
 
-        $pgoApproved = $items->where('executor', 'PGO')->filter(fn (array $r) => $r['status'] === 'Disetujui')->count();
-        $tsApproved = $items->where('executor', 'TS')->filter(fn (array $r) => $r['status'] === 'Disetujui')->count();
+        $pgoApproved = $items->where('executor', 'PGO')->where('status', 'Disetujui')->count();
+        $tsApproved = $items->where('executor', 'TS')->where('status', 'Disetujui')->count();
         $pending = $items->where('raw_status', 'Pending')->count();
+        $activeTotal = $items->reject(fn (array $r): bool => $r['raw_status'] === 'Batal')->count();
 
         return [
             'roleUi' => self::layout('pgo'),
             'title' => 'Monitoring Pekerjaan PGO & TS',
             'subtitle' => 'Ringkasan status kesiapan dan evaluasi pekerjaan overhaul untuk tim PGO & TS.',
-            'cards' => [
-                [
-                    'title' => 'Disetujui PGO',
-                    'value' => (string) $pgoApproved,
-                    'description' => 'Item pekerjaan eksekutor PGO yang telah disetujui.',
-                ],
-                [
-                    'title' => 'Disetujui TS',
-                    'value' => (string) $tsApproved,
-                    'description' => 'Item pekerjaan eksekutor TS yang telah disetujui.',
-                ],
-                [
-                    'title' => 'Menunggu Evaluasi / Dokumen',
-                    'value' => "{$pending} / {$docs->count()} file",
-                    'description' => 'Item menunggu keputusan evaluasi beserta total lampiran teknis.',
-                ],
+            'stats' => [
+                ['label' => 'Pekerjaan Aktif', 'value' => (string) $activeTotal, 'icon' => 'bi-activity', 'accent' => 'primary', 'meta' => 'Non-batal tercatat'],
+                ['label' => 'Disetujui PGO', 'value' => (string) $pgoApproved, 'icon' => 'bi-tools', 'accent' => 'success', 'meta' => 'Eksekutor PGO'],
+                ['label' => 'Disetujui TS', 'value' => (string) $tsApproved, 'icon' => 'bi-gear-wide-connected', 'accent' => 'info', 'meta' => 'Eksekutor TS'],
+                ['label' => 'Menunggu Evaluasi', 'value' => (string) $pending, 'icon' => 'bi-hourglass-split', 'accent' => 'warning', 'meta' => 'Dalam review Tim OVH'],
+                ['label' => 'Lampiran Teknis', 'value' => (string) $docs->count(), 'icon' => 'bi-folder-check', 'accent' => 'secondary', 'meta' => 'Foto lokasi & drawing'],
             ],
             'rows' => $items
                 ->reject(fn (array $r): bool => $r['raw_status'] === 'Batal')

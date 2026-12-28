@@ -70,6 +70,12 @@
                     <span>{{ __($item['label']) }}</span>
                 </a>
             @endforeach
+            @if (\Illuminate\Support\Facades\Route::has('user.'.$roleSlug.'.profile'))
+                <a href="{{ route('user.'.$roleSlug.'.profile') }}" class="inspector-mobile-link {{ request()->routeIs('user.'.$roleSlug.'.profile') ? 'active' : '' }}">
+                    <i class="bi bi-person-circle"></i>
+                    <span>{{ __('Profil') }}</span>
+                </a>
+            @endif
         </nav>
 
         @if ($switchableModes->isNotEmpty())
