@@ -4,11 +4,9 @@
 @endpush
 
 <div class="inspection-workspace pgo-workspace">
-    <section class="inspection-command-bar">
+    <section class="inspection-command-bar pgo-header-bar">
         <div class="inspection-command-copy">
-            <span class="inspection-overline">{{ $hero['note'] }}</span>
-            <h1>{{ $hero['title'] }}</h1>
-            <p>{{ $hero['subtitle'] }}</p>
+            <h1 class="mb-0">{{ $hero['title'] }}</h1>
         </div>
 
         <div class="inspection-action-strip">
@@ -21,16 +19,13 @@
         </div>
     </section>
 
-    <section class="inspection-kpi-grid" aria-label="Ringkasan PGO & TS">
+    <section class="inspection-kpi-grid pgo-kpi-grid" aria-label="Ringkasan PGO & TS">
         @foreach ($stats as $stat)
             <article class="inspection-kpi-card accent-{{ $stat['accent'] }}">
                 <span class="inspection-kpi-icon"><i class="bi {{ $stat['icon'] }}"></i></span>
                 <div>
                     <p>{{ $stat['label'] }}</p>
                     <strong>{{ $stat['value'] }}</strong>
-                    @if (! empty($stat['meta']))
-                        <small class="inspection-kpi-meta">{{ $stat['meta'] }}</small>
-                    @endif
                 </div>
             </article>
         @endforeach
@@ -38,16 +33,10 @@
 
     <section class="pgo-list-panel">
         <div class="pgo-list-toolbar">
-            <div>
-                <span class="inspection-overline">Penugasan Operasional</span>
-                <h2>Daftar Pekerjaan PGO &amp; TS Terbaru</h2>
-                <p>Pekerjaan Rencana Kerja PGO &amp; TS serta pelimpahan pekerjaan Jasa Overhaul.</p>
-            </div>
-            <div class="pgo-toolbar-actions">
-                <a href="{{ route('user.pgo.tasks.index') }}" class="btn btn-sm btn-light">
-                    <i class="bi bi-list-check me-1"></i>Lihat Semua Tugas
-                </a>
-            </div>
+            <h2>Daftar Pekerjaan PGO &amp; TS</h2>
+            <a href="{{ route('user.pgo.tasks.index') }}" class="btn btn-sm btn-light">
+                <i class="bi bi-list-check me-1"></i>Lihat Semua
+            </a>
         </div>
 
         @if (count($tasks) > 0)
@@ -121,74 +110,8 @@
         @else
             <div class="pgo-empty-state">
                 <span class="pgo-empty-icon"><i class="bi bi-inbox"></i></span>
-                <p>Belum ada penugasan pekerjaan PGO &amp; TS yang tercatat.</p>
-                <small>Data akan otomatis tampil ketika ajuan PGO &amp; TS atau pelimpahan Jasa dikirim pada Rencana Kerja.</small>
+                <p>Belum ada pekerjaan PGO &amp; TS.</p>
             </div>
         @endif
     </section>
-
-    <div class="inspection-bottom-grid">
-        <section class="inspection-panel">
-            <div class="inspection-panel-head">
-                <div>
-                    <span class="inspection-overline">Monitoring</span>
-                    <h2>Tahapan Pekerjaan Aktif</h2>
-                </div>
-                <a href="{{ route('user.pgo.monitoring.index') }}" class="btn btn-sm btn-light">
-                    <i class="bi bi-activity"></i>
-                    <span>Buka Monitoring</span>
-                </a>
-            </div>
-
-            @if (count($monitoring) > 0)
-                <div class="inspection-list-stack">
-                    @foreach ($monitoring as $row)
-                        <article class="inspection-list-row">
-                            <div>
-                                <span class="inspection-row-kicker">{{ strtoupper((string) ($row['executor'] ?? 'PGO')) }} · {{ $row['progress'] }}</span>
-                                <h3>{{ $row['job'] }}</h3>
-                                <p>{{ $row['plant'] }} / {{ $row['area'] }}</p>
-                            </div>
-                            <x-user.status-badge :status="$row['status']" />
-                        </article>
-                    @endforeach
-                </div>
-            @else
-                <div class="pgo-empty-state py-4">
-                    <p>Belum ada tahapan pekerjaan aktif.</p>
-                </div>
-            @endif
-        </section>
-
-        <section class="inspection-panel">
-            <div class="inspection-panel-head">
-                <div>
-                    <span class="inspection-overline">Riwayat</span>
-                    <h2>Pembaruan Terbaru</h2>
-                </div>
-                <a href="{{ route('user.pgo.history.index') }}" class="btn btn-sm btn-light">
-                    <i class="bi bi-clock-history"></i>
-                    <span>Buka Riwayat</span>
-                </a>
-            </div>
-
-            @if (count($history) > 0)
-                <div class="inspection-list-stack">
-                    @foreach ($history as $item)
-                        <article class="inspection-list-row">
-                            <div>
-                                <span class="inspection-row-kicker">{{ $item['time'] }}</span>
-                                <h3>{{ $item['activity'] }}</h3>
-                            </div>
-                            <x-user.status-badge :status="$item['status']" />
-                        </article>
-                    @endforeach
-                </div>
-            @else
-                <div class="pgo-empty-state py-4">
-                    <p>Belum ada riwayat aktivitas PGO &amp; TS.</p>
-                </div>
-            @endif
-        </section>
-    </div>
 </div>

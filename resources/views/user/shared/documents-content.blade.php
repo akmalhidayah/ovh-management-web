@@ -14,16 +14,9 @@
 
     <section class="pgo-list-panel">
         <div class="pgo-list-toolbar">
-            <div>
-                <span class="inspection-overline">Pusat Dokumen PGO &amp; TS</span>
-                <h1>{{ $title }}</h1>
-                <p>{{ $subtitle }}</p>
-            </div>
+            <h1>{{ $title }}</h1>
             <div class="pgo-toolbar-actions">
                 <span class="pgo-count-badge"><i class="bi bi-folder2-open"></i>{{ count($rows) }} Berkas</span>
-                <a href="{{ route('user.pgo.tasks.index') }}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-list-check me-1"></i>Daftar Tugas
-                </a>
             </div>
         </div>
 

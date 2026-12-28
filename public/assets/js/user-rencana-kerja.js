@@ -129,25 +129,6 @@
         setKpi('approvedTotal', formatRupiah(ov.approved_total ?? 0));
         setKpi('cancelled', String(ov.cancelled_count ?? 0));
 
-        qa('[data-urk-mod-card]').forEach((cardBtn) => {
-            const mod = cardBtn.dataset.urkModCard;
-            cardBtn.classList.toggle('is-active', mod === state.activeModule);
-
-            const modSum = state.summaryByModule?.[mod] || {};
-            const countEl = q(`[data-urk-card-count="${mod}"]`);
-            if (countEl) countEl.textContent = `${modSum.total ?? 0} Ajuan`;
-
-            const amtEl = q(`[data-urk-card-amount="${mod}"]`);
-            if (amtEl) amtEl.textContent = formatRupiah(modSum.requested_total ?? 0);
-
-            const chipEl = q(`[data-urk-card-period="${mod}"]`);
-            const modOpen = Boolean(state.periodStatus?.[mod]?.effective_open);
-            if (chipEl) {
-                chipEl.className = `urk-period-chip ${modOpen ? 'is-open' : 'is-closed'}`;
-                chipEl.innerHTML = `<i class="bi ${modOpen ? 'bi-unlock-fill' : 'bi-lock-fill'}"></i><span>${modOpen ? 'Dibuka' : 'Ditutup'}</span>`;
-            }
-        });
-
         qa('[data-urk-tab]').forEach((tabBtn) => {
             const mod = tabBtn.dataset.urkTab;
             const active = mod === state.activeModule;
@@ -160,7 +141,7 @@
             const iconEl = q(`[data-urk-tab-icon="${mod}"]`);
             const open = Boolean(state.periodStatus?.[mod]?.effective_open);
             if (iconEl) {
-                iconEl.className = `bi ${open ? 'bi-unlock text-success' : 'bi-lock text-danger'}`;
+                iconEl.className = `bi ${open ? 'bi-unlock' : 'bi-lock'}`;
             }
         });
 
@@ -180,7 +161,6 @@
         const badgeEl = q('[data-urk-period-badge]');
         if (badgeEl) {
             badgeEl.textContent = isOpen ? 'Periode Dibuka' : 'Periode Ditutup';
-            badgeEl.className = `badge rounded-pill ${isOpen ? 'text-bg-success' : 'text-bg-danger'}`;
         }
         const annEl = q('[data-urk-period-announcement]');
         if (annEl) {
@@ -192,7 +172,7 @@
         const createLbl = q('[data-urk-create-label]');
         if (createBtn) createBtn.disabled = !isOpen;
         if (createLbl) {
-            createLbl.textContent = `Buat Ajuan ${state.modules?.[state.activeModule] || ''}`.trim();
+            createLbl.textContent = 'Buat Ajuan';
         }
     };
 
@@ -735,14 +715,6 @@
         tabBtn.addEventListener('click', () => {
             state.activeModule = tabBtn.dataset.urkTab;
             renderAll();
-        });
-    });
-
-    qa('[data-urk-mod-card]').forEach((cardBtn) => {
-        cardBtn.addEventListener('click', () => {
-            state.activeModule = cardBtn.dataset.urkModCard;
-            renderAll();
-            document.getElementById('urkListSection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         });
     });
 

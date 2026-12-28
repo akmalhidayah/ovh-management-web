@@ -316,68 +316,29 @@ class UserRoleUiData
         $items = self::collectRealPgoItems();
         $docs = self::collectRealPgoDocuments();
 
-        $approvedCount = $items->where('status', 'Disetujui')->count();
         $pgoApprovedCount = $items->where('executor', 'PGO')->where('status', 'Disetujui')->count();
         $tsApprovedCount = $items->where('executor', 'TS')->where('status', 'Disetujui')->count();
         $pendingCount = $items->where('raw_status', 'Pending')->count();
         $cancelledCount = $items->where('raw_status', 'Batal')->count();
-        $delegatedJasaCount = $items->where('source_module', 'jasa')->count();
         $totalCount = $items->count();
-
-        $note = $totalCount > 0
-            ? "{$approvedCount} pekerjaan disetujui · {$pendingCount} menunggu evaluasi"
-            : 'Workspace Operasional Pekerjaan PGO & TS';
 
         return [
             'roleUi' => self::layout('pgo'),
             'hero' => [
                 'title' => 'Dashboard PGO & TS',
-                'subtitle' => 'Pantau daftar pekerjaan overhaul PGO & TS, status evaluasi, lampiran teknis, dan pelimpahan pekerjaan jasa.',
-                'note' => $note,
+                'subtitle' => '',
+                'note' => '',
                 'actions' => [
-                    ['label' => 'Tugas PGO & TS', 'route' => 'user.pgo.tasks.index', 'icon' => 'bi-list-check'],
-                    ['label' => 'Monitoring', 'route' => 'user.pgo.monitoring.index', 'icon' => 'bi-activity'],
-                    ['label' => 'Dokumen', 'route' => 'user.pgo.documents.index', 'icon' => 'bi-folder2-open'],
+                    ['label' => 'Tugas PGO', 'route' => 'user.pgo.tasks.index', 'icon' => 'bi-list-check'],
                 ],
             ],
             'stats' => [
-                [
-                    'label' => 'Total Pekerjaan',
-                    'value' => (string) $totalCount,
-                    'icon' => 'bi-kanban',
-                    'accent' => 'primary',
-                    'meta' => $delegatedJasaCount > 0 ? "{$delegatedJasaCount} pelimpahan Jasa" : 'Rencana Kerja PGO & TS',
-                ],
-                [
-                    'label' => 'Disetujui PGO',
-                    'value' => (string) $pgoApprovedCount,
-                    'icon' => 'bi-tools',
-                    'accent' => 'success',
-                    'meta' => 'Eksekutor PGO aktif',
-                ],
-                [
-                    'label' => 'Disetujui TS',
-                    'value' => (string) $tsApprovedCount,
-                    'icon' => 'bi-gear-wide-connected',
-                    'accent' => 'info',
-                    'meta' => 'Eksekutor TS aktif',
-                ],
-                [
-                    'label' => 'Menunggu Evaluasi',
-                    'value' => (string) $pendingCount,
-                    'icon' => 'bi-hourglass-split',
-                    'accent' => 'warning',
-                    'meta' => $cancelledCount > 0 ? "{$cancelledCount} tidak dilanjutkan" : 'Menunggu review OVH',
-                ],
-                [
-                    'label' => 'Lampiran Teknis',
-                    'value' => (string) $docs->count(),
-                    'icon' => 'bi-folder-check',
-                    'accent' => 'secondary',
-                    'meta' => 'Foto lokasi & drawing',
-                ],
+                ['label' => 'Total Pekerjaan', 'value' => (string) $totalCount, 'icon' => 'bi-kanban', 'accent' => 'primary'],
+                ['label' => 'Disetujui PGO', 'value' => (string) $pgoApprovedCount, 'icon' => 'bi-tools', 'accent' => 'success'],
+                ['label' => 'Disetujui TS', 'value' => (string) $tsApprovedCount, 'icon' => 'bi-gear-wide-connected', 'accent' => 'info'],
+                ['label' => 'Menunggu Evaluasi', 'value' => (string) $pendingCount, 'icon' => 'bi-hourglass-split', 'accent' => 'warning'],
             ],
-            'tasks' => $items->take(8)->values()->all(),
+            'tasks' => $items->take(10)->values()->all(),
             'monitoring' => $items
                 ->reject(fn (array $item): bool => $item['raw_status'] === 'Batal')
                 ->take(6)
@@ -385,6 +346,7 @@ class UserRoleUiData
                 ->all(),
             'history' => self::buildRealPgoHistory($items)->take(6)->values()->all(),
             'cancelledCount' => $cancelledCount,
+            'docsCount' => $docs->count(),
         ];
     }
 
@@ -474,19 +436,19 @@ class UserRoleUiData
 
         return [
             'roleUi' => self::layout('pgo'),
-            'title' => 'Monitoring Pekerjaan PGO & TS',
-            'subtitle' => 'Ringkasan status kesiapan dan evaluasi pekerjaan overhaul untuk tim PGO & TS.',
+            'title' => 'Monitoring PGO & TS',
+            'subtitle' => '',
             'stats' => [
-                ['label' => 'Pekerjaan Aktif', 'value' => (string) $activeTotal, 'icon' => 'bi-activity', 'accent' => 'primary', 'meta' => 'Non-batal tercatat'],
-                ['label' => 'Disetujui PGO', 'value' => (string) $pgoApproved, 'icon' => 'bi-tools', 'accent' => 'success', 'meta' => 'Eksekutor PGO'],
-                ['label' => 'Disetujui TS', 'value' => (string) $tsApproved, 'icon' => 'bi-gear-wide-connected', 'accent' => 'info', 'meta' => 'Eksekutor TS'],
-                ['label' => 'Menunggu Evaluasi', 'value' => (string) $pending, 'icon' => 'bi-hourglass-split', 'accent' => 'warning', 'meta' => 'Dalam review Tim OVH'],
-                ['label' => 'Lampiran Teknis', 'value' => (string) $docs->count(), 'icon' => 'bi-folder-check', 'accent' => 'secondary', 'meta' => 'Foto lokasi & drawing'],
+                ['label' => 'Pekerjaan Aktif', 'value' => (string) $activeTotal, 'icon' => 'bi-activity', 'accent' => 'primary'],
+                ['label' => 'Disetujui PGO', 'value' => (string) $pgoApproved, 'icon' => 'bi-tools', 'accent' => 'success'],
+                ['label' => 'Disetujui TS', 'value' => (string) $tsApproved, 'icon' => 'bi-gear-wide-connected', 'accent' => 'info'],
+                ['label' => 'Lampiran Teknis', 'value' => (string) $docs->count(), 'icon' => 'bi-folder-check', 'accent' => 'secondary'],
             ],
             'rows' => $items
                 ->reject(fn (array $r): bool => $r['raw_status'] === 'Batal')
                 ->values()
                 ->all(),
+            'pendingCount' => $pending,
         ];
     }
 

@@ -5,16 +5,9 @@
 
 <section class="pgo-list-panel">
     <div class="pgo-list-toolbar">
-        <div>
-            <span class="inspection-overline">Riwayat PGO &amp; TS</span>
-            <h1>{{ $title }}</h1>
-            <p>{{ $subtitle }}</p>
-        </div>
+        <h1>{{ $title }}</h1>
         <div class="pgo-toolbar-actions">
             <span class="pgo-count-badge"><i class="bi bi-clock-history"></i>{{ count($rows) }} Aktivitas</span>
-            <a href="{{ route('user.pgo.tasks.index') }}" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-list-check me-1"></i>Daftar Tugas
-            </a>
         </div>
     </div>
 
@@ -23,8 +16,8 @@
             <table class="table align-middle pgo-table">
                 <thead>
                     <tr>
-                        <th style="width: 190px;">Waktu Pembaruan</th>
-                        <th>Rincian Aktivitas Pekerjaan</th>
+                        <th style="width: 190px;">Waktu</th>
+                        <th>Aktivitas</th>
                         <th class="text-end" style="width: 160px;">Status</th>
                     </tr>
                 </thead>
@@ -56,8 +49,7 @@
     @else
         <div class="pgo-empty-state">
             <span class="pgo-empty-icon"><i class="bi bi-clock-history"></i></span>
-            <p>Belum ada riwayat aktivitas pekerjaan PGO &amp; TS.</p>
-            <small>Seluruh pembaruan evaluasi dan pelimpahan pekerjaan PGO &amp; TS akan tercatat di sini.</small>
+            <p>Belum ada riwayat aktivitas.</p>
         </div>
     @endif
 </section>

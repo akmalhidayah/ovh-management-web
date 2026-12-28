@@ -2,16 +2,16 @@
 
 <div>
     @if (count($rows) > 0)
-        <div class="table-responsive d-none d-lg-block">
+        <div class="pgo-table-wrap table-responsive d-none d-lg-block">
             <table class="table align-middle pgo-table inspector-table mb-0">
                 <thead>
                     <tr>
                         <th>No</th>
                         <th>Nama Berkas</th>
-                        <th>Notifikasi / Referensi</th>
+                        <th>Referensi</th>
                         <th>Equipment / Unit</th>
                         <th>Kategori</th>
-                        <th>Diunggah</th>
+                        <th>Tanggal</th>
                         <th>Status</th>
                         <th class="text-end">Aksi</th>
                     </tr>
@@ -26,7 +26,7 @@
                             <td>{{ $row['no'] }}</td>
                             <td>
                                 <span class="fw-bold text-dark d-block">{{ $row['name'] }}</span>
-                                <small class="text-muted">Format: {{ $row['size'] }}</small>
+                                <small class="text-muted">{{ $row['size'] }}</small>
                             </td>
                             <td>{{ $row['form'] }}</td>
                             <td>{{ $row['equipment'] }}</td>
@@ -35,10 +35,10 @@
                             <td><x-user.status-badge :status="$row['status']" /></td>
                             <td class="text-end">
                                 <div class="d-inline-flex gap-1">
-                                    <a href="{{ $previewHref }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-light" title="Lihat Berkas">
+                                    <a href="{{ $previewHref }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-light" title="Lihat">
                                         <i class="bi bi-eye me-1"></i>Lihat
                                     </a>
-                                    <a href="{{ $downloadHref }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" title="Unduh Berkas">
+                                    <a href="{{ $downloadHref }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary" title="Unduh">
                                         <i class="bi bi-download me-1"></i>Unduh
                                     </a>
                                 </div>
@@ -76,10 +76,9 @@
             @endforeach
         </div>
     @else
-        <div class="text-center text-muted py-5">
-            <i class="bi bi-folder2-open fs-3 d-block mb-2"></i>
-            <p class="fw-bold text-dark mb-1">Belum ada dokumen atau lampiran teknis yang diunggah.</p>
-            <small>Foto lokasi pekerjaan dan drawing teknis pada Rencana Kerja PGO &amp; TS akan tampil di sini.</small>
+        <div class="pgo-empty-state">
+            <span class="pgo-empty-icon"><i class="bi bi-folder2-open"></i></span>
+            <p>Belum ada dokumen lampiran.</p>
         </div>
     @endif
 </div>

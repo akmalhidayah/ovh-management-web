@@ -1,165 +1,70 @@
 /* ==========================================================================
-   Portal Pengajuan Rencana Kerja User
-   Selaras penuh dengan bahasa visual Quality Control & Commissioning
+   Portal Pengajuan Rencana Kerja User — Minimal, Bersih & Seragam QC/Com
    ========================================================================== */
 
-/* Jaga tombol utama "Buat Ajuan" tetap tampil di layar mobile */
-@media (max-width: 767.98px) {
-    .urk-root .inspection-action-strip {
-        display: flex !important;
-        width: 100%;
-        margin-top: .35rem;
-    }
-    .urk-root .inspection-action-strip .btn {
-        flex: 1 1 auto;
-        justify-content: center;
-        font-size: .8rem;
-    }
+.urk-header-bar {
+    padding: .95rem 1.2rem;
 }
 
-/* Matriks Ringkasan 5 Kategori di Dashboard */
-.urk-module-overview-grid {
+.urk-header-bar .inspection-command-copy h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+}
+
+.urk-refresh-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 4 Kartu KPI Bersih Tanpa Teks Bertumpuk */
+.inspection-workspace.urk-root .urk-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .75rem;
+}
+
+.inspection-workspace.urk-root .inspection-kpi-card {
+    min-height: 70px;
+    padding: .75rem .95rem;
+    gap: .75rem;
+}
+
+.inspection-workspace.urk-root .inspection-kpi-card p {
+    max-width: none;
+    font-size: .76rem;
+    font-weight: 700;
+    color: #64748b;
+}
+
+.inspection-workspace.urk-root .inspection-kpi-card strong {
+    margin-top: .15rem;
+    font-size: 1.3rem;
+}
+
+/* Panel Utama */
+.urk-main-panel {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: .9rem;
+    padding: 1.1rem 1.2rem;
+}
+
+.urk-top-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: .65rem;
 }
 
-.urk-module-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: .55rem;
-    padding: .85rem .95rem;
-    border: 1px solid #dbe3ec;
-    border-radius: 10px;
-    background: #ffffff;
-    box-shadow: 0 6px 16px rgba(20, 33, 51, .035);
-    text-align: left;
-    cursor: pointer;
-    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
-}
-
-.urk-module-card:hover {
-    border-color: #9db8ca;
-    transform: translateY(-1px);
-}
-
-.urk-module-card.is-active {
-    border-color: #1f5f8b;
-    background: linear-gradient(180deg, #f5f9fc 0%, #ffffff 100%);
-    box-shadow: 0 0 0 2px rgba(31, 95, 139, .12);
-}
-
-.urk-module-card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
-}
-
-.urk-module-card-title {
-    color: #142133;
-    font-size: .86rem;
-    font-weight: 800;
-}
-
-.urk-period-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: .25rem;
-    padding: .16rem .48rem;
-    border-radius: 999px;
-    font-size: .66rem;
-    font-weight: 800;
-    white-space: nowrap;
-}
-
-.urk-period-chip.is-open {
-    background: #dcfce7;
-    color: #166534;
-}
-
-.urk-period-chip.is-closed {
-    background: #fee2e2;
-    color: #991b1b;
-}
-
-.urk-module-card-metrics strong {
-    display: block;
-    color: #142133;
-    font-size: 1.15rem;
-    font-weight: 850;
-    line-height: 1.1;
-}
-
-.urk-module-card-metrics small {
-    display: block;
-    margin-top: .18rem;
-    color: #64748b;
-    font-size: .72rem;
-    font-weight: 650;
-}
-
-/* Banner Status Periode Kompak */
-.urk-period-banner {
-    padding: .75rem 1rem;
-    border-radius: 10px;
-    border: 1px solid #dbe3ec;
-    background: #ffffff;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, .03);
-}
-
-.urk-period-banner.is-open {
-    border-color: #b7ebd0;
-    background: linear-gradient(90deg, #f0fdf4 0%, #ffffff 72%);
-    color: #14532d;
-}
-
-.urk-period-banner.is-closed {
-    border-color: #f8c9c9;
-    background: linear-gradient(90deg, #fef2f2 0%, #ffffff 72%);
-    color: #7f1d1d;
-}
-
-.urk-period-icon {
-    width: 2.1rem;
-    height: 2.1rem;
-    border-radius: 8px;
-    display: inline-grid;
-    place-items: center;
-    font-size: .95rem;
-    flex: 0 0 auto;
-    background: #ffffff;
-    border: 1px solid rgba(15, 23, 42, .08);
-}
-
-/* Panel Utama Daftar Ajuan */
-.urk-main-panel {
-    display: grid;
-    gap: .95rem;
-    padding: 1.2rem 1.25rem;
-}
-
-.urk-panel-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem 1rem;
-}
-
-.urk-panel-toolbar h2 {
-    margin: .15rem 0 0;
-    color: #142133;
-    font-size: 1.08rem;
-    font-weight: 800;
-}
-
 .urk-module-tabs {
-    display: flex;
+    display: inline-flex;
     flex-wrap: wrap;
-    gap: .38rem;
-    padding: .32rem;
+    gap: .3rem;
+    padding: .28rem;
     border-radius: 10px;
     background: #f1f5f9;
     border: 1px solid #e2e8f0;
@@ -168,15 +73,20 @@
 .urk-module-tab {
     display: inline-flex;
     align-items: center;
-    gap: .42rem;
-    padding: .46rem .85rem;
+    gap: .4rem;
+    padding: .42rem .8rem;
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: #334155;
-    font-size: .82rem;
-    font-weight: 750;
-    transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+    color: #475569;
+    font-size: .81rem;
+    font-weight: 700;
+    transition: background .15s ease, color .15s ease;
+}
+
+.urk-module-tab i {
+    font-size: .78rem;
+    opacity: .75;
 }
 
 .urk-module-tab:hover {
@@ -187,22 +97,22 @@
 .urk-module-tab.active {
     background: #1f5f8b;
     color: #ffffff;
-    box-shadow: 0 2px 6px rgba(31, 95, 139, .22);
 }
 
 .urk-module-tab.active i {
     color: #ffffff !important;
+    opacity: 1;
 }
 
 .urk-tab-count {
     display: inline-grid;
     place-items: center;
-    min-width: 1.3rem;
-    height: 1.3rem;
-    padding: 0 .35rem;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 .32rem;
     border-radius: 999px;
-    background: rgba(31, 95, 139, .12);
-    color: #1f5f8b;
+    background: rgba(15, 23, 42, .08);
+    color: #475569;
     font-size: .7rem;
     font-weight: 800;
 }
@@ -212,44 +122,73 @@
     color: #ffffff;
 }
 
-/* Filter Bar Sejajar QC / Commissioning */
+/* Status Periode Ringkas (Bukan Card/Banner Besar) */
+.urk-period-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .38rem .78rem;
+    border-radius: 999px;
+    font-size: .76rem;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.urk-period-pill.is-open {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.urk-period-pill.is-closed {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.urk-announcement {
+    padding: .6rem .85rem;
+    border-radius: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: .8rem;
+}
+
+/* Filter Bar */
 .urk-filter-bar {
     display: grid;
-    grid-template-columns: repeat(3, minmax(130px, .7fr)) minmax(220px, 1.5fr);
+    grid-template-columns: repeat(3, minmax(120px, .65fr)) minmax(220px, 1.5fr);
     align-items: end;
-    gap: .7rem;
-    margin: 0 -1.25rem;
-    padding: .85rem 1.25rem;
-    border-top: 1px solid #eef2f7;
-    border-bottom: 1px solid #eef2f7;
-    background: #fafbfd;
+    gap: .65rem;
+    padding-bottom: .2rem;
 }
 
 .urk-filter-field {
     display: grid;
-    gap: .28rem;
+    gap: .25rem;
     margin: 0;
-    font-size: .75rem;
-    font-weight: 750;
-    color: #475569;
+    font-size: .74rem;
+    font-weight: 700;
+    color: #64748b;
 }
 
-/* Tabel Selaras QC / Commissioning (Header Terang #f8fafc, bukan Navy Gelap) */
+/* Tabel Bersih */
 .urk-table-wrap {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
     overflow-x: auto;
 }
 
 .urk-table {
     margin-bottom: 0;
     font-size: .84rem;
-    min-width: 56rem;
+    min-width: 54rem;
 }
 
 .urk-table thead th {
-    padding: .78rem .72rem;
+    padding: .75rem .72rem;
     background: #f8fafc;
     color: #475569;
-    font-size: .74rem;
+    font-size: .73rem;
     font-weight: 750;
     text-transform: uppercase;
     letter-spacing: .04em;
@@ -259,7 +198,7 @@
 }
 
 .urk-table tbody td {
-    padding: .85rem .72rem;
+    padding: .82rem .72rem;
     border-bottom: 1px solid #edf1f6;
     vertical-align: middle;
     color: #1e293b;
@@ -272,24 +211,23 @@
 .urk-main-text {
     display: block;
     color: #142133;
-    font-size: .88rem;
-    font-weight: 750;
+    font-size: .87rem;
+    font-weight: 700;
     line-height: 1.35;
 }
 
 .urk-sub-text {
     display: block;
-    margin-top: .14rem;
+    margin-top: .12rem;
     color: #64748b;
     font-size: .75rem;
-    line-height: 1.35;
 }
 
 .urk-pill {
     display: inline-flex;
     align-items: center;
     gap: .3rem;
-    padding: .24rem .62rem;
+    padding: .22rem .6rem;
     border-radius: 999px;
     font-size: .73rem;
     font-weight: 750;
@@ -316,7 +254,7 @@
     display: inline-flex;
     align-items: center;
     gap: .25rem;
-    padding: .2rem .52rem;
+    padding: .2rem .5rem;
     border-radius: 6px;
     border: 1px solid #dbe3ec;
     background: #f8fafc;
@@ -332,8 +270,8 @@
 }
 
 .urk-icon-btn {
-    width: 2.05rem;
-    height: 2.05rem;
+    width: 2rem;
+    height: 2rem;
     padding: 0;
     display: inline-flex;
     align-items: center;
@@ -344,57 +282,51 @@
 .urk-empty {
     padding: 2.2rem 1rem;
     text-align: center;
-    color: #64748b;
 }
 
 .urk-empty-icon {
-    width: 48px;
-    height: 48px;
-    margin: 0 auto .65rem;
-    border-radius: 12px;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto .55rem;
+    border-radius: 10px;
     display: grid;
     place-items: center;
     background: #f1f5f9;
     color: #64748b;
-    font-size: 1.3rem;
+    font-size: 1.2rem;
 }
 
 /* Modal Form & Detail */
 .urk-modal-content {
     border: 0;
-    border-radius: 14px;
+    border-radius: 12px;
     overflow: hidden;
     box-shadow: 0 22px 48px rgba(15, 23, 42, .18);
 }
 
 .urk-modal-header {
-    padding: 1rem 1.35rem;
+    padding: .95rem 1.25rem;
     background: #f8fafc;
     border-bottom: 1px solid #e2e8f0;
 }
 
 .urk-form-section {
-    padding: 1rem 1.1rem;
-    margin-bottom: .95rem;
+    padding: .95rem 1.05rem;
+    margin-bottom: .9rem;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
     background: #ffffff;
 }
 
 .urk-form-section-title {
-    display: flex;
-    align-items: center;
-    gap: .45rem;
-    font-size: .86rem;
+    font-size: .84rem;
     font-weight: 800;
     color: #1f5f8b;
-    margin-bottom: .85rem;
-    padding-bottom: .5rem;
-    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: .8rem;
 }
 
 .urk-eval-box {
-    padding: .95rem 1.05rem;
+    padding: .9rem 1rem;
     border-radius: 10px;
     border: 1px solid #dbe3ec;
     background: #f8fafc;
@@ -403,17 +335,16 @@
 .urk-detail-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .7rem 1.25rem;
+    gap: .65rem 1.2rem;
     font-size: .84rem;
 }
 
 .urk-detail-grid dt {
     font-size: .71rem;
-    font-weight: 750;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: .03em;
     color: #64748b;
-    margin-bottom: .12rem;
+    margin-bottom: .1rem;
 }
 
 .urk-detail-grid dd {
@@ -423,9 +354,9 @@
     word-break: break-word;
 }
 
-@media (max-width: 1199.98px) {
-    .urk-module-overview-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (max-width: 991.98px) {
+    .inspection-workspace.urk-root .urk-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .urk-filter-bar {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -433,23 +364,25 @@
 }
 
 @media (max-width: 767.98px) {
-    .urk-module-overview-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .urk-root .inspection-action-strip {
+        display: flex !important;
+        width: 100%;
+    }
+    .urk-root .inspection-action-strip [data-urk-open-create] {
+        flex: 1 1 auto;
+        justify-content: center;
     }
     .urk-main-panel {
-        padding: .95rem;
+        padding: .9rem;
     }
     .urk-filter-bar {
         grid-template-columns: 1fr;
-        margin: 0 -.95rem;
-        padding: .8rem .95rem;
     }
     .urk-detail-grid {
         grid-template-columns: 1fr;
     }
-
-    /* Tabel berubah menjadi kartu responsif bersih di layar HP seperti QC/Commissioning */
     .urk-table-wrap {
+        border: 0;
         overflow: visible;
     }
     .urk-table {
@@ -467,22 +400,20 @@
     }
     .urk-table tbody {
         display: grid;
-        gap: .65rem;
+        gap: .6rem;
     }
     .urk-table tbody tr {
-        padding: .78rem .85rem;
+        padding: .75rem .85rem;
         border: 1px solid #dbe3ec;
-        border-left: 3px solid #1f5f8b;
         border-radius: 10px;
         background: #ffffff;
-        box-shadow: 0 3px 10px rgba(15, 23, 42, .03);
     }
     .urk-table tbody td {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
         gap: .75rem;
-        padding: .32rem 0;
+        padding: .3rem 0;
         border-bottom: 1px dashed #eef2f6;
         text-align: right !important;
     }
@@ -491,22 +422,15 @@
     }
     .urk-table tbody td:last-child {
         border-bottom: 0;
-        padding-top: .55rem;
+        padding-top: .5rem;
     }
     .urk-table tbody td::before {
         content: attr(data-label);
         flex: 0 0 auto;
         color: #64748b;
         font-size: .68rem;
-        font-weight: 800;
+        font-weight: 750;
         text-transform: uppercase;
-        letter-spacing: .03em;
         text-align: left;
-    }
-}
-
-@media (max-width: 420px) {
-    .urk-module-overview-grid {
-        grid-template-columns: 1fr;
     }
 }

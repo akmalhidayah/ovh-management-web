@@ -5,16 +5,13 @@
 
 <div class="inspection-workspace pgo-workspace">
     @if (! empty($stats))
-        <section class="inspection-kpi-grid" aria-label="Ringkasan Monitoring PGO & TS">
+        <section class="inspection-kpi-grid pgo-kpi-grid" aria-label="Ringkasan Monitoring PGO & TS">
             @foreach ($stats as $stat)
                 <article class="inspection-kpi-card accent-{{ $stat['accent'] }}">
                     <span class="inspection-kpi-icon"><i class="bi {{ $stat['icon'] }}"></i></span>
                     <div>
                         <p>{{ $stat['label'] }}</p>
                         <strong>{{ $stat['value'] }}</strong>
-                        @if (! empty($stat['meta']))
-                            <small class="inspection-kpi-meta">{{ $stat['meta'] }}</small>
-                        @endif
                     </div>
                 </article>
             @endforeach
@@ -23,16 +20,9 @@
 
     <section class="pgo-list-panel">
         <div class="pgo-list-toolbar">
-            <div>
-                <span class="inspection-overline">Monitoring PGO &amp; TS</span>
-                <h1>{{ $title }}</h1>
-                <p>{{ $subtitle }}</p>
-            </div>
+            <h1>{{ $title }}</h1>
             <div class="pgo-toolbar-actions">
-                <span class="pgo-count-badge"><i class="bi bi-activity"></i>{{ count($rows) }} Item Aktif</span>
-                <a href="{{ route('user.pgo.documents.index') }}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-folder2-open me-1"></i>Dokumen
-                </a>
+                <span class="pgo-count-badge"><i class="bi bi-activity"></i>{{ count($rows) }} Item</span>
             </div>
         </div>
 
@@ -99,9 +89,8 @@
             </div>
         @else
             <div class="pgo-empty-state">
-                <span class="pgo-empty-icon"><i class="bi bi-bar-chart-steps"></i></span>
-                <p>Belum ada pekerjaan PGO &amp; TS tercatat untuk dimonitor.</p>
-                <small>Item monitoring akan tampil setelah ajuan pekerjaan masuk ke daftar evaluasi atau disetujui.</small>
+                <span class="pgo-empty-icon"><i class="bi bi-activity"></i></span>
+                <p>Belum ada data monitoring pekerjaan.</p>
             </div>
         @endif
     </section>

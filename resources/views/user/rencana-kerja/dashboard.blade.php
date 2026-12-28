@@ -14,13 +14,9 @@
     @endphp
 
     <div class="inspection-workspace urk-root" data-urk-root data-view-mode="{{ $viewMode }}">
-        <section class="inspection-command-bar">
+        <section class="inspection-command-bar urk-header-bar">
             <div class="inspection-command-copy">
-                <span class="inspection-overline">{{ __('Unit Kerja Overhaul PT. Semen Tonasa') }}</span>
-                <h1>{{ $viewMode === 'submissions' ? __('Ajuan Rencana Kerja Saya') : __('Dashboard Rencana Kerja') }}</h1>
-                <p>{{ $viewMode === 'submissions'
-                    ? __('Kelola draf dan usulan Rencana Kerja Overhaul unit kerja Anda, unggah lampiran teknis, serta pantau status evaluasi Tim Overhaul.')
-                    : __('Ringkasan pengajuan kebutuhan Overhaul unit kerja Anda (Barang, Jasa, Capex, Fabrikasi, serta PGO & TS) beserta status periode pengajuan.') }}</p>
+                <h1 class="mb-0">{{ $viewMode === 'submissions' ? __('Ajuan Rencana Kerja Saya') : __('Dashboard Rencana Kerja') }}</h1>
             </div>
 
             <div class="inspection-action-strip">
@@ -29,36 +25,27 @@
                         data-urk-open-create
                         @disabled(! ($activePeriod['effective_open'] ?? false))>
                     <i class="bi bi-plus-circle"></i>
-                    <span data-urk-create-label>{{ __('Buat Ajuan Baru') }}</span>
+                    <span data-urk-create-label>{{ __('Buat Ajuan') }}</span>
                 </button>
-                @if ($viewMode === 'dashboard')
-                    <a href="{{ route('user.rencana-kerja.submissions') }}" class="btn btn-outline-secondary">
-                        <i class="bi bi-clipboard2-data"></i>
-                        <span>{{ __('Ajuan Saya') }}</span>
-                    </a>
-                @endif
-                <button type="button" class="btn btn-outline-secondary" data-urk-refresh title="{{ __('Muat ulang data') }}">
+                <button type="button" class="btn btn-light urk-refresh-btn" data-urk-refresh title="{{ __('Segarkan data') }}" aria-label="{{ __('Segarkan data') }}">
                     <i class="bi bi-arrow-clockwise"></i>
-                    <span>{{ __('Segarkan') }}</span>
                 </button>
             </div>
         </section>
 
-        <section class="inspection-kpi-grid" aria-label="{{ __('Ringkasan Ajuan Rencana Kerja') }}">
+        <section class="inspection-kpi-grid urk-kpi-grid" aria-label="{{ __('Ringkasan Ajuan Rencana Kerja') }}">
             <article class="inspection-kpi-card accent-primary">
                 <span class="inspection-kpi-icon"><i class="bi bi-clipboard2-data"></i></span>
                 <div>
-                    <p>{{ __('Total Ajuan Saya') }}</p>
+                    <p>{{ __('Total Ajuan') }}</p>
                     <strong data-urk-kpi="total">{{ $overall['total'] ?? 0 }}</strong>
-                    <small class="inspection-kpi-meta" data-urk-kpi="requestedTotal">Rp {{ number_format((float) ($overall['requested_total'] ?? 0), 0, ',', '.') }}</small>
                 </div>
             </article>
             <article class="inspection-kpi-card accent-warning">
                 <span class="inspection-kpi-icon"><i class="bi bi-journal-richtext"></i></span>
                 <div>
-                    <p>{{ __('Draf Tersimpan') }}</p>
+                    <p>{{ __('Draf') }}</p>
                     <strong data-urk-kpi="draft">{{ $overall['draft_count'] ?? 0 }}</strong>
-                    <small class="inspection-kpi-meta">{{ __('Belum dikirim') }}</small>
                 </div>
             </article>
             <article class="inspection-kpi-card accent-info">
@@ -66,98 +53,49 @@
                 <div>
                     <p>{{ __('Menunggu Evaluasi') }}</p>
                     <strong data-urk-kpi="pending">{{ $overall['pending_count'] ?? 0 }}</strong>
-                    <small class="inspection-kpi-meta">{{ __('Direview Tim OVH') }}</small>
                 </div>
             </article>
             <article class="inspection-kpi-card accent-success">
                 <span class="inspection-kpi-icon"><i class="bi bi-check2-circle"></i></span>
                 <div>
-                    <p>{{ __('Disetujui / Dialihkan') }}</p>
+                    <p>{{ __('Disetujui') }}</p>
                     <strong data-urk-kpi="approved">{{ $overall['approved_count'] ?? 0 }}</strong>
-                    <small class="inspection-kpi-meta" data-urk-kpi="approvedTotal">Rp {{ number_format((float) ($overall['approved_total'] ?? 0), 0, ',', '.') }}</small>
                 </div>
             </article>
-            <article class="inspection-kpi-card accent-danger">
-                <span class="inspection-kpi-icon"><i class="bi bi-x-circle"></i></span>
-                <div>
-                    <p>{{ __('Dibatalkan') }}</p>
-                    <strong data-urk-kpi="cancelled">{{ $overall['cancelled_count'] ?? 0 }}</strong>
-                    <small class="inspection-kpi-meta">{{ __('Tidak dilanjutkan') }}</small>
-                </div>
-            </article>
-        </section>
-
-        @if ($viewMode === 'dashboard')
-            <section class="urk-module-overview-grid" aria-label="{{ __('Status Kategori Rencana Kerja') }}">
-                @foreach (($portalData['modules'] ?? []) as $modKey => $modLabel)
-                    @php
-                        $modPeriod = $portalData['periodStatus'][$modKey] ?? [];
-                        $modOpen = (bool) ($modPeriod['effective_open'] ?? false);
-                        $modSummary = $portalData['summaryByModule'][$modKey] ?? [];
-                    @endphp
-                    <button type="button"
-                            class="urk-module-card {{ $modKey === $activeModule ? 'is-active' : '' }}"
-                            data-urk-mod-card="{{ $modKey }}">
-                        <div class="urk-module-card-top">
-                            <span class="urk-module-card-title">{{ $modLabel }}</span>
-                            <span class="urk-period-chip {{ $modOpen ? 'is-open' : 'is-closed' }}" data-urk-card-period="{{ $modKey }}">
-                                <i class="bi {{ $modOpen ? 'bi-unlock-fill' : 'bi-lock-fill' }}"></i>
-                                <span>{{ $modOpen ? __('Dibuka') : __('Ditutup') }}</span>
-                            </span>
-                        </div>
-                        <div class="urk-module-card-metrics">
-                            <strong data-urk-card-count="{{ $modKey }}">{{ ($modSummary['total'] ?? 0).' Ajuan' }}</strong>
-                            <small data-urk-card-amount="{{ $modKey }}">Rp {{ number_format((float) ($modSummary['requested_total'] ?? 0), 0, ',', '.') }}</small>
-                        </div>
-                    </button>
-                @endforeach
-            </section>
-        @endif
-
-        <section class="urk-period-banner {{ ($activePeriod['effective_open'] ?? false) ? 'is-open' : 'is-closed' }}" data-urk-period-banner>
-            <div class="d-flex align-items-center gap-3">
-                <span class="urk-period-icon" data-urk-period-icon>
-                    <i class="bi {{ ($activePeriod['effective_open'] ?? false) ? 'bi-unlock-fill' : 'bi-lock-fill' }}"></i>
-                </span>
-                <div class="min-w-0">
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <strong class="small" data-urk-period-title>{{ $activePeriod['message'] ?? '' }}</strong>
-                        <span class="badge rounded-pill {{ ($activePeriod['effective_open'] ?? false) ? 'text-bg-success' : 'text-bg-danger' }}" data-urk-period-badge>
-                            {{ ($activePeriod['effective_open'] ?? false) ? __('Periode Dibuka') : __('Periode Ditutup') }}
-                        </span>
-                    </div>
-                    <p class="mb-0 small mt-1" data-urk-period-announcement @if (empty($activePeriod['announcement'])) hidden @endif>
-                        {{ $activePeriod['announcement'] ?? '' }}
-                    </p>
-                </div>
-            </div>
         </section>
 
         <section class="inspection-panel urk-main-panel" id="urkListSection">
-            <div class="urk-panel-toolbar">
-                <div>
-                    <span class="inspection-overline">{{ __('Daftar Usulan Unit Kerja') }}</span>
-                    <h2>{{ __('Rincian Ajuan & Status Evaluasi') }}</h2>
+            <div class="urk-top-controls">
+                <div class="urk-module-tabs" role="tablist" aria-label="{{ __('Kategori Rencana Kerja') }}">
+                    @foreach (($portalData['modules'] ?? []) as $modKey => $modLabel)
+                        @php
+                            $modPeriod = $portalData['periodStatus'][$modKey] ?? [];
+                            $modCount = $portalData['summaryByModule'][$modKey]['total'] ?? 0;
+                            $isActive = $modKey === $activeModule;
+                        @endphp
+                        <button type="button"
+                                role="tab"
+                                class="urk-module-tab {{ $isActive ? 'active' : '' }}"
+                                aria-selected="{{ $isActive ? 'true' : 'false' }}"
+                                data-urk-tab="{{ $modKey }}">
+                            <i class="bi {{ ($modPeriod['effective_open'] ?? false) ? 'bi-unlock' : 'bi-lock' }}" data-urk-tab-icon="{{ $modKey }}"></i>
+                            <span>{{ $modLabel }}</span>
+                            <span class="urk-tab-count" data-urk-tab-count="{{ $modKey }}">{{ $modCount }}</span>
+                        </button>
+                    @endforeach
+                </div>
+
+                <div class="urk-period-pill {{ ($activePeriod['effective_open'] ?? false) ? 'is-open' : 'is-closed' }}" data-urk-period-banner>
+                    <span data-urk-period-icon>
+                        <i class="bi {{ ($activePeriod['effective_open'] ?? false) ? 'bi-unlock-fill' : 'bi-lock-fill' }}"></i>
+                    </span>
+                    <span data-urk-period-badge>{{ ($activePeriod['effective_open'] ?? false) ? __('Periode Dibuka') : __('Periode Ditutup') }}</span>
+                    <span class="d-none" data-urk-period-title>{{ $activePeriod['message'] ?? '' }}</span>
                 </div>
             </div>
 
-            <div class="urk-module-tabs" role="tablist" aria-label="{{ __('Kategori Rencana Kerja') }}">
-                @foreach (($portalData['modules'] ?? []) as $modKey => $modLabel)
-                    @php
-                        $modPeriod = $portalData['periodStatus'][$modKey] ?? [];
-                        $modCount = $portalData['summaryByModule'][$modKey]['total'] ?? 0;
-                        $isActive = $modKey === $activeModule;
-                    @endphp
-                    <button type="button"
-                            role="tab"
-                            class="urk-module-tab {{ $isActive ? 'active' : '' }}"
-                            aria-selected="{{ $isActive ? 'true' : 'false' }}"
-                            data-urk-tab="{{ $modKey }}">
-                        <i class="bi {{ ($modPeriod['effective_open'] ?? false) ? 'bi-unlock text-success' : 'bi-lock text-danger' }}" data-urk-tab-icon="{{ $modKey }}"></i>
-                        <span>{{ $modLabel }}</span>
-                        <span class="urk-tab-count" data-urk-tab-count="{{ $modKey }}">{{ $modCount }}</span>
-                    </button>
-                @endforeach
+            <div class="urk-announcement" data-urk-period-announcement @if (empty($activePeriod['announcement'])) hidden @endif>
+                {{ $activePeriod['announcement'] ?? '' }}
             </div>
 
             <div class="urk-filter-bar">
@@ -203,8 +141,7 @@
 
             <div class="urk-empty" data-urk-empty hidden>
                 <span class="urk-empty-icon"><i class="bi bi-inbox"></i></span>
-                <p class="mb-1 fw-bold text-dark">{{ __('Belum ada ajuan pada kategori dan filter ini.') }}</p>
-                <small>{{ __('Klik tombol "Buat Ajuan" saat periode dibuka untuk menambahkan usulan unit kerja Anda.') }}</small>
+                <p class="mb-0 fw-semibold text-muted">{{ __('Belum ada data ajuan.') }}</p>
             </div>
         </section>
 
@@ -227,10 +164,7 @@
             <div class="modal-content urk-modal-content">
                 <form data-urk-form enctype="multipart/form-data">
                     <div class="modal-header urk-modal-header">
-                        <div>
-                            <h5 class="modal-title fw-bold mb-0" id="urkFormModalLabel" data-urk-modal-title>{{ __('Buat Ajuan Rencana Kerja') }}</h5>
-                            <small class="text-muted" data-urk-modal-subtitle>{{ __('Lengkapi data usulan unit kerja. Kolom bertanda (*) wajib diisi saat mengirim ajuan.') }}</small>
-                        </div>
+                        <h5 class="modal-title fw-bold mb-0" id="urkFormModalLabel" data-urk-modal-title>{{ __('Buat Ajuan Rencana Kerja') }}</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ __('Tutup') }}"></button>
                     </div>
                     <div class="modal-body">
