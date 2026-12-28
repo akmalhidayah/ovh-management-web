@@ -109,6 +109,10 @@ class NotificationController extends Controller
             return 'rencana_kerja';
         }
 
+        if (str_contains($routeName, '.pgo.')) {
+            return 'pgo';
+        }
+
         return str_contains($routeName, '.commissioning.')
             ? 'commissioning'
             : 'qc';

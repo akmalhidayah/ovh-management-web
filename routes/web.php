@@ -599,9 +599,16 @@ Route::prefix('user')->name('user.')->middleware(['auth', 'usertype:user'])->gro
         Route::get('/tasks', [PgoTaskController::class, 'index'])->name('tasks.index');
         Route::get('/monitoring', [PgoMonitoringController::class, 'index'])->name('monitoring.index');
         Route::get('/documents', [PgoDocumentController::class, 'index'])->name('documents.index');
+        Route::get('/attachments/{pgoRequest}/{type}', [PgoDocumentController::class, 'attachment'])
+            ->whereNumber('pgoRequest')
+            ->whereIn('type', ['drawing', 'location_photo'])
+            ->middleware('throttle:60,1')
+            ->name('attachments.show');
         Route::get('/history', [PgoHistoryController::class, 'index'])->name('history.index');
+        Route::post('/notifications/read-all', [UserNotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::get('/profile', [PgoProfileController::class, 'show'])->name('profile');
         Route::patch('/profile', [PgoProfileController::class, 'update'])->name('profile.update');
+        Route::patch('/profile/password', [PgoProfileController::class, 'updatePassword'])->name('profile.password.update');
     });
 
     Route::prefix('approval')->name('approval.')->middleware('role:approval')->group(function () {

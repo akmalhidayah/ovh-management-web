@@ -5,9 +5,19 @@ namespace App\Support;
 use App\Models\CommissioningFormSubmission;
 use App\Models\MasterDataRecord;
 use App\Models\QcFormSubmission;
-use App\Support\MasterDataIdentity;
+use App\Models\ScheduleBarangRequest;
+use App\Models\ScheduleCapexRequest;
+use App\Models\ScheduleFabrikasiRequest;
+use App\Models\ScheduleJasaRequest;
+use App\Models\SchedulePgoRequest;
+use App\Services\SchedulePgoService;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 class UserRoleUiData
 {
@@ -56,9 +66,10 @@ class UserRoleUiData
             ],
             'pgo' => [
                 'role' => 'pgo',
+                'role_key' => 'pgo',
                 'role_label' => 'PGO',
-                'brand_title' => 'PGO',
-                'brand_subtitle' => 'OVH Management Workspace',
+                'brand_title' => 'PGO & TS',
+                'brand_subtitle' => 'Unit Kerja Overhaul PT. Semen Tonasa',
                 'hero_asset' => 'assets/images/illustrations/hero-pgo.svg',
                 'nav' => [
                     ['label' => 'Dashboard', 'route' => 'user.pgo.dashboard', 'icon' => 'bi-grid-1x2'],
@@ -303,12 +314,24 @@ class UserRoleUiData
 
     public static function pgoDashboard(): array
     {
+        $items = self::collectRealPgoItems();
+        $docs = self::collectRealPgoDocuments();
+
+        $approvedCount = $items->where('status', 'Disetujui')->count();
+        $pendingCount = $items->where('raw_status', 'Pending')->count();
+        $cancelledCount = $items->where('raw_status', 'Batal')->count();
+        $totalCount = $items->count();
+
+        $note = $totalCount > 0
+            ? "{$approvedCount} pekerjaan disetujui · {$pendingCount} menunggu evaluasi"
+            : 'Workspace Operasional Pekerjaan PGO & TS';
+
         return [
             'roleUi' => self::layout('pgo'),
             'hero' => [
-                'title' => 'Dashboard PGO',
-                'subtitle' => 'Pantau tugas dan dokumen PGO terkait pekerjaan overhaul.',
-                'note' => '7 tugas aktif dan 3 item menunggu tindak lanjut',
+                'title' => 'Dashboard PGO & TS',
+                'subtitle' => 'Pantau daftar pekerjaan overhaul PGO & TS, status evaluasi, lampiran teknis, dan pelimpahan pekerjaan jasa.',
+                'note' => $note,
                 'actions' => [
                     ['label' => 'Lihat Tugas PGO', 'route' => 'user.pgo.tasks.index', 'icon' => 'bi-list-check'],
                     ['label' => 'Monitoring Pekerjaan', 'route' => 'user.pgo.monitoring.index', 'icon' => 'bi-activity'],
@@ -316,91 +339,379 @@ class UserRoleUiData
                 ],
             ],
             'stats' => [
-                ['label' => 'Tugas Aktif', 'value' => '7', 'icon' => 'bi-kanban', 'accent' => 'primary'],
-                ['label' => 'Menunggu Tindak Lanjut', 'value' => '3', 'icon' => 'bi-hourglass-split', 'accent' => 'warning'],
-                ['label' => 'Selesai', 'value' => '12', 'icon' => 'bi-check2-circle', 'accent' => 'success'],
-                ['label' => 'Dokumen Masuk', 'value' => '8', 'icon' => 'bi-folder-check', 'accent' => 'secondary'],
+                ['label' => 'Total Pekerjaan', 'value' => (string) $totalCount, 'icon' => 'bi-kanban', 'accent' => 'primary'],
+                ['label' => 'Menunggu Evaluasi', 'value' => (string) $pendingCount, 'icon' => 'bi-hourglass-split', 'accent' => 'warning'],
+                ['label' => 'Disetujui / Aktif', 'value' => (string) $approvedCount, 'icon' => 'bi-check2-circle', 'accent' => 'success'],
+                ['label' => 'Lampiran Teknis', 'value' => (string) $docs->count(), 'icon' => 'bi-folder-check', 'accent' => 'secondary'],
             ],
-            'tasks' => [
-                ['no' => 1, 'date' => '22 Mei 2025', 'job' => 'Review kesiapan area Raw Mill', 'plant' => 'Cement Plant 1', 'area' => 'Raw Mill', 'pic' => 'PGO Andi', 'status' => 'Menunggu'],
-                ['no' => 2, 'date' => '22 Mei 2025', 'job' => 'Verifikasi pekerjaan Kiln Shutdown', 'plant' => 'Cement Plant 1', 'area' => 'Kiln Area', 'pic' => 'PGO Rudi', 'status' => 'Dalam Proses'],
-                ['no' => 3, 'date' => '22 Mei 2025', 'job' => 'Cek dokumen pekerjaan Utilities', 'plant' => 'Cement Plant 2', 'area' => 'Utilities', 'pic' => 'PGO Sinta', 'status' => 'Selesai'],
-            ],
-            'monitoring' => [
-                ['job' => 'Raw Mill Area Preparation', 'plant' => 'Cement Plant 1', 'area' => 'Raw Mill', 'progress' => '72%', 'status' => 'Dalam Proses'],
-                ['job' => 'Kiln Shutdown Readiness', 'plant' => 'Cement Plant 1', 'area' => 'Kiln Area', 'progress' => '46%', 'status' => 'Menunggu'],
-                ['job' => 'Utilities Document Control', 'plant' => 'Cement Plant 2', 'area' => 'Utilities', 'progress' => '100%', 'status' => 'Selesai'],
-            ],
-            'history' => [
-                ['time' => '21 Mei 2025 16:10', 'activity' => 'Menyetujui checklist kesiapan area Utilities', 'status' => 'Selesai'],
-                ['time' => '21 Mei 2025 14:40', 'activity' => 'Meminta tindak lanjut dokumen Kiln Shutdown', 'status' => 'Menunggu Review'],
-                ['time' => '21 Mei 2025 10:15', 'activity' => 'Memverifikasi pekerjaan Raw Mill Area', 'status' => 'Dalam Proses'],
-            ],
+            'tasks' => $items->take(6)->values()->all(),
+            'monitoring' => $items
+                ->reject(fn (array $item): bool => $item['raw_status'] === 'Batal')
+                ->take(8)
+                ->values()
+                ->all(),
+            'history' => self::buildRealPgoHistory($items)->take(6)->values()->all(),
+            'cancelledCount' => $cancelledCount,
         ];
     }
 
     public static function pgoTasks(): array
     {
+        $allItems = self::collectRealPgoItems();
+        $req = request();
+
+        $selectedYear = trim((string) $req->query('year', ''));
+        $selectedPlant = trim((string) $req->query('plant', ''));
+        $selectedExecutor = trim((string) $req->query('executor', ''));
+        $selectedStatus = trim((string) $req->query('status', ''));
+        $search = mb_strtolower(trim((string) $req->query('search', '')), 'UTF-8');
+
+        $currentYear = (int) now()->year;
+        $years = collect([$currentYear, $currentYear + 1, $currentYear - 1])
+            ->merge($allItems->pluck('year'))
+            ->filter()
+            ->map(static fn ($y) => (string) $y)
+            ->unique()
+            ->sortDesc()
+            ->values()
+            ->all();
+
+        $plants = collect(SchedulePgoService::DEFAULT_PLANTS)
+            ->merge($allItems->pluck('plant'))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $filtered = $allItems
+            ->when($selectedYear !== '', fn ($c) => $c->where('year', (int) $selectedYear))
+            ->when($selectedPlant !== '', fn ($c) => $c->where('plant', $selectedPlant))
+            ->when($selectedExecutor !== '', fn ($c) => $c->where('executor', $selectedExecutor))
+            ->when($selectedStatus !== '', fn ($c) => $c->where('status', $selectedStatus))
+            ->when($search !== '', fn ($c) => $c->filter(function (array $row) use ($search): bool {
+                $hay = mb_strtolower(implode(' ', [
+                    $row['job'],
+                    $row['plant'],
+                    $row['area'],
+                    $row['pic'],
+                    $row['notification'],
+                    $row['scope'],
+                ]), 'UTF-8');
+
+                return str_contains($hay, $search);
+            }))
+            ->values()
+            ->map(function (array $item, int $idx): array {
+                $item['no'] = $idx + 1;
+
+                return $item;
+            })
+            ->all();
+
         return [
             'roleUi' => self::layout('pgo'),
-            'title' => 'Tugas PGO',
-            'subtitle' => 'Pantau daftar tugas operasional PGO dan tindak lanjut lapangan.',
+            'title' => 'Tugas PGO & TS',
+            'subtitle' => 'Daftar pekerjaan Rencana Kerja PGO & TS serta pelimpahan pekerjaan Jasa Overhaul.',
             'filters' => [
-                'years' => ['2025', '2024', '2023'],
-                'plants' => ['Semua Plant', 'Cement Plant 1', 'Cement Plant 2'],
-                'areas' => ['Semua Area', 'Raw Mill', 'Kiln Area', 'Utilities'],
-                'statuses' => ['Semua Status', 'Menunggu', 'Dalam Proses', 'Selesai'],
+                'years' => $years,
+                'plants' => $plants,
+                'executors' => ['PGO', 'TS'],
+                'statuses' => ['Disetujui', 'Menunggu Review', 'Ditolak'],
+                'selected' => [
+                    'year' => $selectedYear,
+                    'plant' => $selectedPlant,
+                    'executor' => $selectedExecutor,
+                    'status' => $selectedStatus,
+                    'search' => (string) $req->query('search', ''),
+                ],
             ],
-            'rows' => [
-                ['no' => 1, 'date' => '22 Mei 2025', 'job' => 'Review kesiapan area Raw Mill', 'plant' => 'Cement Plant 1', 'area' => 'Raw Mill', 'pic' => 'PGO Andi', 'status' => 'Menunggu'],
-                ['no' => 2, 'date' => '22 Mei 2025', 'job' => 'Verifikasi pekerjaan Kiln Shutdown', 'plant' => 'Cement Plant 1', 'area' => 'Kiln Area', 'pic' => 'PGO Rudi', 'status' => 'Dalam Proses'],
-                ['no' => 3, 'date' => '22 Mei 2025', 'job' => 'Cek dokumen pekerjaan Utilities', 'plant' => 'Cement Plant 2', 'area' => 'Utilities', 'pic' => 'PGO Sinta', 'status' => 'Selesai'],
-            ],
+            'rows' => $filtered,
         ];
     }
 
     public static function pgoMonitoring(): array
     {
+        $items = self::collectRealPgoItems();
+        $docs = self::collectRealPgoDocuments();
+
+        $pgoApproved = $items->where('executor', 'PGO')->filter(fn (array $r) => $r['status'] === 'Disetujui')->count();
+        $tsApproved = $items->where('executor', 'TS')->filter(fn (array $r) => $r['status'] === 'Disetujui')->count();
+        $pending = $items->where('raw_status', 'Pending')->count();
+
         return [
             'roleUi' => self::layout('pgo'),
-            'title' => 'Monitoring Pekerjaan',
-            'subtitle' => 'Lihat progres pekerjaan overhaul dari perspektif PGO.',
+            'title' => 'Monitoring Pekerjaan PGO & TS',
+            'subtitle' => 'Ringkasan status kesiapan dan evaluasi pekerjaan overhaul untuk tim PGO & TS.',
             'cards' => [
-                ['title' => 'Pekerjaan On Track', 'value' => '5', 'description' => 'Mayoritas pekerjaan berjalan sesuai target minggu ini.'],
-                ['title' => 'Butuh Koordinasi', 'value' => '2', 'description' => 'Ada pekerjaan yang menunggu dokumen atau approval tambahan.'],
-                ['title' => 'Dokumen Terbaru', 'value' => '8', 'description' => 'Dokumen baru masuk dan siap direview oleh tim PGO.'],
+                [
+                    'title' => 'Disetujui PGO',
+                    'value' => (string) $pgoApproved,
+                    'description' => 'Item pekerjaan eksekutor PGO yang telah disetujui.',
+                ],
+                [
+                    'title' => 'Disetujui TS',
+                    'value' => (string) $tsApproved,
+                    'description' => 'Item pekerjaan eksekutor TS yang telah disetujui.',
+                ],
+                [
+                    'title' => 'Menunggu Evaluasi / Dokumen',
+                    'value' => "{$pending} / {$docs->count()} file",
+                    'description' => 'Item menunggu keputusan evaluasi beserta total lampiran teknis.',
+                ],
             ],
-            'rows' => [
-                ['job' => 'Raw Mill Area Preparation', 'plant' => 'Cement Plant 1', 'area' => 'Raw Mill', 'progress' => '72%', 'status' => 'Dalam Proses'],
-                ['job' => 'Kiln Shutdown Readiness', 'plant' => 'Cement Plant 1', 'area' => 'Kiln Area', 'progress' => '46%', 'status' => 'Menunggu'],
-                ['job' => 'Utilities Document Control', 'plant' => 'Cement Plant 2', 'area' => 'Utilities', 'progress' => '100%', 'status' => 'Selesai'],
-            ],
+            'rows' => $items
+                ->reject(fn (array $r): bool => $r['raw_status'] === 'Batal')
+                ->values()
+                ->all(),
         ];
     }
 
     public static function pgoHistory(): array
     {
+        $items = self::collectRealPgoItems();
+
         return [
             'roleUi' => self::layout('pgo'),
-            'title' => 'Riwayat PGO',
-            'subtitle' => 'Ringkasan aktivitas dan tindak lanjut yang sudah dilakukan oleh PGO.',
-            'rows' => [
-                ['time' => '21 Mei 2025 16:10', 'activity' => 'Menyetujui checklist kesiapan area Utilities', 'status' => 'Selesai'],
-                ['time' => '21 Mei 2025 14:40', 'activity' => 'Meminta tindak lanjut dokumen Kiln Shutdown', 'status' => 'Menunggu Review'],
-                ['time' => '21 Mei 2025 10:15', 'activity' => 'Memverifikasi pekerjaan Raw Mill Area', 'status' => 'Dalam Proses'],
-            ],
+            'title' => 'Riwayat Aktivitas PGO & TS',
+            'subtitle' => 'Jejak pengajuan dan evaluasi pekerjaan PGO & TS dari database.',
+            'rows' => self::buildRealPgoHistory($items)->values()->all(),
         ];
     }
 
     public static function pgoDocuments(): array
     {
-        return self::documentPage('pgo', [
-            'title' => 'Dokumen PGO',
-            'subtitle' => 'Daftar dokumen kerja dan lampiran operasional untuk tim PGO.',
-            'rows' => [
-                ['no' => 1, 'name' => 'Checklist Raw Mill Area.pdf', 'form' => 'PGO-250521-001', 'equipment' => 'Raw Mill Area', 'category' => 'PGO', 'uploaded_at' => '21 Mei 2025', 'size' => '1.1 MB', 'status' => 'Tersimpan', 'file' => 'assets/docs/dummy-inspection-report.pdf'],
-                ['no' => 2, 'name' => 'Kiln Shutdown Note.docx', 'form' => 'PGO-250521-002', 'equipment' => 'Kiln Shutdown', 'category' => 'PGO', 'uploaded_at' => '21 Mei 2025', 'size' => '900 KB', 'status' => 'Tersimpan', 'file' => 'assets/docs/dummy-inspection-report.pdf'],
+        $allDocs = self::collectRealPgoDocuments();
+        $req = request();
+
+        $selectedYear = trim((string) $req->query('year', ''));
+        $selectedPlant = trim((string) $req->query('plant', ''));
+        $selectedType = trim((string) $req->query('type', ''));
+
+        $currentYear = (int) now()->year;
+        $years = collect([$currentYear, $currentYear + 1, $currentYear - 1])
+            ->merge($allDocs->pluck('year'))
+            ->filter()
+            ->map(static fn ($y) => (string) $y)
+            ->unique()
+            ->sortDesc()
+            ->values()
+            ->all();
+
+        $plants = collect(SchedulePgoService::DEFAULT_PLANTS)
+            ->merge($allDocs->pluck('plant'))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $filtered = $allDocs
+            ->when($selectedYear !== '', fn ($c) => $c->where('year', (int) $selectedYear))
+            ->when($selectedPlant !== '', fn ($c) => $c->where('plant', $selectedPlant))
+            ->when($selectedType !== '', fn ($c) => $c->where('doc_type', $selectedType))
+            ->values()
+            ->map(function (array $doc, int $idx): array {
+                $doc['no'] = $idx + 1;
+
+                return $doc;
+            })
+            ->all();
+
+        return [
+            'roleUi' => self::layout('pgo'),
+            'title' => 'Dokumen & Lampiran PGO',
+            'subtitle' => 'Daftar foto lokasi pekerjaan dan drawing teknis dari Rencana Kerja PGO & TS.',
+            'filters' => [
+                'years' => $years,
+                'plants' => $plants,
+                'document_types' => ['Foto Lokasi', 'Drawing'],
+                'selected' => [
+                    'year' => $selectedYear,
+                    'plant' => $selectedPlant,
+                    'type' => $selectedType,
+                ],
             ],
+            'rows' => $filtered,
+        ];
+    }
+
+    /**
+     * Kumpulkan data riil pekerjaan PGO & TS dari tabel Rencana Kerja PGO dan pelimpahan Jasa.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private static function collectRealPgoItems(): Collection
+    {
+        $items = collect();
+
+        if (Schema::hasTable('schedule_pgo_requests')) {
+            $pgoRows = SchedulePgoRequest::query()
+                ->where('is_draft', false)
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id')
+                ->limit(250)
+                ->get();
+
+            foreach ($pgoRows as $row) {
+                $badgeStatus = match ($row->status) {
+                    'Lanjut' => 'Disetujui',
+                    'Batal' => 'Ditolak',
+                    default => 'Menunggu Review',
+                };
+                $progress = match ($row->status) {
+                    'Lanjut' => $row->stage ?: 'Disetujui',
+                    'Batal' => 'Dibatalkan',
+                    default => 'Evaluasi',
+                };
+
+                $items->push([
+                    'no' => 0,
+                    'id' => $row->id,
+                    'source_module' => 'pgo',
+                    'year' => (int) $row->year,
+                    'date' => $row->updated_at?->format('d M Y') ?? '-',
+                    'timestamp' => $row->updated_at?->timestamp ?? 0,
+                    'time_label' => $row->updated_at?->format('d M Y H:i') ?? '-',
+                    'job' => $row->short_text ?: ($row->program ?: 'Pekerjaan PGO'),
+                    'plant' => $row->plant ?: '-',
+                    'area' => $row->unit ?: ($row->functional_location ?: '-'),
+                    'executor' => $row->executor ?: 'PGO',
+                    'pic' => $row->pic ?: ($row->executor ?: 'PGO'),
+                    'days' => $row->days,
+                    'notification' => $row->notification ?? '',
+                    'scope' => $row->scope_of_work ?? '',
+                    'progress' => $progress,
+                    'raw_status' => $row->status,
+                    'status' => $badgeStatus,
+                ]);
+            }
+        }
+
+        if (Schema::hasTable('schedule_jasa_requests')) {
+            $jasaRows = ScheduleJasaRequest::query()
+                ->where('is_draft', false)
+                ->whereIn('status', ['PGO', 'TS'])
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id')
+                ->limit(150)
+                ->get();
+
+            foreach ($jasaRows as $jasa) {
+                $items->push([
+                    'no' => 0,
+                    'id' => $jasa->id,
+                    'source_module' => 'jasa',
+                    'year' => (int) $jasa->year,
+                    'date' => $jasa->updated_at?->format('d M Y') ?? '-',
+                    'timestamp' => $jasa->updated_at?->timestamp ?? 0,
+                    'time_label' => $jasa->updated_at?->format('d M Y H:i') ?? '-',
+                    'job' => '[Pelimpahan Jasa] '.($jasa->description ?: 'Pekerjaan Jasa'),
+                    'plant' => $jasa->plant ?: '-',
+                    'area' => $jasa->unit ?: ($jasa->area ?: '-'),
+                    'executor' => $jasa->status,
+                    'pic' => $jasa->status,
+                    'days' => $jasa->duration_approved ?? $jasa->duration,
+                    'notification' => $jasa->notification ?? '',
+                    'scope' => $jasa->detail ?? '',
+                    'progress' => 'Dialihkan ke '.$jasa->status,
+                    'raw_status' => 'Lanjut',
+                    'status' => 'Disetujui',
+                ]);
+            }
+        }
+
+        return $items
+            ->sortByDesc('timestamp')
+            ->values()
+            ->map(function (array $item, int $index): array {
+                $item['no'] = $index + 1;
+
+                return $item;
+            });
+    }
+
+    /**
+     * @return Collection<int, array<string, mixed>>
+     */
+    private static function collectRealPgoDocuments(): Collection
+    {
+        if (! Schema::hasTable('schedule_pgo_requests')) {
+            return collect();
+        }
+
+        $rows = SchedulePgoRequest::query()
+            ->where('is_draft', false)
+            ->where(function ($q): void {
+                $q->whereNotNull('location_photo_path')
+                    ->orWhereNotNull('drawing_path');
+            })
+            ->orderByDesc('updated_at')
+            ->limit(200)
+            ->get();
+
+        $hasRoute = Route::has('user.pgo.attachments.show');
+        $docs = collect();
+
+        foreach ($rows as $row) {
+            if (filled($row->location_photo_path)) {
+                $url = $hasRoute
+                    ? route('user.pgo.attachments.show', ['pgoRequest' => $row->id, 'type' => 'location_photo'])
+                    : '#';
+                $docs->push([
+                    'no' => 0,
+                    'year' => (int) $row->year,
+                    'plant' => $row->plant ?: '-',
+                    'doc_type' => 'Foto Lokasi',
+                    'name' => $row->location_photo_original_name ?: basename((string) $row->location_photo_path),
+                    'form' => $row->notification ?: ('PGO-'.$row->year.'-'.str_pad((string) $row->id, 3, '0', STR_PAD_LEFT)),
+                    'equipment' => $row->equipment_id ?: ($row->unit ?: '-'),
+                    'category' => 'Foto Lokasi ('.($row->executor ?: 'PGO').')',
+                    'uploaded_at' => $row->updated_at?->format('d M Y') ?? '-',
+                    'size' => strtoupper(pathinfo((string) $row->location_photo_path, PATHINFO_EXTENSION) ?: 'IMG'),
+                    'status' => 'Tersimpan',
+                    'preview_url' => $url !== '#' ? $url.'?inline=1' : '#',
+                    'download_url' => $url,
+                ]);
+            }
+
+            if (filled($row->drawing_path)) {
+                $url = $hasRoute
+                    ? route('user.pgo.attachments.show', ['pgoRequest' => $row->id, 'type' => 'drawing'])
+                    : '#';
+                $docs->push([
+                    'no' => 0,
+                    'year' => (int) $row->year,
+                    'plant' => $row->plant ?: '-',
+                    'doc_type' => 'Drawing',
+                    'name' => $row->drawing_original_name ?: basename((string) $row->drawing_path),
+                    'form' => $row->notification ?: ('PGO-'.$row->year.'-'.str_pad((string) $row->id, 3, '0', STR_PAD_LEFT)),
+                    'equipment' => $row->equipment_id ?: ($row->unit ?: '-'),
+                    'category' => 'Drawing ('.($row->executor ?: 'PGO').')',
+                    'uploaded_at' => $row->updated_at?->format('d M Y') ?? '-',
+                    'size' => strtoupper(pathinfo((string) $row->drawing_path, PATHINFO_EXTENSION) ?: 'FILE'),
+                    'status' => 'Tersimpan',
+                    'preview_url' => $url !== '#' ? $url.'?inline=1' : '#',
+                    'download_url' => $url,
+                ]);
+            }
+        }
+
+        return $docs->values()->map(function (array $doc, int $idx): array {
+            $doc['no'] = $idx + 1;
+
+            return $doc;
+        });
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $items
+     * @return Collection<int, array{time: string, activity: string, status: string}>
+     */
+    private static function buildRealPgoHistory(Collection $items): Collection
+    {
+        return $items->map(static fn (array $item): array => [
+            'time' => $item['time_label'],
+            'activity' => "{$item['job']} — {$item['plant']} ({$item['area']})",
+            'status' => $item['status'],
         ]);
     }
 
@@ -901,9 +1212,9 @@ class UserRoleUiData
             return '-';
         }
 
-        $date = $value instanceof \DateTimeInterface
-            ? \Illuminate\Support\Carbon::instance($value)
-            : \Illuminate\Support\Carbon::parse($value);
+        $date = $value instanceof DateTimeInterface
+            ? Carbon::instance($value)
+            : Carbon::parse($value);
 
         $months = [
             1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr',
@@ -1139,15 +1450,15 @@ class UserRoleUiData
             $attachments = 0;
 
             $tables = [
-                ['schedule_barang_requests', \App\Models\ScheduleBarangRequest::class, ['drawing_path']],
-                ['schedule_jasa_requests', \App\Models\ScheduleJasaRequest::class, []],
-                ['schedule_capex_requests', \App\Models\ScheduleCapexRequest::class, ['drawing_path']],
-                ['schedule_fabrikasi_requests', \App\Models\ScheduleFabrikasiRequest::class, ['drawing_path']],
-                ['schedule_pgo_requests', \App\Models\SchedulePgoRequest::class, ['location_photo_path', 'drawing_path']],
+                ['schedule_barang_requests', ScheduleBarangRequest::class, ['drawing_path']],
+                ['schedule_jasa_requests', ScheduleJasaRequest::class, []],
+                ['schedule_capex_requests', ScheduleCapexRequest::class, ['drawing_path']],
+                ['schedule_fabrikasi_requests', ScheduleFabrikasiRequest::class, ['drawing_path']],
+                ['schedule_pgo_requests', SchedulePgoRequest::class, ['location_photo_path', 'drawing_path']],
             ];
 
             foreach ($tables as [$table, $modelClass, $fileCols]) {
-                if (! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+                if (! Schema::hasTable($table)) {
                     continue;
                 }
                 $q = $modelClass::query()->where('created_by', $userId);
@@ -1164,6 +1475,18 @@ class UserRoleUiData
                 ['label' => 'Draf Ajuan', 'value' => (string) $drafts, 'icon' => 'bi-journal-richtext', 'accent' => 'warning'],
                 ['label' => 'Disetujui / Dialihkan', 'value' => (string) $approved, 'icon' => 'bi-check2-circle', 'accent' => 'success'],
                 ['label' => 'Lampiran Diunggah', 'value' => (string) $attachments, 'icon' => 'bi-file-earmark-arrow-up', 'accent' => 'info'],
+            ];
+        }
+
+        if ($role === 'pgo') {
+            $items = self::collectRealPgoItems();
+            $docs = self::collectRealPgoDocuments();
+
+            return [
+                ['label' => 'Total Pekerjaan PGO', 'value' => (string) $items->count(), 'icon' => 'bi-kanban', 'accent' => 'primary'],
+                ['label' => 'Disetujui / Aktif', 'value' => (string) $items->where('status', 'Disetujui')->count(), 'icon' => 'bi-check2-circle', 'accent' => 'success'],
+                ['label' => 'Menunggu Evaluasi', 'value' => (string) $items->where('raw_status', 'Pending')->count(), 'icon' => 'bi-hourglass-split', 'accent' => 'warning'],
+                ['label' => 'Lampiran Teknis', 'value' => (string) $docs->count(), 'icon' => 'bi-file-earmark-arrow-up', 'accent' => 'info'],
             ];
         }
 

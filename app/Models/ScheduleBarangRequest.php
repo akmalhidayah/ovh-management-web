@@ -28,6 +28,13 @@ class ScheduleBarangRequest extends Model
         'Anchor',
     ];
 
+    public const BRAND_POLICIES = [
+        'Open Brand',
+        'Specific Brand',
+        'Sama dengan Existing',
+        'OEM',
+    ];
+
     public const BOM_OK = 'OK';
 
     public const BOM_NO = 'NO';

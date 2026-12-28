@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Schedule;
 
+use App\Models\ScheduleJasaRequest;
 use App\Models\ScheduleMeetingMinute;
 use App\Models\ScheduleMeetingTor;
+use App\Models\SchedulePgoRequest;
 use App\Models\ScheduleSubmissionPeriod;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -586,6 +588,100 @@ class UserPortalAndPeriodTest extends TestCase
                 ->postJson($writeUrl, ['year' => 2026, 'plant' => 'Tonasa 5', 'unit' => 'EP/DC'])
                 ->assertForbidden();
         }
+    }
+
+    public function test_pgo_user_workspace_has_zero_dummy_data_and_displays_real_pgo_and_delegated_jasa_items(): void
+    {
+        Storage::fake('local');
+
+        $pgoUser = User::factory()->create([
+            'name' => 'Operator PGO Lapangan',
+            'usertype' => 'user',
+            'role' => 'pgo',
+        ]);
+
+        // 1. Saat database kosong, seluruh halaman PGO merender state kosong bersih tanpa satu pun data dummy lama.
+        $pgoRoutes = [
+            'user.pgo.dashboard',
+            'user.pgo.tasks.index',
+            'user.pgo.monitoring.index',
+            'user.pgo.documents.index',
+            'user.pgo.history.index',
+            'user.pgo.profile',
+        ];
+
+        foreach ($pgoRoutes as $routeName) {
+            $this->actingAs($pgoUser)
+                ->get(route($routeName))
+                ->assertOk()
+                ->assertDontSee('PGO Andi')
+                ->assertDontSee('Cement Plant 1')
+                ->assertDontSee('Filter dummy')
+                ->assertDontSee('pekerjaan dummy')
+                ->assertDontSee('dummy-inspection-report.pdf');
+        }
+
+        // 2. Simpan data riil SchedulePgoRequest (+ lampiran) & pelimpahan ScheduleJasaRequest (status = PGO).
+        $photoPath = 'schedule/pgo/location-photos/2026/lokasi-kiln-5.png';
+        Storage::disk('local')->put($photoPath, base64_decode(self::TINY_PNG_BASE64, true) ?: '');
+
+        $pgoRecord = SchedulePgoRequest::query()->create([
+            'year' => 2026,
+            'plant' => 'Tonasa 5',
+            'unit' => 'SEKSI OPERASI KILN 5',
+            'executor' => 'PGO',
+            'short_text' => 'Rekondisi Ducting Cooler T5',
+            'scope_of_work' => 'Pengelasan ulang pelat aus ducting cooler',
+            'days' => 5,
+            'qty' => 1,
+            'uom' => 'LOT',
+            'price' => 12000000,
+            'total_price' => 12000000,
+            'qty_approved' => 1,
+            'price_approved' => 12000000,
+            'approved_total_price' => 12000000,
+            'status' => 'Lanjut',
+            'stage' => 'Tahap 1',
+            'location_photo_path' => $photoPath,
+            'location_photo_original_name' => 'lokasi-kiln-5.png',
+            'is_draft' => false,
+        ]);
+
+        ScheduleJasaRequest::query()->create([
+            'year' => 2026,
+            'plant' => 'Tonasa 4',
+            'unit' => 'SEKSI PEMELIHARAAN KILN 4',
+            'description' => 'Perbaikan Isolasi Preheater T4',
+            'duration' => 3,
+            'uom_duration' => 'HARI',
+            'qty' => 1,
+            'uom_qty' => 'LOT',
+            'price' => 8000000,
+            'total_price' => 8000000,
+            'status' => 'PGO',
+            'is_draft' => false,
+        ]);
+
+        $this->actingAs($pgoUser)
+            ->get(route('user.pgo.dashboard'))
+            ->assertOk()
+            ->assertSee('Rekondisi Ducting Cooler T5')
+            ->assertSee('Perbaikan Isolasi Preheater T4');
+
+        $this->actingAs($pgoUser)
+            ->get(route('user.pgo.tasks.index', ['plant' => 'Tonasa 5']))
+            ->assertOk()
+            ->assertSee('Rekondisi Ducting Cooler T5')
+            ->assertDontSee('Perbaikan Isolasi Preheater T4');
+
+        $this->actingAs($pgoUser)
+            ->get(route('user.pgo.documents.index'))
+            ->assertOk()
+            ->assertSee('lokasi-kiln-5.png');
+
+        $this->actingAs($pgoUser)
+            ->get(route('user.pgo.attachments.show', ['pgoRequest' => $pgoRecord->id, 'type' => 'location_photo']))
+            ->assertOk();
     }
 
     private function admin(): User

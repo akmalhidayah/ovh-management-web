@@ -1,71 +1,110 @@
-<section class="inspector-hero-card">
-    <div class="row align-items-center g-4">
-        <div class="col-xl-7">
-            <span class="inspector-chip chip-soft">{{ $hero['note'] }}</span>
-            <h2>{{ $hero['title'] }}</h2>
+@push('styles')
+    <link href="{{ asset('assets/css/inspection-dashboard.css') }}" rel="stylesheet">
+@endpush
+
+<div class="inspection-workspace">
+    <section class="inspection-command-bar">
+        <div class="inspection-command-copy">
+            <span class="inspection-overline">{{ $hero['note'] }}</span>
+            <h1>{{ $hero['title'] }}</h1>
             <p>{{ $hero['subtitle'] }}</p>
         </div>
-        <div class="col-xl-5 text-center">
-            <img src="{{ asset($roleUi['hero_asset']) }}" alt="{{ $hero['title'] }}" class="inspector-hero-illustration">
+
+        <div class="inspection-action-strip flex-wrap">
+            @foreach (($hero['actions'] ?? []) as $action)
+                <a href="{{ route($action['route']) }}" class="btn {{ $loop->first ? 'btn-primary' : 'btn-outline-secondary' }}">
+                    <i class="bi {{ $action['icon'] }}"></i>
+                    <span>{{ $action['label'] }}</span>
+                </a>
+            @endforeach
         </div>
-    </div>
-</section>
+    </section>
 
-<section class="mt-4">
-    <div class="row g-3 g-lg-4">
+    <section class="inspection-kpi-grid" aria-label="Ringkasan PGO">
         @foreach ($stats as $stat)
-            <div class="col-6 col-xl-3">
-                <x-user.stat-card :label="$stat['label']" :value="$stat['value']" :icon="$stat['icon']" :accent="$stat['accent']" />
-            </div>
+            <article class="inspection-kpi-card accent-{{ $stat['accent'] }}">
+                <span class="inspection-kpi-icon"><i class="bi {{ $stat['icon'] }}"></i></span>
+                <div>
+                    <p>{{ $stat['label'] }}</p>
+                    <strong>{{ $stat['value'] }}</strong>
+                </div>
+            </article>
         @endforeach
-    </div>
-</section>
+    </section>
 
-<div class="row g-4 mt-1">
-    <div class="col-xl-6">
-        <x-user.action-card title="Tugas PGO Hari Ini" description="Daftar tugas operasional yang perlu ditindaklanjuti tim PGO." icon="bi-list-check">
-            <div class="d-grid gap-3">
-                @foreach ($tasks as $task)
-                    <x-user.task-card :task="['job' => $task['job'], 'plant' => $task['plant'], 'area' => $task['area'], 'date' => $task['date'], 'pic' => $task['pic'], 'status' => $task['status']]">
-                        <a href="{{ route('user.pgo.tasks.index') }}" class="btn btn-primary w-100">Lihat Detail</a>
-                    </x-user.task-card>
-                @endforeach
-            </div>
-        </x-user.action-card>
-    </div>
-    <div class="col-xl-6">
-        <x-user.action-card title="Monitoring Pekerjaan" description="Snapshot progres pekerjaan dari perspektif PGO." icon="bi-activity">
-            <div class="table-responsive">
-                <table class="table align-middle inspector-table">
-                    <thead><tr><th>Pekerjaan</th><th>Plant</th><th>Area</th><th>Progress</th><th>Status</th></tr></thead>
-                    <tbody>
-                        @foreach ($monitoring as $row)
-                            <tr>
-                                <td>{{ $row['job'] }}</td>
-                                <td>{{ $row['plant'] }}</td>
-                                <td>{{ $row['area'] }}</td>
-                                <td>{{ $row['progress'] }}</td>
-                                <td><x-user.status-badge :status="$row['status']" /></td>
-                            </tr>
+    <div class="row g-4">
+        <div class="col-xl-6">
+            <x-user.action-card title="Daftar Tugas PGO & TS" description="Pekerjaan Rencana Kerja PGO & TS serta pelimpahan pekerjaan Jasa Overhaul." icon="bi-list-check">
+                @if (count($tasks) > 0)
+                    <div class="d-grid gap-3">
+                        @foreach ($tasks as $task)
+                            <x-user.task-card :task="['job' => $task['job'], 'plant' => $task['plant'], 'area' => $task['area'], 'date' => $task['date'], 'pic' => $task['pic'], 'status' => $task['status']]">
+                                <a href="{{ route('user.pgo.tasks.index') }}" class="btn btn-sm btn-outline-primary w-100">Buka Daftar Tugas</a>
+                            </x-user.task-card>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </x-user.action-card>
-    </div>
-    <div class="col-12">
-        <x-user.action-card title="Riwayat Aktivitas PGO" description="Aktivitas dan tindak lanjut terbaru." icon="bi-clock-history">
-            <div class="row g-3">
-                @foreach ($history as $item)
-                    <div class="col-lg-4">
-                        <article class="inspector-mobile-card h-100">
-                            <small class="text-muted d-block mb-2">{{ $item['time'] }}</small>
-                            <h3 class="mb-3">{{ $item['activity'] }}</h3>
-                            <x-user.status-badge :status="$item['status']" />
-                        </article>
                     </div>
-                @endforeach
-            </div>
-        </x-user.action-card>
+                @else
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                        <p class="mb-0">Belum ada penugasan pekerjaan PGO &amp; TS yang tercatat.</p>
+                    </div>
+                @endif
+            </x-user.action-card>
+        </div>
+
+        <div class="col-xl-6">
+            <x-user.action-card title="Monitoring Pekerjaan" description="Ringkasan status kesiapan dan tahapan pekerjaan PGO & TS." icon="bi-activity">
+                <div class="table-responsive">
+                    <table class="table align-middle inspector-table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Pekerjaan</th>
+                                <th>Plant</th>
+                                <th>Unit Kerja</th>
+                                <th>Tahap / Pelaksana</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($monitoring as $row)
+                                <tr>
+                                    <td class="fw-semibold">{{ $row['job'] }}</td>
+                                    <td>{{ $row['plant'] }}</td>
+                                    <td>{{ $row['area'] }}</td>
+                                    <td>{{ $row['progress'] }}</td>
+                                    <td><x-user.status-badge :status="$row['status']" /></td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">Belum ada data monitoring pekerjaan PGO &amp; TS.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </x-user.action-card>
+        </div>
+
+        <div class="col-12">
+            <x-user.action-card title="Riwayat Pembaruan Terbaru" description="Jejak pembaruan ajuan dan evaluasi pekerjaan PGO & TS." icon="bi-clock-history">
+                @if (count($history) > 0)
+                    <div class="row g-3">
+                        @foreach ($history as $item)
+                            <div class="col-lg-4">
+                                <article class="inspector-mobile-card h-100">
+                                    <small class="text-muted d-block mb-2">{{ $item['time'] }}</small>
+                                    <h3 class="mb-3 fs-6">{{ $item['activity'] }}</h3>
+                                    <x-user.status-badge :status="$item['status']" />
+                                </article>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="text-center text-muted py-4">
+                        <p class="mb-0">Belum ada riwayat aktivitas PGO &amp; TS.</p>
+                    </div>
+                @endif
+            </x-user.action-card>
+        </div>
     </div>
 </div>

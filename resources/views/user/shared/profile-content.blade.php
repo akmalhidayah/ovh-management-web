@@ -1,5 +1,5 @@
 @php
-    $canChangePassword = in_array($roleUi['role'], ['qc', 'commissioning', 'rencana-kerja', 'rencana_kerja'], true);
+    $canChangePassword = in_array($roleUi['role'], ['qc', 'commissioning', 'rencana-kerja', 'rencana_kerja', 'pgo'], true);
 @endphp
 
 <x-user.page-header
